@@ -546,7 +546,7 @@ on the VPS, but the stack has not been started: for S6 no image has been pulled 
   - **G11:** no release run in progress, as read with `gh run list`, and none planned, as the
     operator states; the time outside 03:00 to 04:00; R0 recorded; the self-test `ok` three times
     on 2026-11-22; the readout wrapper's `PASS`. The operator evaluated G11 as PASS;
-  - **G1 to G3,** from 21:00:42 UTC: six `ok` lines;
+  - **G1 to G3,** from 21:00:42 UTC: six `ok` lines. The operator evaluated each as PASS;
   - **G13a's second attempt,** at 21:02 UTC, on 32 min of samples:
     - met: R-a, R-b, R-c, R-d (P3's two commands), R-e and R-g;
     - **not met: R-f**, with a `full` stall of 17112 µs, where R-f requires 0; `some` 23171 µs,
@@ -1741,7 +1741,7 @@ Revisions:
     20:30:10 UTC;
   - **G11:** PASS, the operator's evaluation, on the local `gh run list`, the operator's statement
     that no release is planned, the VPS's `date`, R0, the self-test, and the wrapper's `PASS`;
-  - **G1 to G3, repeated again:** six `ok` lines, PASS by their criteria;
+  - **G1 to G3, repeated again:** PASS, the operator's evaluation;
   - **G13a's second attempt:** STOP, the operator's evaluation, on R-f's second miss: a `full`
     stall of 17112 µs over 32 min, where R-f requires 0. R-a to R-e and R-g were met. No pull;
   - **the operator's acceptance** of that deviation as a risk, for that reading and that value
@@ -2095,7 +2095,7 @@ The order and each step's needs are unchanged.
 **Steps 5 and 6 again, and step 7's second attempt** (revision 45) [VPS, USER-REPORTED]. On
 2026-11-30 R0's blocks ran at 20:18:38 UTC, and the new pre-start sampler started at 20:30:10 UTC,
 with the operator's own consent for §11's action, so step 5 is complete for it. G11 passed again,
-so step 6 is complete (§8, G11). After at least 30 min of sampling, G1 to G3 printed `ok` again,
+so step 6 is complete (§8, G11). After at least 30 min of sampling, G1 to G3 passed again,
 and G13a's second attempt missed R-f again: STOP, by its criteria and in the operator's evaluation
 (§8, G13). So step 7 has not passed, and the order stops there, before C3a. G13 gives the next
 allowed action: no pull, and the finding goes to a review of the budget (D3) or of the
@@ -5362,10 +5362,10 @@ G1 to G3 run again immediately before the pull (the rules above).
   operator's evaluation. The same two lines printed the same `ok` lines, at 07:49 UTC, with
   G13a's first attempt (§10, the sampling record). That attempt was INCONCLUSIVE, so G1 runs again
   with the next one, immediately before a pull.
-- **G1 repeated again, 2026-11-30** [VPS, USER-REPORTED], recorded in revision 45: the same two
-  lines printed the same `ok` lines, at 21:00 UTC, with G13a's second attempt (§10, the sampling
-  record), which is PASS by G1's criteria. The operator stated no evaluation of it. That attempt
-  was STOP (G13), so no pull follows it, and G1 runs again immediately before any pull.
+- **G1 repeated again, 2026-11-30** [VPS, USER-REPORTED], recorded in revision 45: **`G1: PASS`**,
+  the operator's evaluation. The same two lines printed the same `ok` lines, at 21:00 UTC, with
+  G13a's second attempt (§10, the sampling record). That attempt was STOP (G13), so no pull
+  follows it, and G1 runs again immediately before any pull.
 
 ### G2. Networks and container names
 
@@ -5384,9 +5384,9 @@ G1 to G3 run again immediately before the pull (the rules above).
 - **G2 repeated, 2026-11-23** [VPS, USER-REPORTED], recorded in revision 43: **`G2: PASS`**. The
   same three lines printed `ok`, at 07:49 UTC, with G13a's first attempt. G2 runs again with the
   next one.
-- **G2 repeated again, 2026-11-30** [VPS, USER-REPORTED], recorded in revision 45: the same three
-  lines printed `ok`, at 21:00 UTC, with G13a's second attempt, which is PASS by G2's criteria.
-  The operator stated no evaluation of it. G2 runs again immediately before any pull.
+- **G2 repeated again, 2026-11-30** [VPS, USER-REPORTED], recorded in revision 45: **`G2: PASS`**,
+  the operator's evaluation. The same three lines printed `ok`, at 21:00 UTC, with G13a's second
+  attempt. G2 runs again immediately before any pull.
 
 ### G3. Host ports
 
@@ -5406,9 +5406,9 @@ G1 to G3 run again immediately before the pull (the rules above).
 - **G3 repeated, 2026-11-23** [VPS, USER-REPORTED], recorded in revision 43: **`G3: PASS`**. The
   same line printed `ok`, at 07:49 UTC, with G13a's first attempt. G3 runs again with the next
   one.
-- **G3 repeated again, 2026-11-30** [VPS, USER-REPORTED], recorded in revision 45: the same line
-  printed `ok`, at 21:00 UTC, with G13a's second attempt, which is PASS by G3's criteria. The
-  operator stated no evaluation of it. G3 runs again immediately before any pull.
+- **G3 repeated again, 2026-11-30** [VPS, USER-REPORTED], recorded in revision 45: **`G3: PASS`**,
+  the operator's evaluation. The same line printed `ok`, at 21:00 UTC, with G13a's second attempt.
+  G3 runs again immediately before any pull.
 
 ### G4. The production render
 
@@ -8204,7 +8204,7 @@ met: G1 to G10 and G12 passed (revisions 31, 36 and 40), and D3 and D4 decided (
   - its first sample is from 20:30:11 UTC. D4's freeze goes on.
 - **G11:** PASS, the operator's evaluation (§8, G11).
 - **G1 to G3 and G13a's second attempt,** from 21:00:42 UTC by `date`:
-  - **G1 to G3:** six `ok` lines (§8, G1 to G3);
+  - **G1 to G3:** six `ok` lines. The operator evaluated each as PASS (§8, G1 to G3);
   - **P3's two commands:** the four `Up 2 weeks`, postgres and backend `healthy`, `restarts=0`,
     `oomkilled=false`, and `mem` and `pids` as their limits;
   - **R0's blocks,** 21:02:13 UTC, and 21:02:17 UTC before R1's loop: as at 20:18, every line
@@ -8503,11 +8503,11 @@ the pre-start sampler started on 2026-11-23, and the operator evaluated G11 as P
 unticked until the close-out. S6.3's third sub-item is not met: G1 to G3 passed again, but G13a's
 first attempt was INCONCLUSIVE, on R-f (revision 43; §8, G13). So S6.3's item stays open. That
 attempt's sampler stopped on 2026-11-24, and the next attempt's new sampler runs G11 again
-(revision 44). On 2026-11-30 a new pre-start sampler started, and the operator evaluated G11 as
-PASS again, but G13a's second attempt was STOP, on R-f's second miss (revision 45; §8, G13). The
-operator's acceptance of that deviation, for that reading only, is no PASS, so S6.3's third
-sub-item stays unmet and its item open. The stack has not been started: for S6 no image has been
-pulled and no
+(revision 44). On 2026-11-30 a new pre-start sampler started, and the operator evaluated G11 and
+G1 to G3 as PASS again, but G13a's second attempt was STOP, on R-f's second miss (revision 45; §8,
+G13). The operator's acceptance of that deviation, for that reading only, is no PASS, so S6.3's
+third sub-item stays unmet and its item open. The stack has not been started: for S6 no image
+has been pulled and no
 `docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted exceptions stand
 as recorded; they are steps toward the items below, not items of this checklist. Apart from G6's,
 the first item's, S6.2's, and S6.3's first and second sub-items', no item below is met yet, so
