@@ -503,9 +503,10 @@ stack has not been started: for S6 no image has been pulled and no `docker compo
     freeze goes on.
 - **The sampler's stop, and G13a again** [VPS, USER-REPORTED] (revision 44). The record is §10's
   [Sampling record](#sampling-record-revision-41):
-  - **two checks,** read-only, as `deploy`, each in a new SSH session opened to continue S6 under
-    C5. At 18:43:50 UTC on 2026-11-23 the sampler ran and its log was complete. At 05:55:44 UTC
-    on 2026-11-24 no sampler ran;
+  - **two checks,** read-only, as `deploy`, each in a new SSH session that the operator opened;
+    the sessions' purpose is not confirmed (§4's rule for read-only checks). At 18:43:50 UTC on
+    2026-11-23 the sampler ran and its log was complete. At 05:55:44 UTC on 2026-11-24 no sampler
+    ran;
   - **the stop:** the log was last written at 01:50. Its last complete round is from 01:49:55
     UTC. The round of 01:50:05 holds the root's and postgres's lines only, and the log has no
     `# s6-sampler stopped at` line and no `INVALID` line;
@@ -7919,8 +7920,8 @@ met: G1 to G10 and G12 passed (revisions 31, 36 and 40), and D3 and D4 decided (
     the stall above [inference] (its state at revision 43; revision 44, below, decides it).
 
 **Revision 44: the sampler's stop, and the next attempt** [VPS, USER-REPORTED].
-- **Two checks,** read-only, as `deploy`. Each ran in a new SSH session, which the operator opened
-  to continue S6 under C5:
+- **Two checks,** read-only, as `deploy`. Each ran in a new SSH session that the operator opened;
+  the sessions' purpose is not confirmed (§4's rule for read-only checks):
   - **2026-11-23, 18:43:50 UTC:**
     - `pgrep` listed 817823 only;
     - the log was 6910458 bytes, last written at 18:43, with no `INVALID` line and no `#` line
@@ -7992,8 +7993,11 @@ met: G1 to G10 and G12 passed (revisions 31, 36 and 40), and D3 and D4 decided (
   - the stopped sampler's log stays as it is. It is neither repaired, merged nor read for the
     next attempt (§11).
 - **What it is not:**
-  - the plan is no operation, and records none as done. C5 covers the sampling, and the operator
-    starts the sampler at the time;
+  - the plan is no operation, and records none as done. C5's scope stays its row in §4: the
+    sampling of §10.3 (revision 41, above). The new sampler's start is §11's action for a sampler
+    that stopped, so it needs the operator's own consent at the time (§4; §11's rules), and this
+    revision records none. Neither consent covers a later step: the pull, the first `up` and V6
+    need C3a, C3b and C4, each after its gates (§4, §4.1);
   - no pull, and no C3a, C3b or C4;
   - D4's freeze goes on;
   - no criterion, threshold or procedure changes.
