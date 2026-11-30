@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-11-23: draft for review (revision 43). S6.1, the read-only preflight, has started:
+**Status, 2026-11-24: draft for review (revision 44). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -21,8 +21,10 @@ separate change outside S6 (revision 41). The same day the operator applied that
 drop-in, with its own consent; its verification passed, the four read 0 again without a restart,
 and the operator decided to resume step 5 (revision 42). R0 was then read, and the pre-start
 sampler started at 07:12:43 UTC, which began D4's freeze. G11 passed, and so did G1 to G3 again,
-but G13a's first attempt was INCONCLUSIVE, on R-f, so no image was pulled; the sampler runs on for
-diagnosis (revision 43). C3a, C3b and C4 are not given. The stack's files are on the VPS, but the
+but G13a's first attempt was INCONCLUSIVE, on R-f, so no image was pulled (revision 43). The
+sampler stopped at 01:50:05 UTC on 2026-11-24, for a cause not established. The operator decided
+to repeat G13a under this contract, with a new sampler planned for 20:30 UTC that day (revision
+44). C3a, C3b and C4 are not given. The stack's files are on the VPS, but the
 stack has not been started: for S6 no image has been pulled and no `docker compose up` has run.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
@@ -494,10 +496,35 @@ stack has not been started: for S6 no image has been pulled and no `docker compo
   - **the operator's decisions:**
     - no immediate repeat of G13a; first the sampler's timeline is read for at least 30 min
       without an increase;
-    - the sampler 817823 runs on for several hours, overnight too, for diagnosis only, under C5;
+    - the sampler 817823 runs on for several hours, overnight too, for diagnosis only, under C5
+      (its state at revision 43; it stopped on 2026-11-24, revision 44, below);
   - **what it is not:** no consent of §4 beyond C5, and no change of R-f's threshold (D3). C3a,
     C3b and C4 are not given, no image has been pulled and no `docker compose up` has run. D4's
     freeze goes on.
+- **The sampler's stop, and G13a again** [VPS, USER-REPORTED] (revision 44). The record is §10's
+  [Sampling record](#sampling-record-revision-41):
+  - **two checks,** read-only, as `deploy`, each in a new SSH session that the operator opened;
+    the sessions' purpose is not confirmed (§4's rule for read-only checks). At 18:43:50 UTC on
+    2026-11-23 the sampler ran and its log was complete. At 05:55:44 UTC on 2026-11-24 no sampler
+    ran;
+  - **the stop:** the log was last written at 01:50. Its last complete round is from 01:49:55
+    UTC. The round of 01:50:05 holds the root's and postgres's lines only, and the log has no
+    `# s6-sampler stopped at` line and no `INVALID` line;
+  - **the diagnosis,** read-only:
+    - no reboot of the LXC, and the four application containers unchanged;
+    - the root's event counters 0;
+    - at 01:50:05 UTC the journal shows the scope of the sampler's session ending, and logind
+      removing that session. The session itself had logged out at 17:38:12 UTC on 2026-11-23;
+    - no line of the OOM killer, earlyoom, cron or `sshd` explains the stop;
+  - **what is not established:** what ended the sampler. The scope's end and the log's end are
+    facts; neither names a cause;
+  - **the operator's decision:**
+    - G13a again under this contract, D3 unchanged, with a new pre-start sampler planned for
+      20:30 UTC on 2026-11-24 and its own log;
+    - R0 at its start, G11 again, at least 30 min, G1 to G3, then G13a;
+    - the stopped sampler's log stays as it is, and is not used for the next attempt;
+  - **what it is not:** the plan is no operation, and records none as done. No consent of §4
+    beyond C5. C3a, C3b and C4 are not given, and D4's freeze goes on.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -1634,6 +1661,38 @@ Revisions:
     deviations; the requirements and the order of every consent (§4, §4.1), and §4's rule for
     read-only checks; every VPS procedure and command of this contract. This revision gives no
     consent itself, and records no consent of §4 as given beyond C5: not C1, C3a, C3b or C4.
+- **44** (2026-11-24), the sampler's stop, its diagnosis, and G13a again [VPS, USER-REPORTED]. No
+  gate criterion, threshold, decision, procedure or command changes, no entry of the exception
+  register changes, and no exception is added:
+  - **the stop:** the pre-start sampler 817823 stopped at 01:50:05 UTC on 2026-11-24, inside a
+    sampling round, without the line its TERM trap writes. Its log stays as it is;
+  - **the diagnosis,** read-only, as `deploy` and as `root`:
+    - no reboot, the application unchanged, the root's event counters 0;
+    - the scope of the sampler's session ended at 01:50:05 UTC; the session had logged out at
+      17:38:12 UTC the day before;
+    - no line of the OOM killer, earlyoom, cron or `sshd` explains it;
+    - logind's configuration does not stop sessions or kill their processes;
+    - two failed units, whose relation to the stop is not shown;
+  - **not established:** what ended the sampler;
+  - **the timeline:** stretches of 32 to 185 min without a `full` stall in the afternoon and
+    evening of 2026-11-23, after G13a's first attempt, read from the same log as diagnosis;
+  - **the apply block's time:** 06:32:40 UTC on 2026-11-23, from the journal's reload line
+    [inference]; revision 42 recorded no time;
+  - **the operator's decision:** G13a again under this contract, D3 unchanged, with a new
+    pre-start sampler planned for 20:30 UTC on 2026-11-24. R0, G11, at least 30 min, G1 to G3
+    and G13a follow, as G11's and G13's Next allowed actions and §11 give;
+  - **the status, §4.1, §5, §8 (G11, G13), §10's sampling record and §17** record it. The
+    passages that gave the sampler as running on, 817823 as still the pre-start sampler, the
+    next attempt's measurement as not decided, or the apply block's time as not recorded, keep
+    their wording, each with a note of revision 44: the status's bullet of revision 43, §4.1's
+    paragraph of revision 43, G11's outcome, and the sampling record's parts of revisions 42 and
+    43. §17's introduction gets one sentence. The entries of this history are not annotated;
+  - **unchanged:** C1's historical nonconformity and revision 32's decision on step 1; D1 to D7,
+    R-f's threshold included; every gate's criteria, thresholds and outcomes, G13a's first
+    attempt's included; R1's expected values; the earlier records; the requirements and the order
+    of every consent (§4, §4.1), and §4's rule for read-only checks; every VPS procedure and
+    command of this contract. This revision gives no consent itself, and records no consent of §4
+    as given beyond C5: not C1, C3a, C3b or C4.
 
 ## 1. Purpose and scope
 
@@ -1949,8 +2008,20 @@ sampling, G1 to G3 passed again and G13a's first attempt was INCONCLUSIVE, on R-
 step 7 has not passed. The order stops there, and C3a is not reached; INCONCLUSIVE blocks it like
 a STOP (G13). G13 gives the next allowed action: measure again at another time, and a second miss
 of R-f is a STOP. The operator decided to read the sampler's timeline first, with the sampler
-running on for diagnosis under C5 (the status; §10, the sampling record). G1 to G3 run again
-with the next attempt, immediately before a pull. The order and each step's needs are unchanged.
+running on for diagnosis under C5 (the status; §10, the sampling record; its state at revision
+43: it stopped, revision 44, below). G1 to G3 run again with the next attempt, immediately before
+a pull. The order and each step's needs are unchanged.
+
+**The sampler's stop and step 7's next attempt** (revision 44) [VPS, USER-REPORTED]. On
+2026-11-24 at 01:50:05 UTC the pre-start sampler of G13a's first attempt stopped, for a cause not
+established (the status; §10, the sampling record). Step 7 has not passed, and the order stays
+before C3a. The operator decided to repeat G13a under this contract, with a new pre-start sampler
+planned for 20:30 UTC on 2026-11-24:
+- **steps 5 and 6 for it:** R0 at its start, then G11 again (G11's Next allowed action);
+- **step 7:** at least 30 min of its samples, then G1 to G3 and G13a. G13 gives that "a sampler
+  that stopped is replaced and gets its 30 min again".
+
+The order and each step's needs are unchanged.
 
 ## 5. Conventions
 
@@ -2018,7 +2089,9 @@ with the next attempt, immediately before a pull. The order and each step's need
   the sampler's start block three times, twice by mistake; the readout wrapper, and the readout
   for G11 and for G13a; G1 to G3's and P3's blocks once. Outside the contract's blocks: `pgrep`
   and `jobs`, read-only; the two duplicates' stop by `kill`; and the stall's timeline, read-only
-  (revision 43; §10, the sampling record).
+  (revision 43; §10, the sampling record). Read-only on 2026-11-23 and 2026-11-24: the sampler's
+  checks twice, the quiet-window `awk` once, and the diagnosis of its stop, as `deploy` and as
+  `root` (revision 44; §10, the sampling record).
   Each block passes `bash -n` once its placeholders are filled in. The sampler, the
   readout and a few helpers also ran against simulated input, locally (§10.3); P7a and P9
   against the real `getent`, and P7a to P7c and P10 against fixture files, a fixture dpkg
@@ -6432,7 +6505,9 @@ d=$(docker info -f '{{.DockerRootDir}}') && df -hT "$d" && echo "available MiB: 
     `PASS: COVERAGE PASS on a snapshot of 36960 bytes, and the sampler 817823 still runs`.
 
   Two more samplers, started by mistake after G11, were stopped by the operator's decision (§10,
-  the sampling record). 817823 is still the pre-start sampler, so G11 is not run again.
+  the sampling record). 817823 is still the pre-start sampler, so G11 is not run again (their
+  state at revision 43; 817823 stopped on 2026-11-24, so the next attempt's new sampler runs G11
+  again, revision 44).
 
 ### G12. Docker engine and cgroup preconditions
 
@@ -6590,6 +6665,10 @@ samples from 07:12:43 to 07:49:49 UTC (§10, the sampling record):
   3757.7 MiB.
 
 No pull follows, and C3a is not reached. A second G13a that misses R-f again is a STOP.
+
+**The first attempt's sampler stopped** on 2026-11-24 at 01:50:05 UTC, for a cause not
+established (revision 44; §10, the sampling record). As the Next allowed action above gives, the
+next attempt replaces it, with its own 30 min. The outcome of the first attempt is unchanged.
 
 ## 9. S6.4 — First startup
 
@@ -7731,7 +7810,8 @@ met: G1 to G10 and G12 passed (revisions 31, 36 and 40), and D3 and D4 decided (
   to VPS_RESOURCE_BUDGET.md, Apply." It covers the budget's apply block only, a host change
   outside S6. It is no consent of §4.
 - **The session:** the one that R0's blocks used, opened to continue step 5 under C5. Its reads
-  are the budget's, outside S6's blocks. No time is recorded.
+  are the budget's, outside S6's blocks. No time is recorded (its state at revision 42; the
+  journal dates the apply block's reload at 06:32:40 UTC, revision 44, below).
 - **Before**, as `deploy`, read-only:
   - the budget's verification block: in each of the four application containers `swap.max=max`
     and `MemorySwapMax=infinity`;
@@ -7831,13 +7911,96 @@ met: G1 to G10 and G12 passed (revisions 31, 36 and 40), and D3 and D4 decided (
     without an increase;
   - the sampler 817823 runs on, in the operator's words, translated: "Sampler PID 817823 may run
     on for several hours, overnight too, for diagnostic purposes only, under the existing consent
-    C5".
+    C5" (it stopped on 2026-11-24, revision 44, below).
 - **What it is not:**
   - no pull, and no C3a, C3b or C4;
   - D4's freeze goes on;
   - R-f's threshold (D3) is unchanged;
   - how the next attempt measures is not decided here. A readout of this log would always include
-    the stall above [inference].
+    the stall above [inference] (its state at revision 43; revision 44, below, decides it).
+
+**Revision 44: the sampler's stop, and the next attempt** [VPS, USER-REPORTED].
+- **Two checks,** read-only, as `deploy`. Each ran in a new SSH session that the operator opened;
+  the sessions' purpose is not confirmed (§4's rule for read-only checks):
+  - **2026-11-23, 18:43:50 UTC:**
+    - `pgrep` listed 817823 only;
+    - the log was 6910458 bytes, last written at 18:43, with no `INVALID` line and no `#` line
+      but its start line;
+    - its last samples, from 18:43:48 UTC, were `ok` for all five entities;
+    - 4137 samples of the root, largest gap 11 s.
+
+    The block ran first as `root`, where `~` is `/root`. It found no log there and changed
+    nothing;
+  - **2026-11-24, 05:55:44 UTC:**
+    - `pgrep` listed no sampler;
+    - the log was 11169570 bytes, last written at 01:50, with no `INVALID` line and no `#` line
+      but its start line: no `# s6-sampler stopped at` line;
+    - its last complete round is from 01:49:55 UTC. The round of 01:50:05 holds the root's and
+      postgres's lines only, and none for the backend, the frontend or cloudflared;
+    - 6688 samples of the root, largest gap 11 s.
+- **The timeline:** read-only, with an `awk` that lists each stretch of at least 30 min in which
+  the root's `memory_full_total` did not rise. On 2026-11-23 the stretches were:
+  - 13:18:29 to 14:10:57 UTC (52 min);
+  - 15:38:10 to 16:15:26 (37 min);
+  - 16:15:36 to 16:47:51 (32 min);
+  - 16:55:32 to 18:03:12 (67 min);
+  - 20:30:16 to 23:35:24 (185 min).
+
+  The last rise was at 01:49:35 UTC on 2026-11-24. All of these come after G13a's first attempt,
+  in the same log. They are diagnostic readings, not a G13a.
+- **The diagnosis,** read-only, on 2026-11-24:
+  - **as `deploy`,** from 05:59:07 UTC:
+    - `~/s6-sampler-pre.out` held `nohup: ignoring input` and the start line of the duplicate
+      828776, nothing of 817823's own. The duplicates' starts had truncated the file;
+    - the LXC has been up since 2026-11-10 22:35:42 (`uptime -s`), with no boot or shutdown after
+      it in `last -x`;
+    - the four application containers kept their `started=` of 2026-11-12, `restarts=0` and
+      `oomkilled=false`;
+    - the root's `memory.events`, `memory.events.local` and `pids.events` were all 0;
+  - **as `root`:**
+    - the journal holds one boot, from its first entry, at 2026-11-17 22:55:19 UTC;
+    - session 9178447, in which the sampler was started, began at 05:03:15 UTC on 2026-11-23. At
+      17:38:12 UTC it `logged out`, and logind was `Waiting for processes to exit`;
+    - at 01:50:05 UTC: `session-9178447.scope: Deactivated successfully`,
+      `Consumed 2min 32.779s CPU time`, and logind's `Removed session 9178447`. At 01:50:15 UTC
+      root's user manager and slice stopped;
+    - from 01:20 to 02:20 UTC, apart from those lines: earlyoom's status at 01:43:43 UTC,
+      `mem avail:  3779 of  4352 MiB (86.84%)`, and `cron.hourly` at 01:56:01. No line of the OOM
+      killer, of earlyoom acting, of cron at 01:50, or of `sshd`;
+    - logind's configuration sets none of `KillUserProcesses`, `StopIdleSessionSec`,
+      `KillExcludeUsers` or `KillOnlyUsers`, and `StopIdleSessionUSec` is infinite.
+      `KillUserProcesses` read `b false` on 2026-11-22;
+    - `systemctl list-units --state=failed` listed `sys-kernel-config.mount` and
+      `systemd-remount-fs.service`. Their relation to the stop is not shown;
+  - **the operator's statements:**
+    - the PuTTY session was left open and ended by itself;
+    - the laptop slept from about midnight;
+    - the check at 18:43 used a new session, since the earlier one had expired;
+    - S4.4's A.3 sampler ran about 35 h after a logout, from 2026-11-12 to 2026-11-14.
+- **What is not established:** what ended the sampler. Its log ends inside a round, without the
+  line its TERM trap writes, and its session's scope ended in the same second; neither fact names
+  a cause. The logout at 17:38:12 UTC came more than 8 h earlier, and the laptop slept after it.
+- **The apply block's time:** at 06:32:40 UTC on 2026-11-23 the journal reads
+  `Reloading requested from client PID 806456 ('systemctl') (unit session-9178447.scope)`. That
+  is the apply block's `daemon-reload` [inference: its session, and its time between revision
+  41's merge at 06:28:34 UTC and the verification].
+- **The operator's decision** (2026-11-24):
+  - G13a again, under this contract, with D3 unchanged;
+  - a new pre-start sampler is planned for 20:30 UTC on 2026-11-24, with its own log;
+  - as the contract gives: R0 at its start (§10.3); G11 again for it (G11, Next allowed action);
+    at least 30 min of its samples; G1 to G3; G13a (G13: "a sampler that stopped is replaced and
+    gets its 30 min again");
+  - the stopped sampler's log stays as it is. It is neither repaired, merged nor read for the
+    next attempt (§11).
+- **What it is not:**
+  - the plan is no operation, and records none as done. C5's scope stays its row in §4: the
+    sampling of §10.3 (revision 41, above). The new sampler's start is §11's action for a sampler
+    that stopped, so it needs the operator's own consent at the time (§4; §11's rules), and this
+    revision records none. Neither consent covers a later step: the pull, the first `up` and V6
+    need C3a, C3b and C4, each after its gates (§4, §4.1);
+  - no pull, and no C3a, C3b or C4;
+  - D4's freeze goes on;
+  - no criterion, threshold or procedure changes.
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -8084,12 +8247,14 @@ the pre-start sampler started on 2026-11-23, and the operator evaluated G11 as P
 §8, G11). That meets the condition of S6.3's second sub-item below, "C5; the readout's self-test
 `ok` three times on the VPS; the pre-start sampler running; then G11 PASS". Its box stays
 unticked until the close-out. S6.3's third sub-item is not met: G1 to G3 passed again, but G13a's
-first attempt was INCONCLUSIVE, on R-f (revision 43; §8, G13). So S6.3's item stays open. The
-stack has not been started: for S6 no image has been pulled and no `docker compose up` has run.
-P9's PASS, G9's PASS, the verdicts and the accepted exceptions stand as recorded; they are steps
-toward the items below, not items of this checklist. Apart from G6's, the first item's, S6.2's,
-and S6.3's first and second sub-items', no item below is met yet, so every other one is still
-open. No box below is ticked before the close-out, which updates the acceptance checklist (§12).
+first attempt was INCONCLUSIVE, on R-f (revision 43; §8, G13). So S6.3's item stays open. That
+attempt's sampler stopped on 2026-11-24, and the next attempt's new sampler runs G11 again
+(revision 44). The stack has not been started: for S6 no image has been pulled and no
+`docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted exceptions stand
+as recorded; they are steps toward the items below, not items of this checklist. Apart from G6's,
+the first item's, S6.2's, and S6.3's first and second sub-items', no item below is met yet, so
+every other one is still open. No box below is ticked before the close-out, which updates the
+acceptance checklist (§12).
 
 - [ ] D1 to D7 decided (§13.3).
 - [ ] S6.1: the preflight record complete, without an open STOP outside G6's exception register.
