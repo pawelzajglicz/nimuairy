@@ -1798,10 +1798,12 @@ Revisions:
     and it is no separate safeguard;
   - **the calculation:**
     `full_ratio = (full_last - full_first) / ((timestamp_last - timestamp_first) * 1_000_000)`,
-    over the same first and last valid samples as the delta, so over the actual elapsed time,
-    with no intermediate rounding. The operator calculates it: the readout prints no `full` share
-    (§8, G13). `some`'s share is calculated the same way, from the readout's `some … us`; the
-    readout's rounded percentage is not used for the comparison. `some`'s bound is unchanged;
+    over the same first and last valid samples as the delta, so over the elapsed time that they
+    give, not a fixed 30 min. That time is in whole seconds from `date`, with a resolution of one
+    second. There is no intermediate rounding. The operator calculates it: the readout prints no
+    `full` share (§8, G13). `some`'s share is calculated the same way, from the readout's
+    `some … us`; the readout's rounded percentage is not used for the comparison. `some`'s bound
+    is unchanged;
   - **the pull block:** its R-p condition and its `ok:` text apply the revised bound, `full` at
     most `(t1 - t0) * 1000` µs, like `some`, and a measured time of 0 s or less is a `STOP`. The
     block has not run on the VPS. The sampler, the readout, their SHA-256s, the self-test and the
