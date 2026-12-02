@@ -6828,9 +6828,15 @@ full_percentage = full_ratio * 100
     samples: the sampler writes each line's epoch and UTC time from one `date` call. The span that
     the line prints in hours is rounded, and is not used.
 - **For R-p,** from the pull block's line
-  `the pull took N s; memory stall during it: some X us, full Y us` (§9, step 4): `Y` is
-  `full_last - full_first` and `N` is `timestamp_last - timestamp_first`, from its two readings
-  right before and right after the pull.
+  `the pull took N s; memory stall during it: some X us, full Y us` (§9, step 4), whose two
+  readings are taken right before and right after the pull:
+  - `Y` is the `full` delta, `full_last - full_first`, in µs. `N` is the elapsed time, in whole
+    seconds: the block prints the difference of its two readings' times, not the times
+    themselves;
+  - so R-p's `full_ratio` is `Y / (N * 1_000_000)`, and the equivalent test in whole numbers
+    stays `Y <= N * 1000`;
+  - the block takes each reading's time with `date -u +%s`, so R-p's elapsed time has a
+    resolution of one second. The measurement itself is unchanged.
 - **The denominator** is the time that actually elapsed between those two samples: for R-f at
   least 30 min, but not a fixed 30 min; for R-p the pull's own time.
 - **PASS** of the `full` part needs `full_ratio` ≤ 0.001, so `full_percentage` at most 0.1 %.
