@@ -6837,8 +6837,11 @@ full_percentage = full_ratio * 100
     stays `Y <= N * 1000`;
   - the block takes each reading's time with `date -u +%s`, so R-p's elapsed time has a
     resolution of one second. The measurement itself is unchanged.
-- **The denominator** is the time that actually elapsed between those two samples: for R-f at
-  least 30 min, but not a fixed 30 min; for R-p the pull's own time.
+- **The denominator** is the elapsed time that the measurements give, in whole seconds: for R-f,
+  the time between the first and last valid samples, at least 30 min but not a fixed 30 min; for
+  R-p, the time that the pull block reports as `N`. Both are differences of whole seconds from
+  `date`, so both have a resolution of one second, which weighs less over R-f's 30 min or more
+  than over a short pull.
 - **PASS** of the `full` part needs `full_ratio` ≤ 0.001, so `full_percentage` at most 0.1 %.
   Nothing is rounded before the comparison. For an elapsed time above 0, the same test in whole
   numbers is `full_last - full_first <= (timestamp_last - timestamp_first) * 1000`, in µs; the
