@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-11-30: draft for review (revision 45). S6.1, the read-only preflight, has started:
+**Status, 2026-12-02: draft for review (revision 46). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -28,9 +28,13 @@ at 20:30:10 UTC, with the operator's own consent for §11's action, and G11 pass
 second attempt missed R-f again, with a `full` stall of 17112 µs, so it is STOP, by its criteria
 and in the operator's evaluation, and no image was pulled. The operator accepted that deviation
 as a risk, for that reading only: it is no PASS and no consent. The sampler was then stopped. How
-S6 goes on is a separate step (revision 45). C3a, C3b and C4 are not given. The stack's files are
-on the VPS, but the stack has not been started: for S6 no image has been pulled and no
-`docker compose up` has run.**
+S6 goes on is a separate step (revision 45). On 2026-12-02 the operator reviewed D3, as G13's
+STOP requires, and revised two of its parts: R-f and R-p now allow the root's `full` stall up to
+0.1 % of the time they measure, the bound that `some` already had, where they required 0. The
+next G13a is the first attempt under the revised criteria. Both earlier attempts keep their
+outcomes, and the acceptance of 2026-11-30 keeps its scope. G13a has not passed (revision 46).
+C3a, C3b and C4 are not given. The stack's files are on the VPS, but the stack has not been
+started: for S6 no image has been pulled and no `docker compose up` has run.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -234,7 +238,8 @@ on the VPS, but the stack has not been started: for S6 no image has been pulled 
     10 GiB. They are accepted criteria, not readings: nothing yet shows that the VPS meets them.
     T stays unverified, and so do LXCFS's `MemAvailable` and the kernel-memory estimate (G13,
     §10.3, §14). Accepting them shows no safety of the whole load (§10.4). G10's, G13's and R4's
-    values and logic are unchanged;
+    values and logic are unchanged (their state at revision 34; revision 46 revises two parts of
+    D3, R-f and R-p, below);
   - **D4 = Freeze:** no `release.yml` run from the start of the pre-start sampler (G11) to the end
     of the window of §10.3; #103 to #108 stay unmerged until S6 closes; no other manual operation
     on the application in that time; the window's conditions of G11 and §10.3 (R2, M2) stay. It
@@ -561,7 +566,28 @@ on the VPS, but the stack has not been started: for S6 no image has been pulled 
     trap writes. Its log stays as it is;
   - **what it is not:** no consent of §4 beyond C5, no change of R-f's threshold (D3), and no
     procedure changed. C3a, C3b and C4 are not given, and D4's freeze goes on. How S6 goes on is
-    a separate step.
+    a separate step (its state at revision 45; revision 46, below, records D3's review).
+- **D3's review: R-f and R-p revised** [USER-REPORTED] (revision 46). On 2026-12-02 the operator
+  reviewed D3, the review to which G13's STOP sends its finding (§8, G13; §11), and decided:
+  - **R-f and R-p:** the root's `full` stall may be at most 0.1 % of the time that each measures,
+    a `full_ratio` of at most 0.001, where both required 0. `some` keeps its bound of 0.1 %. PSI
+    counts `full` time only within `some` time, so over one interval the `full` bound follows
+    from `some`'s: it is stated for clarity, not as a separate safeguard. The operator calculates
+    `full_ratio` from the values that the readout and the pull block print, and `some`'s share the
+    same way, not from the readout's rounded percentage (§8, G13). The sampler and the readout
+    are unchanged; the pull block's R-p line applies the revised bound (§9);
+  - **the attempts:** the next G13a is the first attempt under revision 46. Its miss of R-f is
+    INCONCLUSIVE, and a later attempt that misses R-f again is a STOP. The first attempt stays
+    INCONCLUSIVE and the second STOP; neither is evaluated under the revised criteria, and "R-f
+    requires 0" in their records, above, is R-f as it stood then. The acceptance of 2026-11-30
+    keeps its scope, that reading and that value only;
+  - **the remaining risk:** R-f and R-p no longer reject every `full` stall, so a background stall
+    within 0.1 % passes. Its cause is still not established, and the revision does not show that
+    it is harmless (§15);
+  - **what it is not:** no consent, and no gate's outcome. G13a has not passed, and C3a still
+    needs a G13a PASS immediately before the pull (§4). A new pre-start sampler is §11's action,
+    and needs the operator's own consent at the time. C3a, C3b and C4 are not given, and D4's
+    freeze goes on.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -1761,6 +1787,51 @@ Revisions:
     of every consent (§4, §4.1), and §4's rule for read-only checks; every VPS procedure and
     command of this contract. This revision gives no consent itself, and records no consent of §4
     as given beyond C5: not C1, C3a, C3b or C4.
+- **46** (2026-12-02), D3's review: R-f's and R-p's bound for the `full` stall revised
+  [USER-REPORTED]. Two parts of D3 change, R-f and R-p, and with them the pull block's R-p line.
+  No other criterion, threshold, decision, procedure or command changes, no entry of G6's
+  exception register changes, and none is added:
+  - **the decision:** on 2026-12-02 the operator reviewed D3, as G13's STOP requires (§8, G13;
+    §11), and revised R-f and R-p. The root's `full` stall may be at most 0.1 % of the time that
+    each measures, a `full_ratio` of at most 0.001, where both required 0. `some`'s 0.1 % is
+    unchanged. The `full` bound is stated for clarity: over one interval it follows from `some`'s,
+    and it is no separate safeguard;
+  - **the calculation:**
+    `full_ratio = (full_last - full_first) / ((timestamp_last - timestamp_first) * 1_000_000)`,
+    over the same first and last valid samples as the delta, so over the elapsed time that they
+    give, not a fixed 30 min. That time is in whole seconds from `date`, with a resolution of one
+    second. There is no intermediate rounding. The operator calculates it: the readout prints no
+    `full` share (§8, G13). `some`'s share is calculated the same way, from the readout's
+    `some … us`; the readout's rounded percentage is not used for the comparison. `some`'s bound
+    is unchanged;
+  - **the pull block:** its R-p condition and its `ok:` text apply the revised bound, `full` at
+    most `(t1 - t0) * 1000` µs, like `some`, and a measured time of 0 s or less is a `STOP`. The
+    block has not run on the VPS. The sampler, the readout, their SHA-256s, the self-test and the
+    copies on the VPS are unchanged;
+  - **the attempts:** the next G13a is the first attempt under revision 46. A miss of R-f is
+    INCONCLUSIVE, and a later attempt that misses R-f again is a STOP. The two earlier attempts
+    keep their outcomes, INCONCLUSIVE and STOP, and are not evaluated under revision 46. The
+    operator's acceptance of 2026-11-30 keeps its scope, that reading and that value only;
+  - **the resolution:** this revision records the review that G13's STOP calls for, and its
+    result. The STOP stays as recorded, and C3a still needs a G13a PASS (§4, §11). The order goes
+    on at step 7 with a new attempt, which needs a new pre-start sampler, with the operator's own
+    consent for §11's action, R0 at its start and G11 again (§4.1, steps 5 and 6);
+  - **the remaining risk:** recorded in §15;
+  - **the status, §4.1, §8 (G13), §9, §13.2, §13.3, §15 and §17** record it. The passages of
+    revision 45 that gave how S6 goes on as a separate step keep their wording, each with a note
+    of revision 46: the status's bullet, §4.1's paragraph, G13's record of the acceptance and the
+    sampling record's decisions. So does revision 34's status bullet on D3. The two attempts'
+    records keep their wording; §8 says that their "R-f requires 0" is R-f as it stood then. The
+    entries of this history are not annotated;
+  - **unchanged:** C1's historical nonconformity and revision 32's decision on step 1; D1, D2 and
+    D4 to D7, and every part of D3 apart from R-f's and R-p's bound for `full`; every other gate
+    criterion and threshold, among them `some`'s 0.1 %, R-a to R-e, R-g, the coverage rule, G13b's
+    STOP on every condition it misses, and R-f's sequence of an INCONCLUSIVE first miss and a STOP
+    on a later one; every gate's outcome, G13a's two attempts' included; R1's expected values and
+    R4's criteria; the earlier records; the requirements and the order of every consent (§4,
+    §4.1), and §4's rule for read-only checks; every VPS procedure and command of this contract,
+    apart from the pull block's R-p line. This revision gives no consent itself, and records no
+    consent of §4 as given beyond C5: not C1, C3a, C3b or C4.
 
 ## 1. Purpose and scope
 
@@ -2099,10 +2170,29 @@ so step 6 is complete (§8, G11). After at least 30 min of sampling, G1 to G3 pa
 and G13a's second attempt missed R-f again: STOP, by its criteria and in the operator's evaluation
 (§8, G13). So step 7 has not passed, and the order stops there, before C3a. G13 gives the next
 allowed action: no pull, and the finding goes to a review of the budget (D3) or of the
-application's state, in a separate step. The operator accepted R-f's deviation as a risk, for
-that reading only (§8, G13). That acceptance does not pass step 7 and gives no C3a, C3b or C4.
-The sampler was stopped the same evening (the status; §10, the sampling record). The order and
-each step's needs are unchanged.
+application's state, in a separate step (its state at revision 45; the review of D3 is revision
+46, below). The operator accepted R-f's deviation as a risk, for that reading only (§8, G13).
+That acceptance does not pass step 7 and gives no C3a, C3b or C4. The sampler was stopped the
+same evening (the status; §10, the sampling record). The order and each step's needs are
+unchanged.
+
+**D3's review and step 7's next attempt** (revision 46) [USER-REPORTED]. On 2026-12-02 the
+operator reviewed D3, the separate step to which G13's STOP sends its finding, and revised R-f and
+R-p: the root's `full` stall may be at most 0.1 % of the time that each measures, where both
+required 0 (§8, G13; §13.3). This revision records that review and its result, as §4 and this
+section require before the order goes on:
+- **what stays:** G13a's second attempt stays a STOP, and its first INCONCLUSIVE. Neither is
+  evaluated under the revised criteria. Step 7 has not passed, C3a still needs G13a passed
+  immediately before the pull (§4), and §11 keeps C3a blocked until a G13a PASS;
+- **how the order goes on:** with a new attempt at step 7, the first under revision 46. It needs
+  a new pre-start sampler, which is §11's action and needs the operator's own consent at the time;
+  then, as for the second attempt, R0 at its start, G11 again, at least 30 min of its samples, G1
+  to G3 and G13a (steps 5 to 7);
+- **the count of R-f's misses:** it starts again with that attempt. Its miss of R-f is
+  INCONCLUSIVE, and a later attempt that misses R-f again is a STOP (§8, G13).
+
+The review is no consent and changes no state on the VPS. The order and each step's needs are
+unchanged.
 
 ## 5. Conventions
 
@@ -6674,7 +6764,7 @@ done
 **Why a gate.** The ten limits overcommit the visible memory by design (§10.3), the effective
 outer limit T is not verified, and the first start's peak has never been measured on the VPS. So
 the pull and the first start each begin only when the VPS shows, right before, enough headroom, no
-memory stall and no OOM or PID event.
+memory stall beyond R-f's bound and no OOM or PID event.
 
 **Why twice.** The pull is a load of its own, next to the running application, on one CPU: the
 download, the decompression, page cache and disk writes. A gate that passed before it says nothing
@@ -6698,7 +6788,8 @@ about it. So G13a decides the pull, and G13b decides the `up` on samples that in
   takes right before and right after the pull.
 
 **PASS needs every condition**, for G13a and again for G13b. The thresholds are D3's, accepted as
-proposed (revision 34): criteria, not facts about the VPS.
+proposed (revision 34), with R-f's and R-p's bound for the `full` stall revised in revision 46:
+criteria, not facts about the VPS.
 
 | # | Condition | G13a not met | G13b not met |
 |---|---|---|---|
@@ -6707,9 +6798,9 @@ proposed (revision 34): criteria, not facts about the VPS.
 | R-c | Every `oom` and `oom_kill` in `memory.events` and `memory.events.local`, at the root and in the four application containers, is 0, and so is `pids.events max`, at every reading | STOP | STOP |
 | R-d | The four application containers run, are healthy where they have a health check, and have the same `RestartCount` as at P3, and `OOMKilled` false | STOP | STOP |
 | R-e | Each application container's highest working set is at most half its limit (backend 896 MiB, postgres 256, frontend 64, cloudflared 128), and its highest `pids.current` at most half its PID limit (512, 128, 64, 64) | STOP: the application is not in the state S4.4.4 measured | STOP |
-| R-f | The root's memory stall time over the samples: `full` 0 µs, and `some` at most 0.1 % of the time covered | INCONCLUSIVE; a second G13a at another time that again misses it: STOP | STOP |
+| R-f | The root's memory stall time over the samples: `full` at most 0.1 % of the time covered (`full_ratio` ≤ 0.001, below; revision 46), and `some` at most 0.1 % of the time covered, calculated the same way (below) | INCONCLUSIVE; a second G13a at another time that again misses it: STOP. The misses count from the first attempt under revision 46 (below) | STOP |
 | R-g | The root's highest `anon + shmem + kernel + sock` at most **2064 MiB**, and its lowest `MemAvailable` at least **2288 MiB** | STOP | STOP |
-| R-p | The pull's own stall, from S6.4's readings: `full` 0 µs, and `some` at most 0.1 % of the pull's duration | — | STOP |
+| R-p | The pull's own stall, from S6.4's readings: `full` at most 0.1 % of the pull's duration (`full_ratio` ≤ 0.001, below; revision 46), and `some` at most 0.1 % of the pull's duration | — | STOP |
 
 - **Why G13b only stops.** In G13a, a miss of R-a or R-f can be measured again later. In G13b it
   cannot: the pull is over, and the samples taken during it are the only evidence of its load.
@@ -6717,6 +6808,61 @@ proposed (revision 34): criteria, not facts about the VPS.
   more than the pull. A stall during a short pull could pass it. R-p divides by the pull's own time.
 - **The `up` follows G13b within 15 min** (C3b). After that, G13b runs again on the same, longer log
   before a new C3b.
+
+**The `full` share of R-f and R-p** (revision 46). The operator calculates it: neither the readout
+nor its wrapper prints it, and the pull block prints only its parts:
+
+```text
+full_ratio = (full_last - full_first) / ((timestamp_last - timestamp_first) * 1_000_000)
+full_percentage = full_ratio * 100
+```
+
+- **The values:** `full_first` and `full_last` are the root's cumulative `full` totals of
+  `memory.pressure`, in µs. `timestamp_first` and `timestamp_last` are the times, in seconds, of
+  the same first and last valid samples that give the `full` delta. The result is a ratio, not a
+  percentage.
+- **For R-f,** in G13a and on G13b's longer log, from the readout (§10.3, R3):
+  - `full_last - full_first` is the `full … us` at the end of the readout's line that begins
+    `lxc-root: MemAvailable min`. The readout takes it from the root's first and last valid
+    samples in the snapshot;
+  - `timestamp_last - timestamp_first` is the time between the two UTC times of the line
+    `lxc-root: <n> samples <first>..<last>`, in seconds. They are the times of the same two
+    samples: the sampler writes each line's epoch and UTC time from one `date` call. The span that
+    the line prints in hours is rounded, and is not used.
+- **For R-p,** from the pull block's line
+  `the pull took N s; memory stall during it: some X us, full Y us` (§9, step 4), whose two
+  readings are taken right before and right after the pull:
+  - `Y` is the `full` delta, `full_last - full_first`, in µs. `N` is the elapsed time, in whole
+    seconds: the block prints the difference of its two readings' times, not the times
+    themselves;
+  - so R-p's `full_ratio` is `Y / (N * 1_000_000)`, and the equivalent test in whole numbers
+    stays `Y <= N * 1000`;
+  - the block takes each reading's time with `date -u +%s`, so R-p's elapsed time has a
+    resolution of one second. The measurement itself is unchanged.
+- **The denominator** is the elapsed time that the measurements give, in whole seconds: for R-f,
+  the time between the first and last valid samples, at least 30 min but not a fixed 30 min; for
+  R-p, the time that the pull block reports as `N`. Both are differences of whole seconds from
+  `date`, so both have a resolution of one second, which weighs less over R-f's 30 min or more
+  than over a short pull.
+- **PASS** of the `full` part needs `full_ratio` ≤ 0.001, so `full_percentage` at most 0.1 %.
+  Nothing is rounded before the comparison. For an elapsed time above 0, the same test in whole
+  numbers is `full_last - full_first <= (timestamp_last - timestamp_first) * 1000`, in µs; the
+  pull block applies R-p's `full` and `some` parts this way. For an elapsed time of 0 s or less
+  the ratio is undefined: R-p is not evaluated, and the pull block prints `STOP` (§9).
+- **`some`'s bound is unchanged:** at most 0.1 % over the same interval. PSI counts `full` time
+  only within `some` time [S, the kernel's PSI documentation, not re-read for this revision], so
+  over one interval `full` never exceeds `some`, and the `full` bound follows from `some`'s. It is
+  stated for clarity. The two are not separate safeguards.
+- **`some` is evaluated exactly too,** with the same formula over the same two samples:
+  `some_ratio = (some_last - some_first) / ((timestamp_last - timestamp_first) * 1_000_000)`,
+  and its bound, unchanged, is `some_ratio` ≤ 0.001. For R-f, `some_last - some_first` is the
+  `some … us` of the same readout line, before the percentage in brackets; for R-p, it is the
+  pull block's `X`. The readout rounds that percentage, `(… %)`, to three decimals, so a real
+  0.1004 % prints as `0.100 %`: it is not used for the comparison. In whole numbers the test is
+  `some_last - some_first <= (timestamp_last - timestamp_first) * 1000`, as the pull block
+  applies it.
+- **Before revision 46,** R-f and R-p required `full` 0 µs. The records of G13a's two attempts,
+  below, give R-f as it stood then (revision 46, below them).
 
 **Where R-g's values come from** [ESTIMATE]:
 - They are T − R − A and R + A, with T = 4352 MiB (visible), R = 1088 MiB (the 25 % reserve) and
@@ -6742,8 +6888,9 @@ proposed (revision 34): criteria, not facts about the VPS.
   level forces tasks into direct reclaim or throttles them, the time they stall counts in the
   memory pressure of their cgroups, the visible root included [S, the kernel's PSI documentation;
   not observed on this host]. Background reclaim stalls no task, so the sign is incomplete. That is
-  why R-f requires nearly no stall, and why a stall makes the gate INCONCLUSIVE even when R-g
-  passes.
+  why R-f allows nearly no stall, at most 0.1 % of the time for `some` and, since revision 46, for
+  `full`, and why a stall beyond that makes the gate INCONCLUSIVE even when R-g passes. A stall
+  within that bound passes, so R-f does not show the sign at that level (§15).
 
 **INCONCLUSIVE** blocks the next consent like a STOP: C3a after G13a, C3b after G13b.
 
@@ -6824,7 +6971,23 @@ the operator does not want S6 blocked by this result alone.
   limit, not the sampler and not the commands run during the window;
 - **what it is not:** no consent. It gives no C3a, C3b or C4, changes no consent's requirement and
   authorizes no VPS operation. C3a still requires G13a passed immediately before the pull (§4), so
-  the order stays before C3a, at G13's STOP, until a separate step decides how S6 goes on.
+  the order stays before C3a, at G13's STOP, until a separate step decides how S6 goes on (its
+  state at revision 45; revision 46, below, records D3's review).
+
+**Revision 46 and these attempts** [USER-REPORTED]. On 2026-12-02 the operator reviewed D3, as
+G13's STOP requires, and revised R-f and R-p: `full` at most 0.1 % of the time that each
+measures, where both required 0 (the table and the `full` share above; §13.3):
+- **the two attempts stay as recorded:** the first INCONCLUSIVE, with 136048 µs, and the second
+  STOP, with 17112 µs. Neither is evaluated under the revised criteria. "R-f requires 0" in their
+  records is R-f as it stood then;
+- **the acceptance of 2026-11-30 keeps its scope:** that reading and that value only. Revision 46
+  does not extend it, generalize it or treat it as a waiver;
+- **the next attempt** is the first under revision 46. Its miss of R-f is INCONCLUSIVE, and a later
+  attempt that misses R-f again is a STOP, as the table gives. It needs a new pre-start sampler,
+  with the operator's own consent for §11's action, and R0, G11, at least 30 min, and G1 to G3
+  before it (§4.1);
+- **what it is not:** no PASS of G13a, and no consent. C3a still requires G13a passed immediately
+  before the pull (§4), and §11 keeps it blocked until then.
 
 ## 9. S6.4 — First startup
 
@@ -6868,8 +7031,10 @@ the operator does not want S6 blocked by this result alone.
        read -r t0 some0 full0 <<<"$s0"
        read -r t1 some1 full1 <<<"$s1"
        echo "the pull took $((t1 - t0)) s; memory stall during it: some $((some1 - some0)) us, full $((full1 - full0)) us"
-       if [ $((full1 - full0)) -eq 0 ] && [ $((some1 - some0)) -le $(((t1 - t0) * 1000)) ]; then
-         echo "ok: R-p met: no full stall, and some for at most 0.1 % of the pull's time"
+       if [ $((t1 - t0)) -le 0 ]; then
+         echo "STOP: R-p cannot be evaluated: the pull's measured time is not above 0 s"
+       elif [ $((full1 - full0)) -le $(((t1 - t0) * 1000)) ] && [ $((some1 - some0)) -le $(((t1 - t0) * 1000)) ]; then
+         echo "ok: R-p met: full and some each for at most 0.1 % of the pull's time"
        else
          echo "STOP: R-p not met"
        fi
@@ -6887,6 +7052,11 @@ the operator does not want S6 blocked by this result alone.
    ```
 
    - **Expected:** `ok: R-p met`, six digests recorded, and the disk still above G10's threshold.
+   - **R-p's test** is revision 46's, in whole numbers: `full` and `some` each at most
+     `(t1 - t0) * 1000` µs, 0.1 % of the pull's time. The operator checks the `full` part with
+     `full_ratio`, from the line `the pull took N s; …` (§8, G13, the `full` share). If
+     `t1 - t0` is 0 or less, the block prints `STOP: R-p cannot be evaluated …` instead, before
+     any comparison. Before revision 46 the block required `full` 0.
    - **Any `STOP` line** ends S6.4 here: no G13b, no `up`.
    - The tags are those of `ff0139a`'s `observability/compose.yaml`. An archive from another commit
      names its own.
@@ -8245,7 +8415,8 @@ met: G1 to G10 and G12 passed (revisions 31, 36 and 40), and D3 and D4 decided (
   - **the sampler,** in the operator's words, translated: "Before stopping sampler 3779795, run
     the proposed timeline (read-only only), then stop the sampler. Keep the log and the other
     evidence. Do not leave the sampler running for a further diagnostic period";
-  - **how S6 goes on** is decided in a separate step.
+  - **how S6 goes on** is decided in a separate step (its state at revision 45; revision 46
+    records D3's review, §4.1; §8, G13).
 - **The sampler's stop:** `kill -TERM 3779795`, then, at 21:39:55 UTC by `date -u`, the shell
   reported the job `Done`, `pgrep` listed no sampler, and the log ended with
   `# s6-sampler stopped at 1796074741`, 21:39:01 UTC. The log, 688132 bytes, stays as it is.
@@ -8330,7 +8501,8 @@ Accepted together with this contract:
 - the preflight P1 to P10, its helpers and its record (§6);
 - the commit rule of §7.1, the directory of §7.2, the hand-over of §7.3, and the creation blocks of
   §7.4 and §7.5;
-- the gates G1 to G12, G13a and G13b (§8), with G13's thresholds as D3 decided them (revision 34);
+- the gates G1 to G12, G13a and G13b (§8), with G13's thresholds as D3 decided them (revision 34),
+  R-f's and R-p's bound for the `full` stall as revised in revision 46;
 - the startup steps (§9), with the pull's stall readings;
 - the checklist V1 to V16 and the single production check run (§10.1, §10.2);
 - the resource procedure R0 to R4 (§10.3): the fail-closed sampler, the readout with its expected
@@ -8346,30 +8518,34 @@ D3 as proposed, and selected D4's freeze (revision 34). D5 to D7 are decided: on
 operator explicitly accepted D5, record only in S6; D6, at the first update that changes a
 configuration file; and D7, fix the firewall first (revision 35). D7's follow-up is closed: on
 2026-11-22 the operator corrected the firewall outside S6, P8 ran again, and G9 is PASS (revision
-36; §8, G9). Their rows keep their question, options and rationale.
+36; §8, G9). On 2026-12-02 the operator reviewed D3, as G13's STOP requires, and revised two of
+its parts, R-f and R-p (revision 46; D3 in parts, below). Their rows keep their question, options
+and rationale.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
 | D1 | The Grafana secret's owner and mode | A: 0644, `deploy`, in a 0700 `deploy` directory. B: 0400, UID 472 | **Decided: A**, the operator's explicit selection of 2026-11-22 (revision 33), with the password rule of §7.5: 32 or more letters and digits. The recommendation was **A** (§7.5): no root, the production check runs as `deploy`, and B protects nothing further on this host |
 | D2 | The SSH account that copies the archive and opens the tunnels | (a) `deploy` with a key of its own for the operator, without `restrict`: a new `authorized_keys` entry, itself a VPS change. (b) The operator's existing administrative account: `scp` to it, then §7.3's hand-over; the tunnel through it. (c) A new tunnel-only account whose key allows only `port-forwarding` to `127.0.0.1:3000`: least privilege, but a new account, and the Alloy UI tunnel would need a wider `permitopen` | **Decided: (b) for S6**, the operator's explicit selection of 2026-11-22 (revision 33), with the existing administrative SSH account `root`: the archive is first copied to `root`, §7.3's hand-over transfers it to `deploy`, and the SSH tunnels use `root` and the selected existing key. It rests on P9's PASS, which applies only to `root`, the selected existing key and the session context that §6 records; no new account or `authorized_keys` entry is introduced. The recommendation was **(b) for S6**, if P9 shows that it may forward: it needs no new account or key. Whether to add (c) for routine Grafana access later is a separate decision. The key the deploy workflow uses keeps its restrictions in every option |
-| D3 | The measurement procedure and its thresholds, before and after the start | The parts below | **Decided: as proposed**, every part below, the operator's explicit acceptance of 2026-11-22 (revision 34), with no alternative value. The values are criteria, not measurements. The recommendation was **as proposed**, part by part below |
+| D3 | The measurement procedure and its thresholds, before and after the start | The parts below | **Decided: as proposed**, every part below, the operator's explicit acceptance of 2026-11-22 (revision 34), with no alternative value. **Revised in two parts, R-f and R-p,** by the operator's decision of 2026-12-02 after G13a's STOP (revision 46): their bound for the `full` stall is 0.1 % of the time each measures, where it was 0. The values are criteria, not measurements. The recommendation was **as proposed**, part by part below |
 | D4 | Releases and image updates during S6 | Freeze: no `release.yml` from the start of the pre-start sampler (G11) to the end of the window; #103 to #108 stay unmerged until S6 closes. Or no freeze | **Decided: Freeze**, the operator's explicit selection of 2026-11-22 (revision 34): no `release.yml` from the start of the pre-start sampler (G11) to the end of the window, #103 to #108 unmerged until S6 closes, and G11's rule of no other manual operation on the application in that time. The recommendation was **Freeze.** The measurements stay attributable, and the deployed images are those CI verified at `ff0139a`. After S6, the guide's update sequence takes one image at a time |
 | D5 | Docker's JSON log rotation | Record only in S6. Or configure rotation: daemon-wide in `daemon.json`, which needs a daemon restart, affects the application and applies only to containers created afterwards [S, Docker's logging documentation, not re-read for this contract]; or per service with Compose's `logging`, a repository change that the limits check's allowlist would have to admit for the overlay | **Decided: record only in S6**, the operator's explicit acceptance of 2026-11-22 (revision 35): no change to the daemon's logging configuration and no per-service `logging` in the Compose files; S6 records the existing configuration (P2, V14) and collects the measurements this contract already requires (V14, R3). Any later change to log rotation is a separate decision, on the evidence collected. Recording the configuration does not show that it is sufficient. The recommendation was **Record only in S6** (V14, R3). Decide afterwards from the measured growth, in a separate change |
 | D6 | Whether a restart picks up a configuration file that an extraction replaced | Test it in S6 with a re-extraction and a restart. Or at the first real update | **Decided: at the first update that changes a configuration file**, the operator's explicit acceptance of 2026-11-22 (revision 35): S6 makes no artificial configuration change and no restart only to test it, and the verification is deferred to that update; nothing has verified it. The recommendation was **At the first update that changes a configuration file:** after `restart prometheus`, `docker exec prometheus wget -qO- http://localhost:9090/api/v1/status/config` must show the new content. S6 delivers fresh files and replaces none; until then the guide's restart instruction stays, and its item stays open |
 | D7 | U12, if G9 is not a PASS | Go ahead with the gap recorded. Or fix the firewall first, in a separate change | **Decided: fix the firewall first, in a separate change**, the operator's explicit decision of 2026-11-22 (revision 35), for the discrepancy that P8's readings record (§8, G9): S6 does not go past G9 while it stays unresolved; the correction is outside S6; after it, P8 runs again and G9 is evaluated by its existing criteria; C5 and every later step need G9 passed. It authorizes no change of UFW and no VPS command. **Followed up** (revision 36): on 2026-11-22 the operator corrected the firewall outside S6, removing the rule for any protocol with its IPv6 copy; P8 ran again, and G9 is PASS by its existing criteria (§8, G9). The follow-up is closed; the decision is unchanged, and authorized no part of the correction. The recommendation was **Decide from P8's facts.** The stack adds no IPv6 listener in either case |
 
 **D3 in parts.** The operator accepted every part as proposed, with no alternative value (revision
-34). Each value is an accepted criterion; none is a measured fact about the VPS.
+34). Each value is an accepted criterion; none is a measured fact about the VPS. On 2026-12-02 the
+operator revised R-f's and R-p's bound for the `full` stall (revision 46); their rows give the
+revised value, with revision 34's beside it, and every other row is unchanged.
 
 | Part | Proposed | Alternatives | Why the proposal |
 |---|---|---|---|
 | Reserve R | 25 % of the visible T: 1088 MiB | 20 %, 870 MiB, the lower end of the budget's range | T is unverified, so the upper end |
 | G13's allowance A for the stack's own memory | 1200 MiB | 600 MiB, about the local maximum itself; 3008 MiB, the stack's limits | Twice the local maximum of 579 MiB, because local values do not carry over to one CPU. 3008 MiB would treat limits as demand, and no baseline that includes the application could pass |
 | G13's headroom (R-g) | Root `anon + shmem + kernel + sock` ≤ 2064 MiB and `MemAvailable` ≥ 2288 MiB | With R = 20 %: ≤ 2282 and ≥ 2070 MiB. With A = 600 MiB: ≤ 2664 and ≥ 1688 MiB | Follows from R and A; T − R − A and R + A |
-| G13's memory stall (R-f) | `full` 0; `some` ≤ 0.1 % of the time covered | `some` 0 too; or no stall condition | The only visible sign of a lower outer limit (G13). A strict 0 could fail on a trace of reclaim; none would ignore the sign |
+| G13's memory stall (R-f) | `full` ≤ 0.1 % of the time covered, `full_ratio` ≤ 0.001 (revision 46; revision 34: `full` 0); `some` ≤ 0.1 % of the time covered | `some` 0 too; or no stall condition | The only visible sign of a lower outer limit (G13). A strict 0 could fail on a trace of reclaim; none would ignore the sign. **Revision 46:** G13a's two attempts each missed the strict 0, on `full` stalls whose cause is not established, and the operator reviewed D3 after the second attempt's STOP. The `full` bound is now `some`'s, which already bounded it over the same interval (G13, the `full` share), so a trace of background stall within 0.1 % passes; the remaining risk is in §15 |
 | G13's pre-start window | At least 30 min, with the coverage rule | 10 min; 1 h | Long enough for some 150 samples per entity, short enough to start the same day |
 | G13b after the pull | The same conditions on the longer log, each a STOP, plus R-p | G13a alone, as in revision 2 | The pull is a load of its own, and the `up` should follow evidence that includes it |
-| The pull's stall (R-p) | `full` 0; `some` ≤ 0.1 % of the pull's duration | A share of the whole log's time only (R-f) | R-f dilutes a short pull's stall over at least 30 min |
+| The pull's stall (R-p) | `full` ≤ 0.1 % of the pull's duration, `full_ratio` ≤ 0.001 (revision 46; revision 34: `full` 0); `some` ≤ 0.1 % of the pull's duration | A share of the whole log's time only (R-f) | R-f dilutes a short pull's stall over at least 30 min. **Revision 46:** the same `full` bound as R-f's, over the pull's own duration, so R-p keeps its own denominator |
 | C3b's freshness | The `up` within 15 min of G13b's reading | 5 min; 30 min | Long enough to give the consent and type the command, short enough that the reading still describes the VPS |
 | The application's share in G13 (R-e) | Working set and `pids.current` ≤ half their limits | No condition | The 2× rule of the budget. S4.4.4 saw at most 21.3 % and 10.5 % |
 | The coverage rule | ≥ 24 h (window) or ≥ 30 min (G13); ≤ 12 s between samples on average; no gap over 30 s; no `INVALID` or rejected line; read while running | A gap up to 60 s | The sampler runs every 10 s; S4.4.4's sampler was never more than 11 s apart |
@@ -8422,7 +8598,15 @@ configuration file; and D7, fix the firewall first (revision 35). D7's follow-up
   ([S4.4 §8](S4.4_DESIGN_CONTRACT.md#8-oom-behaviour-and-oom_score_adj-h2)).
 - **T is inferred.** A lower effective limit would bring that OOM sooner. G13's headroom rests on
   the visible T as well; only its memory-pressure condition can see a lower limit, and only once
-  it causes stalls.
+  it causes stalls beyond R-f's and R-p's bounds (revision 46, next item).
+- **R-f and R-p accept a `full` stall within 0.1 %** (revision 46). They no longer reject every
+  nonzero `full` increment, so a low background `full` stall passes while it stays within 0.1 % of
+  the time measured. The cause of the `full` increments that G13a's two attempts recorded is still
+  not established. The revision does not show that the pressure behind them, in the LXC or on the
+  host, is harmless, and whether it is the sign of a lower limit that G13 looks for is not shown.
+  R-a to R-e, R-g, `some`'s bound, the coverage rule, G13b, R-p, R4 and the other safeguards of
+  this contract stay in force. None of them proves T or the absence of a lower limit: R-c sees an
+  OOM event only after it happened, and R-g's headroom rests on the visible T (G13).
 - **The first start's peak is unmeasured.** G13 leaves an allowance A that comes from local runs,
   not from the VPS. The pre-start sampler records the start, so the first real figure exists only
   afterwards.
@@ -8506,7 +8690,11 @@ attempt's sampler stopped on 2026-11-24, and the next attempt's new sampler runs
 (revision 44). On 2026-11-30 a new pre-start sampler started, and the operator evaluated G11 and
 G1 to G3 as PASS again, but G13a's second attempt was STOP, on R-f's second miss (revision 45; §8,
 G13). The operator's acceptance of that deviation, for that reading only, is no PASS, so S6.3's
-third sub-item stays unmet and its item open. The stack has not been started: for S6 no image
+third sub-item stays unmet and its item open. On 2026-12-02 the operator reviewed D3 and revised
+R-f's and R-p's bound for the `full` stall (revision 46; §13.3). That review is no PASS either:
+G13a's two attempts keep their outcomes, the next attempt is the first under revision 46, and
+S6.3's third sub-item stays unmet. S6.4's first sub-item still reads `ok: R-p met`, which the pull
+block prints under revision 46's R-p (§9). The stack has not been started: for S6 no image
 has been pulled and no
 `docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted exceptions stand
 as recorded; they are steps toward the items below, not items of this checklist. Apart from G6's,
