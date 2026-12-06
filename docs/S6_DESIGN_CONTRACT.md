@@ -1906,7 +1906,7 @@ Revisions:
     and skips an empty key. Its log and header are unchanged, so the readout, its self-test and the
     wrapper are too. Tested locally only [LOCAL], not on the VPS's kernel or its Bash. The block's
     SHA-256 is now
-    `cae1081e6dcbcead88d93ed2b59f4906791675ac78f8f7ca1f573dd9df150b89`; the earlier block's,
+    `fb54bc2fda59c68b9900ca50e7e5f639b0b71bce535dbdd422c0564c6b484425`; the earlier block's,
     `7431fef6…`, as saved on the VPS under C5, is historical;
   - **the operator's decisions:** G11 and G13a PASS; C3a only after this revision; 797881 runs on;
   - **the order:** the revised sampler saved on the VPS, 797881 stopped, and a new pre-start
@@ -7692,9 +7692,10 @@ fail() {
   echo "s6-sampler: $*" >&2
   exit 1
 }
-# A file of several lines is read whole with mapfile, then split. read, line by line, seeks back
-# after each line, and the kernel generates a cgroup file anew at each seek: a value that changed
-# its length shifts the next line, and an empty key ends Bash with "bad array subscript".
+# A file of several lines is read whole with mapfile, then split. Shown locally, not on the VPS:
+# read, line by line, seeks back after each line, and the kernel generates a cgroup file anew at
+# each seek, so a value that changes its length can shift the next line and give an empty key,
+# which ends Bash with "bad array subscript". That this stopped samplers on the VPS is a hypothesis.
 
 for c in "$@"; do
   [ -z "${cg[$c]-}" ] || fail "$c is named twice, or is the name of the root"
@@ -7805,7 +7806,7 @@ done
   locally [LOCAL], and for the VPS an inference from its logs and its Bash (§10, the sampling
   record of revision 47). The log's lines and header are unchanged, so the readout, its self-test
   and the wrapper are too.
-- **Its SHA-256** is `cae1081e6dcbcead88d93ed2b59f4906791675ac78f8f7ca1f573dd9df150b89`, this
+- **Its SHA-256** is `fb54bc2fda59c68b9900ca50e7e5f639b0b71bce535dbdd422c0564c6b484425`, this
   block's (revision 47). The block until revision 46,
   `7431fef62fce2b57652fb386e92020af8d1d3e69b481c542ed47a6efb0033bba`, is the copy saved on the
   VPS under C5 on 2026-11-22, which every pre-start sampler up to revision 47 ran; it is
