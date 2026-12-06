@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-06: draft for review (revision 48). S6.1, the read-only preflight, has started:
+**Status, 2026-12-06: draft for review (revision 49). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -49,9 +49,14 @@ started at 12:03:09 UTC, with the operator's own consent for §11's action, and 
 evaluated G11, G1 to G3 and G13a as PASS. The operator then gave C3a, and the six images were
 pulled, but the pull block printed `STOP: R-p not met`: the root's `some` stall during the pull
 was 0.21 % of its 228 s, where R-p allows 0.1 %. So S6.4 stops there, with no G13b and no `up`,
-and the budget is reviewed first, in a separate step (revision 48). C3b and C4 are not given.
-The stack's files and its six images are on the VPS, but the stack has not been started: no
-`docker compose up` has run.**
+and the budget is reviewed first, in a separate step (revision 48). On 2026-12-06 the operator
+reviewed the budget (D3), the review that §11 requires first after the pull block's `STOP`, and
+kept every part of D3 unchanged. The review passes no gate and lifts no `STOP`: R-p stays not met,
+and G13b has not run. §11 still requires a G13b PASS, then a new C3b, before any `up`, but G13b's
+R-p is the pull's own reading, which the pull of 2026-12-06 did not meet, so the readings on hand
+cannot give a G13b PASS. How S6 goes on is not decided: that needs a separate decision, outside
+the review of D3 (revision 49). C3b and C4 are not given. The stack's files and its six images are
+on the VPS, but the stack has not been started: no `docker compose up` has run.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -666,9 +671,31 @@ The stack's files and its six images are on the VPS, but the stack has not been 
   - **after it,** read-only, as evidence for the review and no gate's outcome: R0, every event
     counter 0; the stall's timeline, which puts 89 % of the `some` stall in three 10-s
     intervals; and the readout over the log with the pull;
-  - **what it is not:** no review of D3, no decision on the six images or on the sampler 1833775,
-    and no C3b or C4. No `up` follows the STOP: the budget is reviewed first, in a separate step,
-    and removing the six pulled images, by name, needs its own consent (§11). D4's freeze goes on.
+  - **what it is not:** no review of D3 (its state at revision 48; revision 49, below, records
+    it), no decision on the six images or on the sampler 1833775, and no C3b or C4. No `up`
+    follows the STOP: the budget is reviewed first, in a separate step, and removing the six
+    pulled images, by name, needs its own consent (§11). D4's freeze goes on.
+- **The review of the budget after R-p's STOP: D3 unchanged** [VPS, USER-REPORTED] (revision 49).
+  On 2026-12-06 the operator made the review of the budget (D3) that §11 requires first after the
+  pull block's `STOP` (§8, G13; §11), and decided:
+  - **D3 unchanged:** every part of §13.3's "D3 in parts" stays as revision 34 accepted it, with
+    R-f's and R-p's bound as revision 46 gives it. No value, threshold, criterion or procedure is
+    changed on the pull's evidence. R-b's T, 4352 MiB, and the ten containers' limits, a
+    deliberate overcommit (§10.3), are unchanged too;
+  - **R-p's `STOP` stands:** R-p is not met for the pull of 2026-12-06, on `some`; `full` within
+    its bound does not offset it;
+  - **§11's requirement, unchanged:** a G13b PASS, then a new C3b, before any `up`;
+  - **what the readings on hand allow:** G13b's conditions include R-p, the stall of S6.4's own
+    pull (§8, G13), and the pull of 2026-12-06 did not meet it. So these readings cannot give a
+    G13b PASS. G13b has not run (§9, step 4);
+  - **not decided:** how S6 goes on from this `STOP`. It is a procedural question outside the
+    review of D3, and needs a separate decision;
+  - **the diagnostics:** the operator's further reading of the pull's evidence is recorded with
+    revision 48's, as observations, a hypothesis and what is not established (§10, the sampling
+    record);
+  - **what it is not:** no consent, no gate's outcome, and no decision on the six images or on the
+    sampler 1833775. It permits no pull, no G13b, no `up`, no removal of an image and no stop of
+    the sampler. C3a covered that one pull; C3b and C4 are not given; D4's freeze goes on.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2005,6 +2032,33 @@ Revisions:
     §4's rule for read-only checks; every VPS procedure and command of this contract. This
     revision gives no consent itself, and records no consent of §4 as given beyond C5 and C3a:
     not C1, C3b or C4.
+- **49** (2026-12-06), the review of the budget after R-p's STOP: D3 unchanged [VPS,
+  USER-REPORTED]. A record only: no gate criterion, threshold, decision, procedure or command
+  changes, no entry of G6's exception register changes, and none is added:
+  - **the review:** on 2026-12-06 the operator made the review of the budget (D3) that §11 requires
+    first after the pull block's `STOP`, and kept every part of D3 unchanged;
+  - **what stays:** R-p's `STOP`, on `some`; §11's requirement of a G13b PASS, then a new C3b,
+    before any `up`; G13b not run; no `up`; C3b and C4 not given; D4's freeze on;
+  - **what the readings allow:** G13b includes R-p, the stall of S6.4's own pull, and the pull of
+    2026-12-06 did not meet it, so these readings cannot give a G13b PASS. How S6 goes on is a
+    procedural question outside the review of D3, and needs a separate decision. The six images
+    and the sampler 1833775 are not decided either;
+  - **the diagnostics** [VPS, USER-REPORTED]: the operator's further reading of a fragment of the
+    sampler's log and of Docker's and containerd's logs; observations, not G13b and no second
+    calculation of R-p (§10, the sampling record);
+  - **the status, §4.1, §8 (G13), §10's sampling record and §13.3** record it. The passages of
+    revision 48 that gave the review as not made keep their wording, each with a note of revision
+    49: the status's bullet and the sampling record's decisions. §4.1's paragraph and G13's record
+    of R-p and G13b now say that the review had not been made as of revision 48. The entries of
+    this history are not annotated;
+  - **unchanged:** C1's historical nonconformity and revision 32's decision on step 1; D1 to D7,
+    with R-f's and R-p's bound as revision 46 gives it; every gate's criteria, thresholds and
+    outcomes, R-p's `STOP` of 2026-12-06 included; R1's expected values and R4's criteria; the
+    sampler's block of revision 47, the log's format, the readout, its self-test, the wrapper, the
+    start blocks and the pull block; the recovery table (§11); the earlier records; the
+    requirements and the order of every consent (§4, §4.1), and §4's rule for read-only checks;
+    every VPS procedure and command. This revision gives no consent itself, and records no
+    consent of §4 as given beyond C5 and C3a: not C1, C3b or C4.
 
 ## 1. Purpose and scope
 
@@ -2412,9 +2466,24 @@ so step 7 has passed. Step 8 did not pass:
   As §11 gives for the pull block's `STOP`, the budget is reviewed first, and removing the six
   pulled images, by name, needs its own consent;
 - **how the order goes on:** not decided. That review is a separate step (§8, G13's Next allowed
-  action), and §11 gives a G13b PASS, then a new C3b, before any `up`.
+  action). It had not been made as of revision 48 (revision 49, below, records the review), and
+  §11 gives a G13b PASS, then a new C3b, before any `up`.
 
 This revision is no consent and changes no state on the VPS. The order and each step's needs are
+unchanged.
+
+**The review of the budget after step 8's STOP** (revision 49) [USER-REPORTED]. On 2026-12-06 the
+operator made the review of the budget (D3) that §11 requires first after the pull block's
+`STOP`, and kept every part of D3 unchanged (§13.3). It passes no step, and the order stays
+stopped at step 8:
+- **the requirement, unchanged:** §11 gives a G13b PASS, then a new C3b, before any `up`;
+- **the readings on hand:** step 9's G13b includes R-p, the stall of step 8's pull (§8, G13), and
+  the pull of 2026-12-06 did not meet it. So these readings cannot give a G13b PASS. G13b has not
+  run;
+- **how the order goes on:** not decided. It is a procedural question outside the review of D3,
+  and needs a separate decision.
+
+The review is no consent and changes no state on the VPS. The order and each step's needs are
 unchanged.
 
 ## 5. Conventions
@@ -7358,8 +7427,9 @@ Its line `the pull took 228 s; memory stall during it: some 482733 us, full 1487
 
 So R-p is not met, on `some` alone. As §11 gives for the pull block's `STOP`: no `up`; the budget
 is reviewed first; and removing the six pulled images, by name, needs its own consent. That review
-is a separate step (the Next allowed action above). It has not been made, and no decision on the
-images is recorded (§10, the sampling record).
+is a separate step (the Next allowed action above). It had not been made as of revision 48
+(revision 49, below, records the review), and no decision on the images is recorded (§10, the
+sampling record).
 
 ## 9. S6.4 — First startup
 
@@ -9134,13 +9204,39 @@ ran, with `eval` in the interactive shell (§5).
   - the operator evaluated G11, G1 to G3 and G13a as PASS, and gave C3a, for the pull only;
   - R-p's `STOP` is the pull block's. Its consequences are the contract's: no G13b and no `up`
     (§9, step 4); the budget reviewed first (§11), in a separate step (§8, G13); and removing
-    the six images, by name, only with its own consent (§11). No review has been made, and no
-    decision on the images is recorded;
+    the six images, by name, only with its own consent (§11). No review has been made (its state
+    at revision 48; revision 49, below, records it), and no decision on the images is recorded;
   - the sampler 1833775, with the block of revision 47, was last read running with the readout
     over its log to 12:53:36 UTC. Its stop needs the operator's own consent (§11's rules); none
     is recorded;
   - C3a covered this one pull. C3b and C4 are not given, and D4's freeze goes on;
   - every criterion, threshold and procedure is unchanged.
+
+**Revision 49: the review of the budget, and the pull's further diagnostics** [VPS,
+USER-REPORTED]. After revision 48 the operator analysed a fragment of the sampler's log of
+2026-12-06 around the pull, and Docker's and containerd's logs. The agent did not read them, and
+the fragment's bounds are not recorded. These are observations for the review: not G13b, and no
+second calculation of R-p, which is the pull block's reading over its own 228 s (§8, G13). The
+stall's timeline, the highest `memory.current` and the lowest `MemAvailable` are revision 48's,
+above.
+- **Observations** [VPS, USER-REPORTED], in that fragment:
+  - the root's `file` rose to about 3152 MiB and its `inactive_file` to about 2862 MiB, while its
+    `anon` stayed between about 470 and 522 MiB;
+  - `workingset_refault_file` and `pgmajfault` rose during the pull, but their rises did not
+    coincide with every one of the largest increases of the `some` stall.
+- **A hypothesis** [inference]: the page cache that the pull filled, and its reclaim, may have
+  had a large part in the `some` stall. The observations support it; they do not establish it.
+- **Not established:**
+  - the stall's mechanism, and so its cause;
+  - which image's download or unpacking any increase belongs to: Docker's and containerd's logs,
+    as the operator read them, give the end of each image's pull, not when its layers were
+    downloaded or unpacked;
+  - that the memory in `inactive_file` was free to reclaim: its size does not show the cost of
+    reclaiming it;
+  - the headroom within the LXC's effective limit: `MemAvailable` is LXCFS's figure, and T is not
+    verified (§8, G13).
+- **What it changes:** nothing. R-p's `STOP` stands as the pull block printed it, and `full`
+  within its bound does not offset `some`'s miss. The review kept D3 unchanged (§13.3).
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -9235,13 +9331,14 @@ configuration file; and D7, fix the firewall first (revision 35). D7's follow-up
 2026-11-22 the operator corrected the firewall outside S6, P8 ran again, and G9 is PASS (revision
 36; §8, G9). On 2026-12-02 the operator reviewed D3, as G13's STOP requires, and revised two of
 its parts, R-f and R-p (revision 46; D3 in parts, below). Their rows keep their question, options
-and rationale.
+and rationale. On 2026-12-06, after the pull block's `STOP`, the operator reviewed D3 again and
+kept every part unchanged (revision 49).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
 | D1 | The Grafana secret's owner and mode | A: 0644, `deploy`, in a 0700 `deploy` directory. B: 0400, UID 472 | **Decided: A**, the operator's explicit selection of 2026-11-22 (revision 33), with the password rule of §7.5: 32 or more letters and digits. The recommendation was **A** (§7.5): no root, the production check runs as `deploy`, and B protects nothing further on this host |
 | D2 | The SSH account that copies the archive and opens the tunnels | (a) `deploy` with a key of its own for the operator, without `restrict`: a new `authorized_keys` entry, itself a VPS change. (b) The operator's existing administrative account: `scp` to it, then §7.3's hand-over; the tunnel through it. (c) A new tunnel-only account whose key allows only `port-forwarding` to `127.0.0.1:3000`: least privilege, but a new account, and the Alloy UI tunnel would need a wider `permitopen` | **Decided: (b) for S6**, the operator's explicit selection of 2026-11-22 (revision 33), with the existing administrative SSH account `root`: the archive is first copied to `root`, §7.3's hand-over transfers it to `deploy`, and the SSH tunnels use `root` and the selected existing key. It rests on P9's PASS, which applies only to `root`, the selected existing key and the session context that §6 records; no new account or `authorized_keys` entry is introduced. The recommendation was **(b) for S6**, if P9 shows that it may forward: it needs no new account or key. Whether to add (c) for routine Grafana access later is a separate decision. The key the deploy workflow uses keeps its restrictions in every option |
-| D3 | The measurement procedure and its thresholds, before and after the start | The parts below | **Decided: as proposed**, every part below, the operator's explicit acceptance of 2026-11-22 (revision 34), with no alternative value. **Revised in two parts, R-f and R-p,** by the operator's decision of 2026-12-02 after G13a's STOP (revision 46): their bound for the `full` stall is 0.1 % of the time each measures, where it was 0. The values are criteria, not measurements. The recommendation was **as proposed**, part by part below |
+| D3 | The measurement procedure and its thresholds, before and after the start | The parts below | **Decided: as proposed**, every part below, the operator's explicit acceptance of 2026-11-22 (revision 34), with no alternative value. **Revised in two parts, R-f and R-p,** by the operator's decision of 2026-12-02 after G13a's STOP (revision 46): their bound for the `full` stall is 0.1 % of the time each measures, where it was 0. **Reviewed again, unchanged,** on 2026-12-06 after R-p's `STOP` of the pull (revision 49). The values are criteria, not measurements. The recommendation was **as proposed**, part by part below |
 | D4 | Releases and image updates during S6 | Freeze: no `release.yml` from the start of the pre-start sampler (G11) to the end of the window; #103 to #108 stay unmerged until S6 closes. Or no freeze | **Decided: Freeze**, the operator's explicit selection of 2026-11-22 (revision 34): no `release.yml` from the start of the pre-start sampler (G11) to the end of the window, #103 to #108 unmerged until S6 closes, and G11's rule of no other manual operation on the application in that time. The recommendation was **Freeze.** The measurements stay attributable, and the deployed images are those CI verified at `ff0139a`. After S6, the guide's update sequence takes one image at a time |
 | D5 | Docker's JSON log rotation | Record only in S6. Or configure rotation: daemon-wide in `daemon.json`, which needs a daemon restart, affects the application and applies only to containers created afterwards [S, Docker's logging documentation, not re-read for this contract]; or per service with Compose's `logging`, a repository change that the limits check's allowlist would have to admit for the overlay | **Decided: record only in S6**, the operator's explicit acceptance of 2026-11-22 (revision 35): no change to the daemon's logging configuration and no per-service `logging` in the Compose files; S6 records the existing configuration (P2, V14) and collects the measurements this contract already requires (V14, R3). Any later change to log rotation is a separate decision, on the evidence collected. Recording the configuration does not show that it is sufficient. The recommendation was **Record only in S6** (V14, R3). Decide afterwards from the measured growth, in a separate change |
 | D6 | Whether a restart picks up a configuration file that an extraction replaced | Test it in S6 with a re-extraction and a restart. Or at the first real update | **Decided: at the first update that changes a configuration file**, the operator's explicit acceptance of 2026-11-22 (revision 35): S6 makes no artificial configuration change and no restart only to test it, and the verification is deferred to that update; nothing has verified it. The recommendation was **At the first update that changes a configuration file:** after `restart prometheus`, `docker exec prometheus wget -qO- http://localhost:9090/api/v1/status/config` must show the new content. S6 delivers fresh files and replaces none; until then the guide's restart instruction stays, and its item stays open |
