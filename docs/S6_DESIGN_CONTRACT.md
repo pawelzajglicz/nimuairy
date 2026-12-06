@@ -645,7 +645,9 @@ The stack's files and its six images are on the VPS, but the stack has not been 
 - **The attempt of 2026-12-06, the pull, and R-p's STOP** [VPS, USER-REPORTED; CI]
   (revision 48). The record is §10's [Sampling record](#sampling-record-revision-41):
   - **before it:** the revised sampler, `fb54bc2f…`, was saved on the VPS that day, by the
-    operator's report; no consent's wording for the save is recorded. 797881 had ended by itself:
+    operator's report. The operator confirms that a separate consent, for the save alone, was
+    given before it; its wording cannot be recovered from the available conversation record, and
+    the save's commands are not recorded. 797881 had ended by itself:
     its last round, at 08:59:42 UTC on 2026-12-05, is complete, and its log has no stop line. The
     cause is not established. The log holds one `INVALID` line, from 2026-12-04;
   - **step 5,** as `deploy`: R0 at 11:59:48 UTC, every line `ok`; then, with the operator's own
@@ -1965,7 +1967,10 @@ Revisions:
   USER-REPORTED; CI]. A record only: no gate criterion, threshold, decision, procedure or command
   changes, no entry of G6's exception register changes, and none is added:
   - **before the attempt:** the revised sampler, `fb54bc2f…`, was saved on the VPS that day, by
-    the operator's report; no consent's wording for the save is recorded. 797881 had ended by
+    the operator's report. The operator confirms, in the review of this revision, that a separate
+    consent, for the save alone, was given before it; its wording cannot be recovered from the
+    available conversation record, and the save's commands are not recorded. The confirmation
+    records a past fact, and is no new consent. 797881 had ended by
     itself, for a cause not established: its log ends with a complete round, at 08:59:42 UTC on
     2026-12-05, without its stop line. It holds one `INVALID` line, the root's at 12:37:56 UTC on
     2026-12-04;
@@ -2496,7 +2501,8 @@ unchanged.
   read-only: `pgrep` and the logs' ends, as `root`; a one-line test of Bash, the start's check and
   `jobs`, as `deploy` (revision 47; §10, the sampling record). On 2026-12-06, as `deploy`: the
   save of the revised sampler as `~/s6-sampler.sh`, by the operator's report, its commands not
-  recorded; then, outside the contract's blocks, read-only, reported at 11:49 UTC from the
+  recorded, after a separate consent for the save alone, which the operator confirms; then,
+  outside the contract's blocks, read-only, reported at 11:49 UTC from the
   operator's work with another agent: `bash -n`, `sha256sum` and `cat` of the saved sampler,
   `kill -0` and `ps` for 797881, `stat`, `tail`, `grep` and `wc` of its log, and `docker ps` and
   `docker inspect` of the four. In the session of steps 5 to 8: a read-only step 0, `date`,
@@ -8014,8 +8020,10 @@ done
   The VPS's kernel, 5.15 in an LXC, and its Bash, 5.2.21, ran none of these. They show what this
   block does on that host and kernel, not on the VPS.
 - **On the VPS** (revision 48) [VPS, USER-REPORTED]: the operator reports that this block was
-  saved as `~/s6-sampler.sh` on 2026-12-06, over the copy of `7431fef6…`; no consent's wording
-  for the save is recorded. At 11:57:29 UTC `sha256sum` read `fb54bc2f…`, and `bash -n` had
+  saved as `~/s6-sampler.sh` on 2026-12-06, over the copy of `7431fef6…`, and confirms that a
+  separate consent, for the save alone, was given before it; its wording cannot be recovered
+  from the available conversation record, and the save's commands are not recorded. At 11:57:29
+  UTC `sha256sum` read `fb54bc2f…`, and `bash -n` had
   exited 0. Its first run on the VPS is the pre-start sampler 1833775, from 12:03:09 UTC. The
   readout, which rejects a window with an `INVALID` line, printed `COVERAGE PASS` over its log to
   12:53:36 UTC, and the sampler still ran then. That is about 50 min. The four earlier runs that
@@ -8987,7 +8995,13 @@ ran, with `eval` in the interactive shell (§5).
 - **Before the day's session** [VPS, USER-REPORTED]:
   - the operator states, translated: "Today, in a new session, the script was saved; the previous
     one expired by itself", and "The process ended by itself". The save's commands are not
-    recorded, and no consent's wording for it is;
+    recorded;
+  - in the review of this revision, the operator confirmed that a separate consent for saving the
+    revised sampler on the VPS was given before the save. Its exact wording cannot be recovered
+    from the available conversation record, and none is given here. It covered the save alone: it
+    is not the consent for the start of the sampler 1833775, below, nor C3a, and it is no consent
+    to C3b, to `docker compose up` or to any other operation on the VPS. The confirmation records
+    a past fact; it is no new consent, and no consent after the fact;
   - reported to the agent at 11:49 UTC, from the operator's work with another agent, read-only:
     `bash -n ~/s6-sampler.sh` exited 0, `sha256sum` read `fb54bc2f…`, and `cat` showed the block
     of revision 47; `kill -0 797881` found no process.
