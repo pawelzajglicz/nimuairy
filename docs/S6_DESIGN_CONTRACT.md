@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-06: draft for review (revision 49). S6.1, the read-only preflight, has started:
+**Status, 2026-12-07: draft for review (revision 50). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -55,8 +55,16 @@ kept every part of D3 unchanged. The review passes no gate and lifts no `STOP`: 
 and G13b has not run. §11 still requires a G13b PASS, then a new C3b, before any `up`, but G13b's
 R-p is the pull's own reading, which the pull of 2026-12-06 did not meet, so the readings on hand
 cannot give a G13b PASS. How S6 goes on is not decided: that needs a separate decision, outside
-the review of D3 (revision 49). C3b and C4 are not given. The stack's files and its six images are
-on the VPS, but the stack has not been started: no `docker compose up` has run.**
+the review of D3 (revision 49). On 2026-12-07 the operator decided it: a formal, explicit acceptance
+of the risk of R-p's miss in the pull of 2026-12-06, for that reading only, and the current
+procedure goes on, with no new pull. R-p stays not met, and D3 and D4 are unchanged. In this S6,
+G13b on the log of the sampler 1833775, which covers the pull, may be recorded as PASS WITH
+RECORDED EXCEPTION, never as PASS, and only with every other condition met; C3b, still a consent
+of its own, needs that outcome and the six images present with the digests of 2026-12-06. G13b
+has not run, and whether the sampler 1833775 still runs, or the six images are present with those
+digests, is not known (revision 50). C3b and C4 are not given. The stack's files are on the VPS,
+and its six images were pulled there on 2026-12-06 and last read that day, after the pull; the
+stack has not been started: no `docker compose up` has run.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -684,18 +692,42 @@ on the VPS, but the stack has not been started: no `docker compose up` has run.*
     deliberate overcommit (§10.3), are unchanged too;
   - **R-p's `STOP` stands:** R-p is not met for the pull of 2026-12-06, on `some`; `full` within
     its bound does not offset it;
-  - **§11's requirement, unchanged:** a G13b PASS, then a new C3b, before any `up`;
+  - **§11's requirement, unchanged:** a G13b PASS, then a new C3b, before any `up` (its state at
+    revision 49; revision 50, below, admits PASS WITH RECORDED EXCEPTION in this S6);
   - **what the readings on hand allow:** G13b's conditions include R-p, the stall of S6.4's own
     pull (§8, G13), and the pull of 2026-12-06 did not meet it. So these readings cannot give a
     G13b PASS. G13b has not run (§9, step 4);
   - **not decided:** how S6 goes on from this `STOP`. It is a procedural question outside the
-    review of D3, and needs a separate decision;
+    review of D3, and needs a separate decision (its state at revision 49; revision 50, below,
+    records the operator's decision);
   - **the diagnostics:** the operator's further reading of the pull's evidence is recorded with
     revision 48's, as observations, a hypothesis and what is not established (§10, the sampling
     record);
   - **what it is not:** no consent, no gate's outcome, and no decision on the six images or on the
     sampler 1833775. It permits no pull, no G13b, no `up`, no removal of an image and no stop of
-    the sampler. C3a covered that one pull; C3b and C4 are not given; D4's freeze goes on.
+    the sampler. C3a covered that one pull; C3b and C4 are not given; D4's freeze goes on (its
+    state at revision 49; revision 50, below, lets the order go on to G13b).
+- **The operator's exception for R-p of 2026-12-06, and how S6 goes on** [USER-REPORTED]
+  (revision 50). On 2026-12-07 the operator made the separate decision that revision 49 left open
+  (§4.1; §8, G13, the operator's exception):
+  - **the decision:** a formal, explicit acceptance of the risk of R-p's miss, on `some`, in the
+    pull of 2026-12-06, for that reading only. The current procedure goes on: no new procedure, no
+    new pull, and no removal of the six images required;
+  - **what stays:** R-p's `STOP: R-p not met`, with its values; D3, every part, as revision 49
+    kept it; D4's freeze. The exception is no threshold and no general rule for R-p, and no
+    precedent for any later reading;
+  - **what it allows:** in this S6, G13b on the log of the sampler 1833775, which covers the
+    pull, may be recorded as `G13b: PASS WITH RECORDED EXCEPTION`, never as PASS, only when every
+    other condition, R-a to R-g, is evaluated and met. Without that log, G13b stays INCONCLUSIVE,
+    a new window gets no exception, and how S6 goes on is the operator's separate decision. C3b, a
+    new consent of its own, may follow that outcome only with the six images read present with the
+    digests of 2026-12-06, so that `up` pulls nothing;
+  - **the operator's reasons and observation plan** are recorded with the exception (§8, G13);
+  - **what it is not:** no PASS of R-p or of G13b, no reading and no consent. G13b has not run.
+    Whether the sampler 1833775 runs, and whether the six images are present with those digests,
+    is not known. It permits no read-only check outside a session that §4 allows, no stop or start
+    of a sampler, no removal of an image, no pull and no `up`. C3b and C4 are not given; D4's
+    freeze goes on, and S6 does not close.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2059,6 +2091,48 @@ Revisions:
     requirements and the order of every consent (§4, §4.1), and §4's rule for read-only checks;
     every VPS procedure and command. This revision gives no consent itself, and records no
     consent of §4 as given beyond C5 and C3a: not C1, C3b or C4.
+- **50** (2026-12-07), the operator's exception for R-p of 2026-12-06, and how S6 goes on
+  [USER-REPORTED]. No gate criterion, threshold or part of D3 changes, no VPS command changes,
+  and no entry of G6's exception register changes or is added:
+  - **the decision:** on 2026-12-07 the operator decided how S6 goes on after step 8's `STOP`,
+    the decision that revision 49 left open: a formal, explicit acceptance of the risk of R-p's
+    miss, on `some`, in the pull of 2026-12-06, for that reading only. The current procedure goes
+    on, with no new procedure, no new pull and no removal of the six images required. The
+    operator's reasons, the risk accepted and the operator's observation plan are recorded with
+    it (§8, G13);
+  - **what it adds, in this S6 only:**
+    - one outcome of G13b, **PASS WITH RECORDED EXCEPTION**, only on the log of the sampler
+      1833775, which covers the pull: R-a to R-g each evaluated as G13 gives and met, and R-p the
+      reading of 2026-12-06, which stays `STOP: R-p not met`. It is never recorded as PASS. Any
+      other condition not met, or INCONCLUSIVE, keeps its column and G13's Next allowed action.
+      Without that log, G13b stays INCONCLUSIVE, a new sampler's window gets no exception, and how
+      S6 goes on is the operator's separate decision, with no consent given by this revision;
+    - step 8 treated as resolved for sequencing, as revision 32 treated step 1 (§4.1);
+    - before C3b, the images block of §9, step 4, once more, read-only: the six images present
+      with the digests of 2026-12-06. A missing image or another digest is a `STOP`, because
+      Compose would pull a missing image at `up` [S, the Compose file reference, read for this
+      revision];
+  - **where:** the status, with a bullet; §4 (C3b's row, and a paragraph on R-p's recorded
+    exception); §4.1 (step 9's row, and a paragraph); §8 (the rules, G13's PASS condition, its
+    Next allowed action, and the record of the exception); §9 (steps 4 and 5, and the record of
+    2026-12-06); §10's sampling record; §11 (three rows); §12; §13.3's introduction; §15; §17 (the
+    introduction, and S6.4's first two sub-items). The passages that gave how S6 goes on as not
+    decided, or the `STOP` as ending S6.4 with no G13b, keep their wording, each with a note of
+    revision 50: the status's bullet of revision 49, §4.1's paragraphs of revisions 48 and 49, G13's
+    record of R-p and G13b of 2026-12-06, §9's record of 2026-12-06, the sampling record's
+    decisions of revision 48, and §17's introduction. The entries of this history are not
+    annotated;
+  - **unchanged:** R-p's `STOP` of 2026-12-06, with its values; C1's historical nonconformity and
+    revision 32's decision on step 1; D1 to D7, with every part of D3 as revision 49 kept it, and
+    D4's freeze; every other gate's criteria, thresholds and outcomes, and G13b's conditions R-a to
+    R-p; R1's expected values and R4's criteria; the sampler's block of revision 47, the log's
+    format, the readout, its self-test, the wrapper, the start blocks, the pull block and the
+    images block; the Compose files and every resource limit; the earlier records; the order and
+    the requirements of every consent, apart from C3b's admission of the new outcome in this S6
+    (§4, §4.1), and §4's rule for read-only checks; S6.5 and S6.7. This revision gives no consent
+    itself, and records no consent of §4 as given beyond C5 and C3a: not C1, C3b or C4. It records
+    no reading: G13b has not run, and whether the sampler 1833775 runs, and whether the six images
+    are present with their digests, is not known.
 
 ## 1. Purpose and scope
 
@@ -2218,7 +2292,7 @@ These are accepted and are not reopened here.
   | C2 | Creating or changing files on the VPS in S6.2: `/var/nimuairy-observability`, the archive in `deploy`'s home, its extraction, `REVISION`, `observability/.env`, `observability/secrets/` | S6.1 recorded with no open STOP outside G6's exception register; G6 recorded as PASS, or as PASS WITH RECORDED EXCEPTIONS: every G6 finding outside the register resolved, and the register complete and accepted by the operator (§8, G6); D1 and D2 decided |
   | C5 | The sampling of §10.3: saving `~/s6-sampler.sh` and `~/s6-readout.awk` in `deploy`'s home, the readout's self-test, and running the sampler in the background, first before the start (G11, G13) and then for the window, with its logs in that home | G1 to G10 and G12 passed, G9 included: under D7 (revision 35), the firewall corrected in a separate change outside S6, then P8 run again and G9 passed by its criteria; D3 and D4 decided. C5 does not depend on G11 or G13: they depend on it |
   | C3a | The image `pull` of S6.4, step 4, and nothing else | G11 passed; then, immediately before the pull, G1 to G3 repeated and G13a passed |
-  | C3b | The **first `docker compose up`** of S6.4, step 6 | The pull done with its readings, and G13b passed, R-p included. It is given only after G13b, for an `up` that starts within 15 min of G13b's reading; otherwise it lapses, and G13b runs again before a new C3b. Neither C3a nor any earlier statement stands in for it |
+  | C3b | The **first `docker compose up`** of S6.4, step 6 | The pull done with its readings, and G13b passed, R-p included. Or, in this S6 only, for the pull of 2026-12-06: G13b recorded as PASS WITH RECORDED EXCEPTION, under revision 50's exception for that pull's R-p, and the six images read present with that day's digests (§8, G13). It is given only after G13b, for an `up` that starts within 15 min of G13b's reading; otherwise it lapses, and G13b runs again before a new C3b. Neither C3a, nor revision 50, nor any earlier statement stands in for it |
   | C4 | **One** run of `scripts/observability-prod-check.sh runtime` (V6) | V1 to V5 passed |
 
 - **Every recovery action that changes state** (§11) needs its own consent, even when this
@@ -2233,6 +2307,13 @@ These are accepted and are not reopened here.
   gate. They authorize no VPS operation and give no consent: C1, C2, C5, C3a, C3b and C4 are each
   still given separately, the operator still runs every VPS command, and the agent never connects
   to the VPS.
+- **R-p's recorded exception** (revision 50; §8, G13, the operator's exception) lets the order go
+  on past step 8 only for the reading of the pull of 2026-12-06, as the operator accepted it, and
+  lets G13b be recorded as PASS WITH RECORDED EXCEPTION only for that reading, and only on the log
+  of the sampler 1833775, which covers the pull. It waives no other finding, weakens no other
+  condition or gate, changes no part of D3, and is no precedent for any later reading. It
+  authorizes no VPS operation and gives no consent: C3b and C4 are each still given separately,
+  the operator still runs every VPS command, and the agent never connects to the VPS.
 - **S6 does not authorize S7.** It connects nothing to the stack and changes nothing in the
   application.
 - **Read-only checks** need no consent of their own, but they run only inside an S6 session that
@@ -2270,7 +2351,7 @@ Each step needs every step above it. No step needs a step below it, so the order
 | 6 | G11, with the sampler running: timing, the release freeze, the self-test's result | 5 |
 | 7 | At least 30 min of sampling, then G1 to G3 again and G13a | 6 |
 | 8 | C3a, then the pull with its pressure readings (S6.4, step 4) | 7 |
-| 9 | G13b, on the samples that include the pull and on the pull's own stall (S6.4, step 5) | 8 |
+| 9 | G13b, on the samples that include the pull and on the pull's own stall (S6.4, step 5): PASS, or, in this S6 only, PASS WITH RECORDED EXCEPTION for R-p of 2026-12-06, with the six images' digests read again (revision 50) | 8 |
 | 10 | C3b, then the first `up` within 15 min of G13b, its readiness and its logs (S6.4, steps 6 to 8) | 9 |
 | 11 | V1 to V5; C4; V6; V7 to V16; R1; the window's sampler; R3 and R4 (S6.5) | 10 |
 | 12 | The close-out (S6.7), after S6.5's acceptance | 11 |
@@ -2464,10 +2545,12 @@ so step 7 has passed. Step 8 did not pass:
   within it (§8, G13);
 - **so:** S6.4 ends there, with no G13b and no `up` (§9, step 4), and the order stops at step 8.
   As §11 gives for the pull block's `STOP`, the budget is reviewed first, and removing the six
-  pulled images, by name, needs its own consent;
+  pulled images, by name, needs its own consent (its state at revision 49; revision 50, below,
+  treats step 8 as resolved for sequencing);
 - **how the order goes on:** not decided. That review is a separate step (§8, G13's Next allowed
   action). It had not been made as of revision 48 (revision 49, below, records the review), and
-  §11 gives a G13b PASS, then a new C3b, before any `up`.
+  §11 gives a G13b PASS, then a new C3b, before any `up` (its state at revision 49; revision 50,
+  below, records how the order goes on).
 
 This revision is no consent and changes no state on the VPS. The order and each step's needs are
 unchanged.
@@ -2476,14 +2559,35 @@ unchanged.
 operator made the review of the budget (D3) that §11 requires first after the pull block's
 `STOP`, and kept every part of D3 unchanged (§13.3). It passes no step, and the order stays
 stopped at step 8:
-- **the requirement, unchanged:** §11 gives a G13b PASS, then a new C3b, before any `up`;
+- **the requirement, unchanged:** §11 gives a G13b PASS, then a new C3b, before any `up` (its
+  state at revision 49; revision 50, below, admits PASS WITH RECORDED EXCEPTION in this S6);
 - **the readings on hand:** step 9's G13b includes R-p, the stall of step 8's pull (§8, G13), and
   the pull of 2026-12-06 did not meet it. So these readings cannot give a G13b PASS. G13b has not
   run;
 - **how the order goes on:** not decided. It is a procedural question outside the review of D3,
-  and needs a separate decision.
+  and needs a separate decision (its state at revision 49; revision 50, below, records it).
 
 The review is no consent and changes no state on the VPS. The order and each step's needs are
+unchanged.
+
+**Step 8's `STOP` and the operator's exception** (revision 50) [USER-REPORTED]. On 2026-12-07 the
+operator made the separate decision that revision 49 left open: a formal, explicit acceptance of
+the risk of R-p's miss in the pull of 2026-12-06, for that reading only, with the current
+procedure, and no new pull (§8, G13, the operator's exception). On that decision, step 8 is treated
+as resolved for sequencing, and the order may go on to step 9:
+- **what stays:** R-p's `STOP: R-p not met` of 2026-12-06, on `some`. Step 8 is not recorded as
+  passed, and §17 does not record R-p as met. D3 is unchanged (§13.3), and D4's freeze goes on;
+- **step 9:** G13b, evaluated as G13 gives, on the log of the pre-start sampler 1833775, which ran
+  through the pull. With R-a to R-g each met, it may be recorded as PASS WITH RECORDED EXCEPTION,
+  never as PASS. Any other outcome stops the order there, as before. The six images' digests are
+  read again before C3b;
+- **step 10:** C3b, a new consent of its own, given only after that outcome and that reading, for
+  an `up` within 15 min of G13b's reading (§4);
+- **as of revision 50:** G13b has not run. Whether 1833775 still runs, and whether the six images
+  are present with the digests of 2026-12-06, is not known.
+
+The decision is no consent and changes no state on the VPS. It gives no C3b or C4. Apart from step
+8's resolution and step 9's admission of the new outcome, the order and each step's needs are
 unchanged.
 
 ## 5. Conventions
@@ -5709,7 +5813,8 @@ time is recorded apart from `REVISION`'s, and no host, port, address, fingerprin
 - **Each gate is PASS, FAIL or INCONCLUSIVE.** A failed or inconclusive gate blocks the next step of
   §4.1 until it is resolved explicitly. G6 says STOP where it finds an untrusted entry, and has one
   more outcome, PASS WITH RECORDED EXCEPTIONS, for the entries of its exception register only
-  (G6). No other gate has it.
+  (G6). In this S6 only, G13b has one more outcome too, PASS WITH RECORDED EXCEPTION, for R-p's
+  reading of the pull of 2026-12-06 only (revision 50; G13). No other gate has either.
 - **The gates only read.** G11 and G13 read the pre-start sampler, which C5 starts. A gate's
   resolution that changes state has its own consent.
 
@@ -7160,7 +7265,9 @@ about it. So G13a decides the pull, and G13b decides the `up` on samples that in
 
 **PASS needs every condition**, for G13a and again for G13b. The thresholds are D3's, accepted as
 proposed (revision 34), with R-f's and R-p's bound for the `full` stall revised in revision 46:
-criteria, not facts about the VPS.
+criteria, not facts about the VPS. In this S6, G13b has one recorded exception, for R-p's reading
+of the pull of 2026-12-06 only, which gives PASS WITH RECORDED EXCEPTION, never PASS (revision 50,
+the operator's exception, below).
 
 | # | Condition | G13a not met | G13b not met |
 |---|---|---|---|
@@ -7271,12 +7378,18 @@ full_percentage = full_ratio * 100
   miss. Measure again at another time; a sampler that stopped is replaced and gets its 30 min
   again.
 - **G13b PASS:** C3b, then the first `up` within 15 min.
+- **G13b PASS WITH RECORDED EXCEPTION** (revision 50; this S6 only, for R-p of the pull of
+  2026-12-06): once the six images are read present with that day's digests (the operator's
+  exception, below), C3b, then the first `up` within 15 min. Otherwise as G13b PASS.
 - **G13b INCONCLUSIVE:** the pull's samples are incomplete, so its load is unknown, and no `up`
   follows. The images are on disk now, and a new window would no longer contain a pull. How to go on
   is the operator's recorded decision: remove the six pulled images by name and repeat from G13a,
-  or accept a new G13b over 30 min without a pull.
+  or accept a new G13b over 30 min without a pull. In this S6, a G13b over a window without the
+  pull of 2026-12-06 gets no exception for its R-p (revision 50; the operator's exception, below).
 - **STOP, in either:** no pull or no first start. The finding goes to a review of the budget (D3) or
-  of the application's state, in a separate step.
+  of the application's state, in a separate step. In this S6, R-p's `STOP` of 2026-12-06, in a
+  G13b on the log of 1833775 with every other condition met, gives G13b PASS WITH RECORDED
+  EXCEPTION instead (revision 50); any other `STOP` is a `STOP`.
 
 **G13a's first attempt, 2026-11-23** [VPS, USER-REPORTED], recorded in revision 43:
 **`G13a: INCONCLUSIVE`**, the operator's evaluation, on R-f's first miss. The readout,
@@ -7429,7 +7542,108 @@ So R-p is not met, on `some` alone. As §11 gives for the pull block's `STOP`: n
 is reviewed first; and removing the six pulled images, by name, needs its own consent. That review
 is a separate step (the Next allowed action above). It had not been made as of revision 48
 (revision 49, below, records the review), and no decision on the images is recorded (§10, the
-sampling record).
+sampling record) (its state at revision 49; revision 50, below, records the operator's exception,
+which requires no removal).
+
+**The operator's exception for R-p of 2026-12-06** (revision 50) [USER-REPORTED]. On 2026-12-07,
+after the review of D3 that kept every part unchanged (revision 49; §13.3), the operator decided
+how S6 goes on: by a formal, explicit acceptance of the risk of R-p's miss in the pull of
+2026-12-06, with the current procedure, and without a new procedure or a new pull.
+- **The reading, unchanged:** the six images, pulled in 228 s from 12:42:42 UTC; `some` 482733 µs,
+  a `some_ratio` of 0.0021173, about 0.2117 %, above R-p's 0.001, 0.1 %; `full` 14872 µs, a
+  `full_ratio` of 0.0000652, about 0.0065 %, within it. R-p's outcome stays
+  **`STOP: R-p not met`**. It is not evaluated again, rounded to another outcome, or recorded as
+  met.
+- **Its scope:** only R-p's miss, on its `some` part, in the readings of the pull of 2026-12-06.
+  It does not cover:
+  - any later reading of R-p, a new pull's included;
+  - R-f;
+  - any other condition of G13b, R-a to R-g;
+  - any other gate of S6;
+  - any other procedure or stage of the project.
+- **D3, unchanged:** R-p's bounds, `some` and `full` each at most 0.1 % of the pull's duration,
+  and every other value, assumption and threshold stay as revision 49 kept them (§13.3). The
+  exception is no threshold, and no general rule for R-p.
+- **The risk the operator accepts, knowingly,** for that reading only:
+  - the measurement exceeded R-p's limit;
+  - the stall's cause and its location are not established (§10, the sampling record);
+  - that the readings on hand show no OOM event does not show that there is no risk;
+  - the effective memory limit of the LXC or the host is not known (T and LXCFS, above);
+  - the reading does not show that the six services can start safely: the first start's peak has
+    never been measured (§15).
+
+  The acceptance is the operator's decision about this one event. It changes no technical
+  outcome, and is no consent to any VPS operation.
+- **The operator's reasons,** translated. The decision does not hold R-p to be invalid, and does
+  not dispute its result. It is a conscious choice, proportionate to the project's nature and to
+  the cost of holding the work any longer:
+  - **an educational project:** Nimuairy is above all an educational and hobby project, for
+    developing technical skills, exploring architecture, and learning tools and technologies in
+    practice. It is no critical system, and no service on which anyone's safety, health or
+    significant business processes depend;
+  - **a non-critical environment:** the VPS and its application are a non-production,
+    non-critical educational environment. Problems with availability or performance are
+    unwanted, but their possible consequences are limited, and acceptable in the project's
+    context;
+  - **disproportionate time on one question:** the preparation of the observability stack and the
+    verification of the VPS's resources have already taken a considerable amount of time. Holding
+    the work on one ambiguous measurement would block the project's other goals, and limit the
+    learning of other technologies and the development of the application itself;
+  - **a conscious trade-off:** the risk of R-p's miss and of the unknown effective memory limit of
+    the LXC or the host stays unresolved. The operator accepts it in this limited scope, because
+    further attempts and analyses are not proportionate to the project's nature and importance;
+  - **technical responsibility kept:** the decision does not give up watching the environment or
+    ignore problems (the observation plan, below).
+
+  These reasons justify this one acceptance of a risk. They are no general rule that allows an
+  unmet criterion to be passed over in a later stage of the project, and no evidence that the
+  environment is safe or that R-p's miss was without meaning.
+- **The operator's observation plan:** the operator intends to watch the application in normal use
+  for operational problems, in particular memory pressure, OOM kills, container restarts and
+  responsiveness. A problem observed can lead to a separate review, and to actions of their own.
+  The plan is no gate, no required load test and no extended monitoring design. It is no part of
+  S6.5, whose checks are unchanged.
+- **G13b with the exception:** in this S6 only, G13b may be recorded as
+  **`G13b: PASS WITH RECORDED EXCEPTION`**, and only when:
+  - G13b reads the log of the original pre-start sampler 1833775, which covers the pull of
+    2026-12-06 (the sampler, below);
+  - R-a, R-b, R-c, R-d, R-e, R-f and R-g are each evaluated as the table gives, and each is met;
+  - R-p is the reading of the pull of 2026-12-06. It stays `STOP: R-p not met`, and the exception
+    covers it, and nothing else.
+
+  It is never recorded as a plain PASS. If any other condition is not met, or is INCONCLUSIVE, the
+  exception does not let the order go on: that condition's column and the Next allowed action
+  apply as written. The exception belongs to that reading and that log: it applies only to a G13b
+  of this S6 that reads the log of 1833775, with R-p that reading, also when G13b runs again after
+  C3b's 15 min on the same, longer log (§11). Each such G13b evaluates R-a to R-g again, on its own
+  reading, and the exception waives none of them. A G13b over any other log, a new sampler's
+  included, gets no exception, and after a new pull, R-p is that pull's: in both, R-p is evaluated
+  by the table, without the exception.
+- **The six images, before C3b, in this S6:** the images block of §9, step 4, runs once more,
+  read-only, with G13b's reading, before C3b. Its six lines must name the six tags with the
+  digests that §10's sampling record gives for 2026-12-06. A missing image, or another digest, is a
+  `STOP`, and no C3b follows: without `pull_policy`, which neither Compose file sets, Compose pulls
+  an image that is missing locally when `up` starts its service [S, the Compose file reference,
+  `pull_policy`, read for revision 50], and that would be a pull without R-p's readings. Revision 50
+  does not show that the images are present now, or that their digests are unchanged.
+- **The sampler:** G13b reads the log of the pre-start sampler that ran through the pull, 1833775,
+  last read running with the readout over its log to 12:53:36 UTC (§10, the sampling record).
+  Whether it runs now is not known. R-a needs it running before and after the readout. If R-a is
+  not met on its log, because 1833775 does not run or its log gives no complete readout:
+  - G13b stays INCONCLUSIVE. The exception covers R-p only, and stands in for no missing sample;
+  - a new sampler and its new window are no equivalent of 1833775's log, which covers the pull. A
+    G13b over a window without the pull of 2026-12-06 is never recorded as PASS WITH RECORDED
+    EXCEPTION;
+  - how S6 goes on is then the operator's separate decision (G13b INCONCLUSIVE's Next allowed
+    action), recorded before the order goes on (§4.1). Revision 50 makes none, and gives no
+    consent to remove an image, to pull, to start a sampler, to change the procedure, or to any
+    other VPS operation.
+- **No precedent:** every later reading of R-p is held to D3's bound and this contract's criteria.
+  Accepting another deviation would need its own decision and record.
+- **What it is not:** no PASS of R-p; G13b neither run nor passed; and no consent. It gives no C3b
+  and no C4, and C3a does not stand in for C3b. It authorizes no read-only check outside a session
+  that §4 allows, no stop or start of a sampler, no removal of an image, no pull, no `up`, and no
+  other VPS operation. D4's freeze goes on, and S6 does not close.
 
 ## 9. S6.4 — First startup
 
@@ -7499,7 +7713,9 @@ sampling record).
      `full_ratio`, from the line `the pull took N s; …` (§8, G13, the `full` share). If
      `t1 - t0` is 0 or less, the block prints `STOP: R-p cannot be evaluated …` instead, before
      any comparison. Before revision 46 the block required `full` 0.
-   - **Any `STOP` line** ends S6.4 here: no G13b, no `up`.
+   - **Any `STOP` line** ends S6.4 here: no G13b, no `up`. In this S6 only, the `STOP: R-p not met`
+     of 2026-12-06 is resolved for sequencing by the operator's exception, and S6.4 goes on at
+     step 5; the `STOP` stays as printed (revision 50; §4.1; §8, G13).
    - The tags are those of `ff0139a`'s `observability/compose.yaml`. An archive from another commit
      names its own.
    - Pulling first keeps the download out of `up`'s wait, shows the disk use on its own, and lets
@@ -7507,6 +7723,11 @@ sampling record).
 5. **G13b**, right after the pull: the same readout on the same, longer log, R0's counters again,
    P3 again, and R-p from step 4. Anything but PASS ends S6.4 here. On PASS, the operator gives C3b
    for an `up` that starts within 15 min.
+   - **In this S6 only** (revision 50; §8, G13, the operator's exception): G13b reads the log of
+     1833775 some time after the pull of 2026-12-06, not right after it, and PASS WITH RECORDED
+     EXCEPTION on that log, too, does not end S6.4. On that outcome, step 4's images block runs
+     once more, read-only, before C3b; it must read the six images with the digests of
+     2026-12-06. Only then may the operator give C3b, with the same 15 min.
 6. **C3b, then the first start.** **VPS, changes runtime state.** It starts within 15 min of G13b's
    reading; otherwise G13b runs again first. Record the time first; V3 compares the volumes with it:
 
@@ -7568,7 +7789,8 @@ passed (§8). After C3a, step 4's pull block ran once, from 12:42:42 UTC: the si
 pulled in 228 s, and the block printed `STOP: R-p not met` (§8, G13, R-p and G13b of
 2026-12-06). The images block then read their six digests, and Docker's directory had 37G
 available, above G10's threshold. That `STOP` ends S6.4 there: steps 5 to 8 did not run, and no
-`up` has (§10, the sampling record).
+`up` has (§10, the sampling record) (its state at revision 49; revision 50, §8, G13, the operator's
+exception, lets S6.4 go on at step 5).
 
 ## 10. S6.5 — Post-start verification
 
@@ -9205,7 +9427,9 @@ ran, with `eval` in the interactive shell (§5).
   - R-p's `STOP` is the pull block's. Its consequences are the contract's: no G13b and no `up`
     (§9, step 4); the budget reviewed first (§11), in a separate step (§8, G13); and removing
     the six images, by name, only with its own consent (§11). No review has been made (its state
-    at revision 48; revision 49, below, records it), and no decision on the images is recorded;
+    at revision 48; revision 49, below, records it), and no decision on the images is recorded
+    (revision 50, below: the operator's exception lets the order go on to G13b, and requires no
+    removal);
   - the sampler 1833775, with the block of revision 47, was last read running with the readout
     over its log to 12:53:36 UTC. Its stop needs the operator's own consent (§11's rules); none
     is recorded;
@@ -9237,6 +9461,11 @@ above.
     verified (§8, G13).
 - **What it changes:** nothing. R-p's `STOP` stands as the pull block printed it, and `full`
   within its bound does not offset `some`'s miss. The review kept D3 unchanged (§13.3).
+
+**Revision 50: no reading** [USER-REPORTED]. The operator's exception for R-p of 2026-12-06 (§8,
+G13) adds no reading and changes none of the above. R-p's `STOP` stands as printed. The sampler
+1833775 and the six images were last read on 2026-12-06, as recorded above; their state now is not
+known. G13b, with the images block before C3b, will read both.
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -9272,11 +9501,11 @@ above.
 | Resource pressure or an OOM kill | R1's events; `docker inspect` `OOMKilled`; the root's `MemAvailable`; §10.3's STOP list | A stack container at its own limit restarts by itself; record it. A STOP value of §10.3: `stop` the stack. No limit is changed in S6 | The budget revisited (§10.3), in a reviewed change |
 | `prod-check runtime` fails | Its output | None blindly: no second run until the cause is known. Never `GRAFANA_AUTH` as a workaround | The cause found, and a new consent C4 |
 | A login is refused | Which password the file has; the time of the failures | Wait for Grafana's lockout to pass; never retry in a loop. The reset procedure is **Not validated** | An explanation; with a new volume, the file's password is the database's |
-| The sampler refuses to start, writes `INVALID` lines, or stops | Its `.out` file; the `INVALID` keys in its log; `kill -0 <PID>` | Fix the cause if it is outside the stack, for example a container that was recreated; then start a new sampler. Its earlier log stays as it is | A complete new window. A window with a gap or an `INVALID` line is never repaired or merged |
+| The sampler refuses to start, writes `INVALID` lines, or stops | Its `.out` file; the `INVALID` keys in its log; `kill -0 <PID>` | Fix the cause if it is outside the stack, for example a container that was recreated; then start a new sampler. Its earlier log stays as it is | A complete new window. A window with a gap or an `INVALID` line is never repaired or merged. In this S6, a new window gives G13b no exception for R-p of 2026-12-06 (revision 50; §8, G13) |
 | The readout's self-test fails | Its `diff` output; P10's `awk` line | None on the VPS. Do not edit the readout there | A reviewed readout in the repository, whose self-test passes on that awk |
 | G13a is not a PASS | The wrapper's output and R0's readings | No pull. On INCONCLUSIVE, measure again at another time. On STOP, the application's state or the budget is reviewed first | A G13a PASS |
-| The pull block prints `STOP`, or G13b is not a PASS | The pull block's lines; the wrapper's output; R0's readings | No `up`. On G13b INCONCLUSIVE, the operator's recorded decision of G13's Next allowed action. On STOP, the budget is reviewed first. Removing the six pulled images, by name, needs its own consent | A G13b PASS, then a new C3b |
-| C3b's 15 min passed before the `up` | The time of G13b's reading | None. G13b again, on the same, longer log | A fresh G13b PASS |
+| The pull block prints `STOP`, or G13b is not a PASS | The pull block's lines; the wrapper's output; R0's readings | No `up`. On G13b INCONCLUSIVE, the operator's recorded decision of G13's Next allowed action. On STOP, the budget is reviewed first. Removing the six pulled images, by name, needs its own consent. For the pull of 2026-12-06: the budget was reviewed (revision 49), and the operator's exception for its R-p lets G13b on the log of 1833775 be recorded as PASS WITH RECORDED EXCEPTION (revision 50; §8, G13) | A G13b PASS, then a new C3b. In this S6, for the pull of 2026-12-06, also a G13b PASS WITH RECORDED EXCEPTION on the log of 1833775 and the six images read with that day's digests, then a new C3b |
+| C3b's 15 min passed before the `up` | The time of G13b's reading | None. G13b again, on the same, longer log | A fresh G13b PASS, or, under revision 50, a fresh PASS WITH RECORDED EXCEPTION with the six images read again |
 
 ## 12. S6.7 — Documentation close-out
 
@@ -9298,6 +9527,9 @@ before the deployment has succeeded.
   Alloy, it is reported for a separate decision.
 - **What the documents record:** summaries and values, never account lists, addresses, the host,
   the SSH port, a login or the password.
+- **R-p's exception** (revision 50): the close-out records R-p of 2026-12-06 as not met, with the
+  operator's accepted exception, and G13b's outcome as it was recorded. No document presents R-p as
+  met, or a G13b PASS WITH RECORDED EXCEPTION as a plain PASS.
 
 ## 13. Decisions
 
@@ -9332,7 +9564,8 @@ configuration file; and D7, fix the firewall first (revision 35). D7's follow-up
 36; §8, G9). On 2026-12-02 the operator reviewed D3, as G13's STOP requires, and revised two of
 its parts, R-f and R-p (revision 46; D3 in parts, below). Their rows keep their question, options
 and rationale. On 2026-12-06, after the pull block's `STOP`, the operator reviewed D3 again and
-kept every part unchanged (revision 49).
+kept every part unchanged (revision 49). The operator's exception for R-p's reading of 2026-12-06
+is no part of D3 and changes none of it (revision 50; §8, G13).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
@@ -9419,6 +9652,11 @@ revised value, with revision 34's beside it, and every other row is unchanged.
   R-a to R-e, R-g, `some`'s bound, the coverage rule, G13b, R-p, R4 and the other safeguards of
   this contract stay in force. None of them proves T or the absence of a lower limit: R-c sees an
   OOM event only after it happened, and R-g's headroom rests on the visible T (G13).
+- **The first start may follow a pull whose R-p was not met** (revision 50). The operator accepted
+  R-p's miss of 2026-12-06, on `some`, as a risk, for that reading only (§8, G13). The stall's cause
+  and location are not established, T is not known, readings without an OOM event do not show that
+  there is no risk, and the reading does not show that the six services can start safely. The
+  acceptance reduces none of this.
 - **The first start's peak is unmeasured.** G13 leaves an allowance A that comes from local runs,
   not from the VPS. The pre-start sampler records the start, so the first real figure exists only
   afterwards.
@@ -9517,12 +9755,18 @@ G13a, the second attempt under revision 46, as PASS; after C3a the pull followed
 Its box stays unticked until the close-out. S6.4's first
 sub-item still reads `ok: R-p met`, which the pull
 block prints under revision 46's R-p (§9). The pull of 2026-12-06 printed `STOP: R-p not met`
-instead (revision 48; §8, G13), so S6.4's first sub-item is not met, and S6.4 stopped there. The
-stack has not been started: its six images were pulled on 2026-12-06, but no
-`docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted exceptions stand
-as recorded; they are steps toward the items below, not items of this checklist. Apart from G6's,
-the first item's, S6.2's, and S6.3's, with its three sub-items, no item below is met yet, so
-every other one is still open. No box below is ticked before the close-out, which updates the
+instead (revision 48; §8, G13), so S6.4's first sub-item is not met, and S6.4 stopped there (its
+state at revision 49; revision 50, next). On 2026-12-07 the operator accepted R-p's miss of that
+pull as a recorded exception, for that reading only (revision 50; §8, G13). S6.4's first two
+sub-items admit it in this S6 only. With C3a given, the pull run with its readings and the
+exception recorded, the first sub-item's step is resolved procedurally, by the accepted
+exception; its technical result stays `STOP: R-p not met`, and R-p is not met. G13b has not run,
+so the second is not met. The stack has not been started: its six images were pulled on 2026-12-06,
+but no `docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted
+exceptions stand as recorded; they are steps toward the items below, not items of this checklist.
+Apart from G6's, the first item's, S6.2's, and S6.3's, with its three sub-items, no item below is
+met yet; S6.4's first sub-item is resolved only by the exception, with R-p not met, as above.
+Every other one is still open. No box below is ticked before the close-out, which updates the
 acceptance checklist (§12).
 
 - [ ] D1 to D7 decided (§13.3).
@@ -9540,8 +9784,12 @@ acceptance checklist (§12).
   - [ ] G1 to G3 repeated, and G13a PASS on at least 30 min of the pre-start sampler, immediately
         before the pull.
 - [ ] S6.4:
-  - [ ] C3a; the pull with its readings, `ok: R-p met`;
-  - [ ] G13b PASS on the samples that include the pull;
+  - [ ] C3a; the pull with its readings, `ok: R-p met`; or, for the pull of 2026-12-06 only, its
+        `STOP: R-p not met`, which stands, with the step resolved by the operator's recorded
+        exception (revision 50);
+  - [ ] G13b PASS on the samples that include the pull; or, in this S6 only, G13b PASS WITH
+        RECORDED EXCEPTION for R-p of 2026-12-06 on the log of 1833775 (revision 50), with the six
+        images read with that day's digests before C3b;
   - [ ] C3b; `up` within 15 min of G13b, with exactly the two files;
   - [ ] readiness of each service; the targeted logs clean.
 - [ ] S6.5: V1 to V14 and V16 as expected; V15 recorded if run.
