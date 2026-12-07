@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-07: draft for review (revision 50). S6.1, the read-only preflight, has started:
+**Status, 2026-12-07: draft for review (revision 51). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -62,9 +62,13 @@ G13b on the log of the sampler 1833775, which covers the pull, may be recorded a
 RECORDED EXCEPTION, never as PASS, and only with every other condition met; C3b, still a consent
 of its own, needs that outcome and the six images present with the digests of 2026-12-06. G13b
 has not run, and whether the sampler 1833775 still runs, or the six images are present with those
-digests, is not known (revision 50). C3b and C4 are not given. The stack's files are on the VPS,
-and its six images were pulled there on 2026-12-06 and last read that day, after the pull; the
-stack has not been started: no `docker compose up` has run.**
+digests, is not known (revision 50). On 2026-12-07, a read-only precheck in a new SSH session,
+which was not started under a consent of §4, read 1833775 running and its original log written
+to 05:28:26 UTC. The operator accepted that session's reads as a one-time procedural deviation,
+which gives no consent and changes no criterion (revision 51). G13b has not run, and the six
+images are not read. C3b and C4 are not given. The stack's files are on the VPS, and its six
+images were pulled there on 2026-12-06 and last read that day, after the pull; the stack has not
+been started: no `docker compose up` has run.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -725,9 +729,25 @@ stack has not been started: no `docker compose up` has run.**
   - **the operator's reasons and observation plan** are recorded with the exception (§8, G13);
   - **what it is not:** no PASS of R-p or of G13b, no reading and no consent. G13b has not run.
     Whether the sampler 1833775 runs, and whether the six images are present with those digests,
-    is not known. It permits no read-only check outside a session that §4 allows, no stop or start
+    is not known (its state at revision 50; revision 51, below, records a precheck of the
+    sampler). It permits no read-only check outside a session that §4 allows, no stop or start
     of a sampler, no removal of an image, no pull and no `up`. C3b and C4 are not given; D4's
     freeze goes on, and S6 does not close.
+- **A new session's procedural deviation, 2026-12-07** [VPS, USER-REPORTED] (revision 51; §4,
+  the deviation of revision 51):
+  - **the fact:** after the earlier SSH session was interrupted when the operator's laptop slept,
+    the operator opened a new one as `root`, then ran `su - deploy`. It was not started under C1,
+    C2, C5, C3a or C3b, so its read-only checks deviate from §4's rule;
+  - **the precheck,** read-only, run before the deviation was accepted: 1833775 running, and its
+    original log present, with the five entities in its header and its last sample at
+    05:28:26 UTC (§10, the sampling record);
+  - **the operator's acceptance:** one-time, for that session only. It covers the precheck, as
+    historical, and, in the same session, G13b's readout on the original log of 1833775, if it
+    can run, with the further readings that §9, step 5, gives for G13b;
+  - **what it is not:** no consent, no G13b and no change of §4's rule or of any criterion. It
+    covers no new sampler, no other log, no read of the images' digests, no pull, no `up`, no
+    removal of an image and no other VPS operation, and is no precedent for any later session.
+    C3b and C4 are not given; D4's freeze goes on.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2133,6 +2153,35 @@ Revisions:
     itself, and records no consent of §4 as given beyond C5 and C3a: not C1, C3b or C4. It records
     no reading: G13b has not run, and whether the sampler 1833775 runs, and whether the six images
     are present with their digests, is not known.
+- **51** (2026-12-07), a new session's procedural deviation, and the sampler's precheck [VPS,
+  USER-REPORTED]. No gate criterion, threshold, decision, procedure or command changes, no entry
+  of G6's exception register changes, and none is added:
+  - **the fact:** after the earlier SSH session was interrupted when the operator's laptop slept,
+    the operator opened a new one on 2026-12-07 as `root`, then ran `su - deploy`. It was not
+    started under C1, C2, C5, C3a or C3b, so its read-only checks deviate from §4's rule;
+  - **the precheck,** read-only, as `deploy`, before the deviation was accepted: `date -u` at
+    05:28:27 UTC; `id` as `deploy`; `ps` showing 1833775 in state `S` with the pre-start start
+    block's arguments; the original log present, 10478030 bytes, its header naming the five
+    entities, its last sample at 05:28:26 UTC;
+  - **the operator's acceptance:** one-time, as historical for the precheck, and, in that session
+    only, for G13b's readout on 1833775's original log, if it can run, with the further read-only
+    readings that §9, step 5, gives for G13b;
+  - **its limits:** G13b's criteria and revision 50's exception for R-p are unchanged; if 1833775
+    stops, or the readout is not complete, G13b is INCONCLUSIVE, as revision 50 gives. It allows no
+    new sampler and no other log, and covers no read of the images' digests, no pull, no `up`, no
+    removal of an image and no other VPS operation. It is no precedent for any later session;
+  - **where:** the status, with a bullet; §4, a paragraph after revision 36's; §5's run list; §10's
+    sampling record, a block; §17's introduction, one sentence. The status's closing sentences go
+    on with revision 51's. The status's bullet of revision 50 and the sampling record's block of
+    revision 50, which gave the sampler's state as not known, keep their wording, each with a note
+    of revision 51. The entries of this history are not annotated;
+  - **unchanged:** R-p's `STOP: R-p not met` of 2026-12-06; revision 50's exception for R-p, with
+    G13b's outcome PASS WITH RECORDED EXCEPTION only on the log of 1833775; G13's conditions R-a
+    to R-p and their thresholds; D1 to D7, with every part of D3, and D4's freeze; §4's rule for
+    read-only checks; the order and the requirements of every consent; every VPS procedure,
+    command and block; the recorded digests, the Compose files and every resource limit; the
+    earlier records. This revision gives no consent itself, and records no consent of §4 as given
+    beyond C5 and C3a: not C1, C3b or C4. G13b has not run, and the six images are not read.
 
 ## 1. Purpose and scope
 
@@ -2336,6 +2385,33 @@ accepted it:
 - **as no consent:** it gives no C1, C2, C5, C3a, C3b or C4, retroactively or now, and records
   none as given. It authorizes no further operation of S6 and no VPS operation. The rule above is
   unchanged.
+
+**A new session for G13b, 2026-12-07** (revision 51) [VPS, USER-REPORTED]. The SSH session that
+the operator had used was interrupted when the operator's laptop slept. On 2026-12-07 the
+operator opened a new SSH session as `root`, then ran `su - deploy`. The operator did not start
+it under C1, C2, C5, C3a or C3b. In it, as `deploy`, a read-only precheck read the sampler 1833775
+and its original log (§10, the sampling record). So the precheck, and any read in that session,
+deviate from the rule above: a procedural deviation, apart from G13b's technical outcome (§8, G13).
+The precheck ran before the operator accepted the deviation. The operator then explicitly
+accepted it:
+- **as one-time, for that session only:**
+  - the precheck already run, as historical: the reads of 1833775 and of its original log,
+    `~/s6-sample-20261206T120309Z.log`;
+  - in the same session, G13b's readout on that original log, if it can run, and the further
+    read-only readings that G13b's evaluation needs there, as §9, step 5, gives them.
+
+  The acceptance covers no other check and no other session, and is no precedent for any later
+  one;
+- **with G13b's criteria unchanged:** if G13b runs in that session, it is evaluated as G13 gives,
+  with revision 50's exception for R-p as it stands. If 1833775 stops, or the readout is not
+  complete, G13b is INCONCLUSIVE, as revision 50 gives (§8, G13, the operator's exception). The
+  precheck is no G13b, and no condition of G13b is evaluated on it;
+- **with nothing put in the original log's place:** the deviation allows no new sampler, and no
+  other log or window instead of 1833775's;
+- **as no consent:** it gives no C1, C2, C5, C3a, C3b or C4, retroactively or now, records none as
+  given, and does not record the session as started under any of them. It covers no read of the
+  images' digests (§9, step 4's images block), no pull, no `up`, no removal of an image, no stop or
+  start of a sampler, and no other VPS operation. The rule above is unchanged.
 
 ### 4.1 The order of S6
 
@@ -2685,7 +2761,11 @@ unchanged.
   G13a, and once after the pull; `cat REVISION` and `jobs`; G1 to G3's and P3's blocks once;
   under C3a, the pull block once; then the images block, read-only. Outside the contract's
   blocks, read-only: the stall's timeline, an `awk` over the sampler's log (revision 48; §10, the
-  sampling record).
+  sampling record). On 2026-12-07, in a new SSH session opened as `root` and not started under a
+  consent of §4, as `deploy` after `su - deploy`: a precheck, read-only, outside the contract's
+  blocks: `date -u`, `id`, `ps` for 1833775, and the original log's presence, size, modification
+  time, header and last sample (revision 51; §4, the deviation of revision 51; §10, the sampling
+  record).
   Each block passes `bash -n` once its placeholders are filled in. The sampler, the
   readout and a few helpers also ran against simulated input, locally (§10.3); P7a and P9
   against the real `getent`, and P7a to P7c and P10 against fixture files, a fixture dpkg
@@ -9465,7 +9545,25 @@ above.
 **Revision 50: no reading** [USER-REPORTED]. The operator's exception for R-p of 2026-12-06 (§8,
 G13) adds no reading and changes none of the above. R-p's `STOP` stands as printed. The sampler
 1833775 and the six images were last read on 2026-12-06, as recorded above; their state now is not
-known. G13b, with the images block before C3b, will read both.
+known (its state at revision 50; revision 51, next, records the sampler and its log read on
+2026-12-07; the images are not read). G13b, with the images block before C3b, will read both.
+
+**The precheck of 2026-12-07** (revision 51) [VPS, USER-REPORTED]. Read-only, as `deploy`, in a
+new SSH session that the operator opened as `root`, then `su - deploy`, after the earlier session
+was interrupted when the operator's laptop slept. The session was not started under a consent of
+§4; the operator accepted its reads as a one-time procedural deviation (§4, the deviation of
+revision 51):
+- `date -u`: `Mon Dec 7 05:28:27 UTC 2026`;
+- `id`: `uid=1000(deploy) gid=1000(deploy)`;
+- `ps -p 1833775 -o pid=,stat=,args=`: `1833775 S bash /home/deploy/s6-sampler.sh`, followed on
+  the same line by `postgres-nimuairy backend-nimuairy frontend-nimuairy cloudflared-nimuairy`;
+- the original log, `~/s6-sample-20261206T120309Z.log`: present, 10478030 bytes, modification time
+  `2026-12-07 05:28:26.065928961`; its header names the five entities, `lxc-root` and the four
+  application containers; its last sample is at `2026-12-07T05:28:26Z`.
+
+What it is not: no readout, no coverage check and no G13b. No condition of G13b, R-a to R-g, is
+evaluated on it, and R-p's `STOP` stands. The six images were not read, and their state is not
+known.
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -9766,7 +9864,8 @@ but no `docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the a
 exceptions stand as recorded; they are steps toward the items below, not items of this checklist.
 Apart from G6's, the first item's, S6.2's, and S6.3's, with its three sub-items, no item below is
 met yet; S6.4's first sub-item is resolved only by the exception, with R-p not met, as above.
-Every other one is still open. No box below is ticked before the close-out, which updates the
+Every other one is still open. The precheck of 2026-12-07 and its procedural deviation (revision
+51; §4) meet no item below. No box below is ticked before the close-out, which updates the
 acceptance checklist (§12).
 
 - [ ] D1 to D7 decided (§13.3).
