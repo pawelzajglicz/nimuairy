@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-07: draft for review (revision 51). S6.1, the read-only preflight, has started:
+**Status, 2026-12-07: draft for review (revision 52). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -65,10 +65,16 @@ has not run, and whether the sampler 1833775 still runs, or the six images are p
 digests, is not known (revision 50). On 2026-12-07, a read-only precheck in a new SSH session,
 which was not started under a consent of §4, read 1833775 running and its original log written
 to 05:28:26 UTC. The operator accepted that session's reads as a one-time procedural deviation,
-which gives no consent and changes no criterion (revision 51). G13b has not run, and the six
-images are not read. C3b and C4 are not given. The stack's files are on the VPS, and its six
-images were pulled there on 2026-12-06 and last read that day, after the pull; the stack has not
-been started: no `docker compose up` has run.**
+which gives no consent and changes no criterion (revision 51). In that session, at 07:04:59 UTC,
+G13b read the log of 1833775 over its samples from 12:03:09 UTC on 2026-12-06, the pull's
+included: R-a to R-g were each met, and R-p stays `STOP: R-p not met`, which revision 50's
+exception covers. On 2026-12-07 the operator approved G13b as PASS WITH RECORDED EXCEPTION, never
+PASS (revision 52). The six images were not read with it, and C3b was not given; the 15 min that
+C3b allows from G13b's reading ended at 07:19:59 UTC, so that reading leads to no `up`. A new C3b
+needs G13b again, on the same, longer log of 1833775, in a session that §4 allows, and after its
+outcome the six images read with the digests of 2026-12-06. C3b and C4 are not given. The stack's
+files are on the VPS, and its six images were pulled there on 2026-12-06 and last read that day,
+after the pull; the stack has not been started: no `docker compose up` has run.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -700,7 +706,8 @@ been started: no `docker compose up` has run.**
     revision 49; revision 50, below, admits PASS WITH RECORDED EXCEPTION in this S6);
   - **what the readings on hand allow:** G13b's conditions include R-p, the stall of S6.4's own
     pull (§8, G13), and the pull of 2026-12-06 did not meet it. So these readings cannot give a
-    G13b PASS. G13b has not run (§9, step 4);
+    G13b PASS. G13b has not run (§9, step 4) (its state at revision 49; revision 52, below,
+    records G13b's reading of 2026-12-07);
   - **not decided:** how S6 goes on from this `STOP`. It is a procedural question outside the
     review of D3, and needs a separate decision (its state at revision 49; revision 50, below,
     records the operator's decision);
@@ -727,7 +734,8 @@ been started: no `docker compose up` has run.**
     new consent of its own, may follow that outcome only with the six images read present with the
     digests of 2026-12-06, so that `up` pulls nothing;
   - **the operator's reasons and observation plan** are recorded with the exception (§8, G13);
-  - **what it is not:** no PASS of R-p or of G13b, no reading and no consent. G13b has not run.
+  - **what it is not:** no PASS of R-p or of G13b, no reading and no consent. G13b has not run
+    (its state at revision 50; revision 52, below, records G13b's reading of 2026-12-07).
     Whether the sampler 1833775 runs, and whether the six images are present with those digests,
     is not known (its state at revision 50; revision 51, below, records a precheck of the
     sampler). It permits no read-only check outside a session that §4 allows, no stop or start
@@ -748,6 +756,20 @@ been started: no `docker compose up` has run.**
     covers no new sampler, no other log, no read of the images' digests, no pull, no `up`, no
     removal of an image and no other VPS operation, and is no precedent for any later session.
     C3b and C4 are not given; D4's freeze goes on.
+- **G13b of 2026-12-07: PASS WITH RECORDED EXCEPTION** [VPS, USER-REPORTED] (revision 52; §8,
+  G13; §10, the sampling record):
+  - **the reading:** in the session of revision 51's deviation, as `deploy`, R0's blocks at
+    07:03:31 UTC, P3's two commands, then the readout over the original log of 1833775 at
+    07:04:59 UTC: `PASS: COVERAGE PASS`, 6838 samples from 12:03:09 UTC on 2026-12-06 to
+    07:04:57 UTC, the pull's included, with 1833775 running before and after it;
+  - **the technical result:** R-a to R-g each met. R-p, the reading of the pull of 2026-12-06,
+    stays `STOP: R-p not met`, which revision 50's exception covers;
+  - **the operator's decision:** on 2026-12-07 the operator approved the assessment
+    `G13b: PASS WITH RECORDED EXCEPTION`, never PASS;
+  - **what it is not:** no PASS of R-p, no change of revision 50's exception, of D3 or of any
+    criterion, and no consent. The six images were not read with it, and C3b was not given. The
+    15 min from G13b's reading ended at 07:19:59 UTC, so this reading leads to no C3b and no `up`
+    (§11). C3b and C4 are not given; D4's freeze goes on.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2182,6 +2204,39 @@ Revisions:
     command and block; the recorded digests, the Compose files and every resource limit; the
     earlier records. This revision gives no consent itself, and records no consent of §4 as given
     beyond C5 and C3a: not C1, C3b or C4. G13b has not run, and the six images are not read.
+- **52** (2026-12-07), G13b's reading of 2026-12-07, and the operator's PASS WITH RECORDED
+  EXCEPTION [VPS, USER-REPORTED]. No gate criterion, threshold, decision, procedure or command
+  changes, no entry of G6's exception register changes, and none is added:
+  - **the reading:** in the session of revision 51's deviation, as `deploy`: R0's blocks at
+    07:03:31 UTC, P3's two commands and the readout wrapper, each from a base64 copy whose
+    SHA-256 was checked before it ran; then the readout over the original log of 1833775 at
+    07:04:59 UTC, 6838 samples from 12:03:09 UTC on 2026-12-06 to 07:04:57 UTC, 68508 s, the
+    pull's included;
+  - **the technical result:** R-a to R-g each met. R-f is evaluated over the whole log's 68508 s,
+    `full_ratio` 0.0000272 and `some_ratio` 0.0000401; R-p over the pull's own 228 s, unchanged,
+    `some_ratio` 0.0021173, so R-p stays `STOP: R-p not met`. R-c rests on every reading of R0's
+    blocks: 11:59:48, 12:36:16 and 12:53:13 UTC on 2026-12-06, and 07:03:31 UTC on 2026-12-07;
+  - **the operator's decision:** on 2026-12-07 the operator approved the assessment
+    `G13b: PASS WITH RECORDED EXCEPTION`, under revision 50's exception, never PASS;
+  - **what did not follow:** the six images were not read with it; revision 51's deviation does
+    not cover their block. C3b was not given, and the 15 min from G13b's reading ended at
+    07:19:59 UTC, so this reading leads to no C3b and no `up`. A new C3b needs G13b again on the
+    same, longer log of 1833775, in a session that §4 allows, then, on PASS WITH RECORDED
+    EXCEPTION, the six images read with the digests of 2026-12-06;
+  - **where:** the status, with a bullet; §4, a paragraph after revision 51's deviation; §4.1, a
+    paragraph; §5's run list; §8, G13, a record after revision 50's exception; §9, a record;
+    §10's sampling record, a block; §17's introduction. The status's closing sentences go on with
+    revision 52's. The status's bullets of revisions 49 and 50, §4.1's paragraph of revision 49,
+    §10's block of revision 50 and §17's introduction, which gave G13b as not run or the
+    sampler's state as not known, keep their wording, each with a note of revision 52. The
+    entries of this history are not annotated;
+  - **unchanged:** R-p's `STOP: R-p not met` of 2026-12-06 and its values; revision 50's
+    exception, its scope and its conditions; G13's conditions R-a to R-p and their thresholds; D1
+    to D7, with every part of D3, and D4's freeze; §4's rule and revision 51's deviation; the
+    order and the requirements of every consent; every VPS procedure, command and block; the
+    recorded digests, the Compose files and every resource limit; the earlier records. This
+    revision gives no consent itself, and records no consent of §4 as given beyond C5 and C3a:
+    not C1, C3b or C4. The six images are not read, and no `up` has run.
 
 ## 1. Purpose and scope
 
@@ -2413,6 +2468,10 @@ accepted it:
   images' digests (§9, step 4's images block), no pull, no `up`, no removal of an image, no stop or
   start of a sampler, and no other VPS operation. The rule above is unchanged.
 
+**The deviation's use** (revision 52) [VPS, USER-REPORTED]. In that session, G13b's readout ran
+on that original log, with R0's blocks and P3's two commands, and the images block did not run
+(§8, G13, G13b of 2026-12-07). The deviation's scope and the rule above are unchanged.
+
 ### 4.1 The order of S6
 
 Each step needs every step above it. No step needs a step below it, so the order has no cycle.
@@ -2639,7 +2698,7 @@ stopped at step 8:
   state at revision 49; revision 50, below, admits PASS WITH RECORDED EXCEPTION in this S6);
 - **the readings on hand:** step 9's G13b includes R-p, the stall of step 8's pull (§8, G13), and
   the pull of 2026-12-06 did not meet it. So these readings cannot give a G13b PASS. G13b has not
-  run;
+  run (its state at revision 49; revision 52, below, records G13b's reading of 2026-12-07);
 - **how the order goes on:** not decided. It is a procedural question outside the review of D3,
   and needs a separate decision (its state at revision 49; revision 50, below, records it).
 
@@ -2664,6 +2723,25 @@ as resolved for sequencing, and the order may go on to step 9:
 
 The decision is no consent and changes no state on the VPS. It gives no C3b or C4. Apart from step
 8's resolution and step 9's admission of the new outcome, the order and each step's needs are
+unchanged.
+
+**Step 9 on 2026-12-07, and step 10's lapsed 15 min** (revision 52) [VPS, USER-REPORTED]. In the
+session of revision 51's deviation (§4), G13b read the log of 1833775 at 07:04:59 UTC, with R0's
+blocks and P3's two commands. R-a to R-g were each met, and R-p stays `STOP: R-p not met`, which
+revision 50's exception covers. On 2026-12-07 the operator approved G13b as PASS WITH RECORDED
+EXCEPTION (§8, G13). Step 10 did not follow:
+- **the images:** step 9's reading of the six images' digests did not run with it; revision 51's
+  deviation does not cover it;
+- **C3b:** not given. The 15 min from G13b's reading ended at 07:19:59 UTC, and no `up` has run;
+- **how the order goes on:** step 9 again, in a session that §4 allows: G13b on the same, longer
+  log of 1833775, with R-a to R-g evaluated again on its own reading, as revision 50 gives. On
+  PASS WITH RECORDED EXCEPTION, the six images are read, read-only, with the digests of
+  2026-12-06; a missing image or another digest is a `STOP`. Only then may the operator decide on
+  C3b, for an `up` within 15 min of that G13b's reading (§4; §9, steps 5 and 6; §11). If 1833775
+  does not run, or its readout is not complete, G13b is INCONCLUSIVE, and how S6 goes on is the
+  operator's separate decision (§8, G13, the operator's exception).
+
+This revision is no consent and changes no state on the VPS. The order and each step's needs are
 unchanged.
 
 ## 5. Conventions
@@ -2765,7 +2843,9 @@ unchanged.
   consent of §4, as `deploy` after `su - deploy`: a precheck, read-only, outside the contract's
   blocks: `date -u`, `id`, `ps` for 1833775, and the original log's presence, size, modification
   time, header and last sample (revision 51; §4, the deviation of revision 51; §10, the sampling
-  record).
+  record). Then, in the same session, as `deploy`, each of the contract's blocks from a base64
+  copy whose SHA-256 was checked before it ran, with `eval`: R0's blocks once, P3's block once and
+  the readout wrapper; then the readout for G13b once (revision 52; §10, the sampling record).
   Each block passes `bash -n` once its placeholders are filled in. The sampler, the
   readout and a few helpers also ran against simulated input, locally (§10.3); P7a and P9
   against the real `getent`, and P7a to P7c and P10 against fixture files, a fixture dpkg
@@ -7725,6 +7805,58 @@ how S6 goes on: by a formal, explicit acceptance of the risk of R-p's miss in th
   that §4 allows, no stop or start of a sampler, no removal of an image, no pull, no `up`, and no
   other VPS operation. D4's freeze goes on, and S6 does not close.
 
+**G13b of 2026-12-07** [VPS, USER-REPORTED], recorded in revision 52:
+**`G13b: PASS WITH RECORDED EXCEPTION`**, the assessment that the operator approved on
+2026-12-07, under revision 50's exception, never PASS. In the session of revision 51's deviation
+(§4), as `deploy`, the readout, `s6_readout ~/s6-sample-20261206T120309Z.log 1833775 1800 "$pre"`,
+ran at 07:04:59 UTC over 6838 samples from 12:03:09 UTC on 2026-12-06 to 07:04:57 UTC on
+2026-12-07, 68508 s, which include the pull from 12:42:42 UTC (§10, the sampling record):
+- **R-a:** met. The wrapper printed
+  `PASS: COVERAGE PASS on a snapshot of 11444585 bytes, and the sampler 1833775 still runs`, for
+  exactly the five entities of `$pre`; the largest gap between samples was 11 s;
+- **R-b:** met. R0 at 07:03:31 UTC: `MemTotal` 4456448 kB, and the root's `memory.max` and
+  `memory.high` `max`;
+- **R-c:** met. Every `oom` and `oom_kill` in `memory.events` and `memory.events.local`, and
+  `pids.events max`, 0 at the root and in the four application containers, at every reading of
+  R0's blocks:
+  - at 11:59:48 UTC on 2026-12-06, before the sampler's start; at 12:36:16 UTC, with G13a; and at
+    12:53:13 UTC, after the pull (revision 48). For the readings of 2026-12-06, the shell printed
+    no `got=` line; the pasted base64, as the terminal echoed it, decodes to `dd6953cc…`, and no
+    `STOP` line was printed [inference: the matching branch ran];
+  - at 07:03:31 UTC on 2026-12-07, for this G13b: the root's three files read twice, before R1's
+    loop and after it, and each container's once, in R1's loop from 07:03:35 UTC;
+- **R-d:** met. P3's two commands: the four `Up 3 weeks`, postgres and backend `healthy`,
+  `restarts=0` as at P3, `oomkilled=false`, and `docker ps -a` listed no other container;
+- **R-e:** met. Highest working sets 382.9, 63.3, 4.3 and 20.9 MiB, and highest `pids.current`
+  46, 25, 2 and 7, for the backend, postgres, the frontend and cloudflared;
+- **R-f:** met, over the whole log's samples, 68508 s. The readout's line reads `stalled over the
+  samples: some 2745317 us (0.004 %), full 1863859 us`:
+  - `full_ratio` = 1863859 / (68508 * 1_000_000) = 0.0000272, 0.0027 %, at most 0.001; in whole
+    numbers, 1863859 ≤ 68508000;
+  - `some_ratio` = 2745317 / (68508 * 1_000_000) = 0.0000401, 0.0040 %, at most 0.001; in whole
+    numbers, 2745317 ≤ 68508000;
+- **R-g:** met. Highest `anon + shmem + kernel + sock` 774.4 MiB, lowest `MemAvailable`
+  3595.0 MiB, both at 12:46:15 UTC on 2026-12-06, within the pull's 228 s. The readout computes
+  the kernel memory from its parts, an estimate (§10.3);
+- **R-p:** the reading of the pull of 2026-12-06, over the pull's own 228 s:
+  `some` 482733 µs, a `some_ratio` of 0.0021173, above 0.001; `full` 14872 µs, 0.0000652. It
+  stays `STOP: R-p not met`, and revision 50's exception covers it, and nothing else.
+
+R-f and R-p divide by different times, R-f by the whole log's and R-p by the pull's own, and R-f's
+result does not offset R-p's. With R-a to R-g each met and R-p covered by the exception, the
+reading meets revision 50's conditions for PASS WITH RECORDED EXCEPTION (the operator's
+exception, above).
+- **Not read in that session:** the six images, by step 4's images block, which revision 51's
+  deviation does not cover; and the SHA-256 of `~/s6-readout.awk`, last read `58c73a5d…` on
+  2026-12-06, which §9, step 5, does not require;
+- **C3b's 15 min:** C3b was not given. The 15 min from G13b's reading ended at 07:19:59 UTC, so
+  this outcome leads to no C3b and no `up`. Before a new C3b, G13b runs again on the same, longer
+  log of 1833775, with R-a to R-g evaluated again on its own reading; on PASS WITH RECORDED
+  EXCEPTION, the six images are read with the digests of 2026-12-06, and only then may the
+  operator decide on C3b (the operator's exception, above; §11);
+- **what it is not:** no PASS of R-p, no change of revision 50's exception, of D3 or of G13's
+  criteria, and no consent. C3b and C4 are not given; D4's freeze goes on.
+
 ## 9. S6.4 — First startup
 
 **Consents:** C3a for the pull (step 4), C3b for the first `up` (step 6), each after its gate.
@@ -7871,6 +8003,14 @@ pulled in 228 s, and the block printed `STOP: R-p not met` (§8, G13, R-p and G1
 available, above G10's threshold. That `STOP` ends S6.4 there: steps 5 to 8 did not run, and no
 `up` has (§10, the sampling record) (its state at revision 49; revision 50, §8, G13, the operator's
 exception, lets S6.4 go on at step 5).
+
+**S6.4 on 2026-12-07** (revision 52) [VPS, USER-REPORTED]. Step 5 ran once, in the session of
+revision 51's deviation (§4): G13b on the log of 1833775, read at 07:04:59 UTC, which the operator
+approved as PASS WITH RECORDED EXCEPTION (§8, G13). The images block that revision 50 adds to
+step 5 before C3b did not run, and step 6 did not follow: C3b was not given, and the 15 min from
+G13b's reading ended at 07:19:59 UTC. No `up` has run. S6.4 goes on at step 5 again: G13b on the
+same, longer log, in a session that §4 allows; on PASS WITH RECORDED EXCEPTION, the images block;
+then the operator's decision on C3b (§11).
 
 ## 10. S6.5 — Post-start verification
 
@@ -9546,7 +9686,8 @@ above.
 G13) adds no reading and changes none of the above. R-p's `STOP` stands as printed. The sampler
 1833775 and the six images were last read on 2026-12-06, as recorded above; their state now is not
 known (its state at revision 50; revision 51, next, records the sampler and its log read on
-2026-12-07; the images are not read). G13b, with the images block before C3b, will read both.
+2026-12-07, and revision 52 G13b's reading of them; the images are not read). G13b, with the
+images block before C3b, will read both.
 
 **The precheck of 2026-12-07** (revision 51) [VPS, USER-REPORTED]. Read-only, as `deploy`, in a
 new SSH session that the operator opened as `root`, then `su - deploy`, after the earlier session
@@ -9564,6 +9705,44 @@ revision 51):
 What it is not: no readout, no coverage check and no G13b. No condition of G13b, R-a to R-g, is
 evaluated on it, and R-p's `STOP` stands. The six images were not read, and their state is not
 known.
+
+**G13b's reading of 2026-12-07** (revision 52) [VPS, USER-REPORTED]. In the same session, as
+`deploy`, under revision 51's deviation (§4):
+- **The delivery:** each of the contract's blocks ran from a base64 copy whose SHA-256 was checked
+  before it ran, with `eval` in the interactive shell (§5): R0's blocks `dd6953cc…`, P3's block
+  `def9014d…`, the readout wrapper `73690952…`; each printed its expected SHA-256 after it ran.
+  The terminal's echo of the pasted R0 block was garbled at its start and at its end; R0's output
+  followed, which only the branch of a matching SHA-256 prints.
+- **R0's blocks,** 07:03:31 UTC, and 07:03:35 UTC before R1's loop:
+  - `MemTotal` 4456448 kB; the root's `memory.max` and `memory.high` `max`;
+  - the root's `memory.events` and `memory.events.local` `low 0 high 0 max 0 oom 0 oom_kill 0`,
+    and `pids.events` `max 0`, both before R1's loop and after it;
+  - in each of the four containers, in R1's loop: `memory.events` and `memory.events.local`
+    `low 0 high 0 max 0 oom 0 oom_kill 0`, `pids.events` `max 0`, `restarts=0`,
+    `oomkilled=false`, and every line `ok`, `memory.swap.max` 0 included;
+  - `MemAvailable` 3802728 kB; the root's `memory.current` 940666880.
+- **P3's two commands:** `docker ps -a` listed the four, `Up 3 weeks`, postgres and backend
+  `(healthy)`, and no other container; `docker inspect` read `restarts=0` and `oomkilled=false`
+  for each, `health=healthy` for postgres and the backend, and `mem` and `pids` as their limits.
+- **The readout,** with 1800 s, at 07:04:59 UTC by `date -u`:
+  - **the kernel memory:** its first line gives it as the sum of `kernel_stack`, `pagetables`,
+    `percpu`, `slab_reclaimable` and `slab_unreclaimable`, an estimate;
+  - **the root:** 6838 samples from 12:03:09 UTC on 2026-12-06 to 07:04:57 UTC on 2026-12-07,
+    largest gap 11 s. Highest working set 1033.0 MiB and highest
+    `anon + shmem + kernel + sock` 774.4 MiB, both at 12:46:15 UTC on 2026-12-06; highest
+    `pids.current` 202, refaults +89035, major faults +5132. Lowest `MemAvailable` 3595.0 MiB, at
+    12:46:15 UTC. Memory pressure `avg10` at most 1.21 for `some` and 0.59 for `full`; stalled
+    over the samples `some` 2745317 µs (0.004 %) and `full` 1863859 µs;
+  - **the four containers:** highest working sets 63.3, 382.9, 4.3 and 20.9 MiB, and highest
+    `pids.current` 25, 46, 2 and 7, for postgres, the backend, the frontend and cloudflared;
+    postgres's highest `anon + shmem + kernel + sock`, 46.3 MiB, at 03:30:02 UTC on 2026-12-07;
+  - **coverage:** `COVERAGE PASS`, then
+    `PASS: COVERAGE PASS on a snapshot of 11444585 bytes, and the sampler 1833775 still runs`.
+- **Not read:** the six images; the SHA-256 of `~/s6-readout.awk`. Whether the nightly backup ran
+  at 03:30 UTC is not read either.
+- **The operator's decision:** on 2026-12-07 the operator approved the assessment
+  `G13b: PASS WITH RECORDED EXCEPTION` (§8, G13). C3b was not given, and the 15 min from G13b's
+  reading ended at 07:19:59 UTC.
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -9859,7 +10038,10 @@ pull as a recorded exception, for that reading only (revision 50; §8, G13). S6.
 sub-items admit it in this S6 only. With C3a given, the pull run with its readings and the
 exception recorded, the first sub-item's step is resolved procedurally, by the accepted
 exception; its technical result stays `STOP: R-p not met`, and R-p is not met. G13b has not run,
-so the second is not met. The stack has not been started: its six images were pulled on 2026-12-06,
+so the second is not met (its state at revision 51; revision 52 records G13b's reading of
+2026-12-07, approved as PASS WITH RECORDED EXCEPTION, which does not meet it either: the six
+images were not read with it, and C3b's 15 min from it passed). The stack has not been started:
+its six images were pulled on 2026-12-06,
 but no `docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted
 exceptions stand as recorded; they are steps toward the items below, not items of this checklist.
 Apart from G6's, the first item's, S6.2's, and S6.3's, with its three sub-items, no item below is
