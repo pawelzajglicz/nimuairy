@@ -1,7 +1,18 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-08: draft for review (revision 54). S6.1, the read-only preflight, has started:
-P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
+**Status, 2026-12-08: draft for review (revision 56). The current stage is S6.5, the post-start
+verification. On 2026-12-08 the operator started a new S6 session for it under the existing C5
+(revision 55). In that session, V1 to V5 ran and the operator evaluated them as PASS; the operator
+then gave C4, for exactly one run of V6, which ran once, exited 0 with `All checks passed`, and
+which the operator evaluated as PASS, so C4 is used up. V7 to V16 and R1 have not run, and the
+window has not started (revision 56).
+On 2026-12-08 the operator also accepted a limited exception for V14, for
+that session only: V14 runs without the containers' log sizes, which need `sudo`, and may be
+recorded as PASS WITH RECORDED EXCEPTION, never as PASS, so that the order may go on to V16 and
+R1; M7 and R3 lack those sizes too (revision 56).
+The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
+preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
+EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
 operator has decided D1, A, and D2, (b) (revision 33); D3, as proposed, and D4, Freeze
@@ -97,10 +108,20 @@ S6.4 complete. On 2026-12-08 the operator accepted three one-time deviations of 
 each within its own scope and none a precedent: steps 7 and 8 run before that decision; Loki's
 2 minutes not shown; and §11's checks, steps 7 and 8 and Loki's repeat run outside the reads that
 the session's statement names. The operator maintained that S6.4 is complete, so the order may go
-on to S6.5 (revision 54). C4 is not given. The stack was started on the VPS, from
+on to S6.5 (revision 54). On 2026-12-08 the operator started a new S6 session under C5, for
+S6.5, by an explicit statement: V1 to V5 first, read-only. It gives no C4, which the operator will
+consider separately after a positive V1 to V5, and no consent to any other operation that changes
+the VPS's state (revision 55). In that session, V1 to V5 ran, read-only, and the operator
+evaluated them as PASS, and confirmed that nobody had logged in to Grafana since `t_up`. The
+operator then gave C4, for exactly one run of V6: V6 ran once, from 07:35:55 UTC on 2026-12-08,
+and exited 0 at 07:35:59 UTC with `All checks passed`, and the operator evaluated it as PASS. C4
+is used up; a second run of V6 needs its own consent (revision 56). The operator then accepted a
+limited exception for V14, for that session; the exception records no result of S6.5
+(revision 56). The stack was started on the VPS, from
 `/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. Step 7 last read its six containers
-running, and nothing on the VPS has been read since step 8. The pre-start sampler 1833775 was last
-read running at G13b's readout, before the start; S6.5 has not started.**
+running, and after step 8 the readings recorded are the sampler's state and V1 to V6
+(revision 56). The pre-start sampler 1833775 was last confirmed running at 06:45:38 UTC on
+2026-12-08; its current state is unknown. No result of S6.5 after V6 is recorded.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -865,6 +886,45 @@ read running at G13b's readout, before the start; S6.5 has not started.**
   - **what it is not:** no PASS of R-p, no change of revision 50's exception, of D3 or of any
     criterion, rule or procedure, and no C4. C3b covered this one `up`; no deviation changes C3b
     or C4. D4's freeze goes on, and S6 does not close.
+- **A new session for S6.5, 2026-12-08** [USER-REPORTED] (revision 55; §4, the session of
+  revision 55):
+  - **the session:** on 2026-12-08 the operator started a new S6 session under C5, given on
+    2026-11-22 (revision 41), by an explicit statement, which the operator confirmed that day. Its
+    stated scope: V1 to V5, read-only; once their conditions are met, S6.5's further read-only
+    checks; and the reading of the sampler's current state, with the preparation of the transition
+    to §10.3's window, within the existing C5. The operator runs every command, as `deploy`, and
+    the agent does not connect to the VPS;
+  - **C4:** not given. The operator will consider it separately, after a positive V1 to V5 (§4)
+    (its state at revision 55; the operator then gave C4, and V6 used it, the next bullet);
+  - **what it is not:** no new consent, and no consent widened: C5 is not given again. It is no
+    consent to a recovery action of §11, which needs its own consent, or to any other operation
+    that changes the VPS's state;
+  - **as of revision 55:** no reading of the session is recorded. V1 to V5 are not recorded as
+    run, no start of the window is recorded, and whether the sampler 1833775 still runs is not
+    known. D4's freeze goes on, and S6 does not close (its state at revision 55; the next bullet
+    records V1 to V6).
+- **V1 to V6 in that session, 2026-12-08** [VPS, USER-REPORTED] (revision 56; §4, V1 to V6 in the
+  session of revision 55):
+  - **V1 to V5:** ran, read-only, and the operator evaluated them as PASS;
+  - **before V6:** the operator confirmed that nobody had logged in to Grafana since `t_up`;
+  - **C4:** the operator explicitly gave it, for exactly one run of V6;
+  - **V6:** ran once, from 07:35:55 UTC, and exited 0 at 07:35:59 UTC with `All checks passed`;
+    the operator evaluated it as PASS. C4 is used up, and a second run needs its own consent
+    (§10.2);
+  - **as of revision 56:** V7 to V16 and R1 have not run, and the window has not started. No stop
+    operation for sampler 1833775 is recorded; its current state is unknown. D4's freeze goes on,
+    and S6 does not close.
+- **V14's limited exception, 2026-12-08** [USER-REPORTED] (revision 56; §4.1, V14 in step 11;
+  §10.1, V14's exception):
+  - **the decision:** on 2026-12-08 the operator accepted a formal, limited exception that lets
+    the order go on to V16 and R1 despite an incomplete V14, with V14's outcome kept explicit as
+    PASS WITH RECORDED EXCEPTION, and with the lack of data recorded for M7 and R3 too;
+  - **its scope:** V14 in the session of revision 55 only, and only the loop of its block that
+    reads the containers' log sizes, which needs `sudo` that `deploy` does not have (§14);
+  - **what it is not:** no PASS of V14, and no reading of the log sizes; no change of V14's block
+    or expected values, or of §4.1's rule for any other step; no consent, and no change of C4, C5
+    or D4's freeze;
+  - **as of revision 56:** V14 has not run, and no result of S6.5 after V6 is recorded.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2441,6 +2501,87 @@ Revisions:
     Outcome, step 7's 2 minutes with its repeat, and §11's table included; the recorded digests,
     the Compose files and every resource limit; the earlier records. This revision gives no
     consent itself, and records no consent of §4 as given beyond C5, C3a and C3b: not C1 or C4.
+- **55** (2026-12-08), a new S6 session for S6.5, started under C5 by the operator's statement
+  [USER-REPORTED]. No gate criterion, threshold, decision, procedure, command or block changes,
+  no entry of G6's exception register changes, and none is added:
+  - **the session:** on 2026-12-08 the operator started a new S6 session under C5, by an explicit
+    statement, which the operator confirmed that day. The statement's time is not recorded, and
+    neither is whether any command ran on the VPS in that session before it;
+  - **its stated scope:** V1 to V5, read-only; once their conditions are met, S6.5's further
+    read-only checks; the reading of the sampler's current state; and the preparation of the
+    transition to §10.3's window, within the existing C5. The operator runs every command, as
+    `deploy`;
+  - **what it does not give:** C4, which the operator will consider separately, after a positive
+    V1 to V5; a new consent, or a wider C5; a consent to a recovery action of §11, or to any other
+    operation that changes the VPS's state;
+  - **no reading:** no result of the session is recorded. V1 to V5 are not recorded as run, no
+    start of the window is recorded, and no reading on the VPS after §9's step 8 is recorded. The
+    sampler 1833775 was last read running at the end of G13b's readout of 22:24:05 UTC on
+    2026-12-07, before the start; whether it still runs is not known;
+  - **where:** the status, with a bullet; §4, a paragraph after revision 54's deviation of the
+    session's scope. The status's date is 2026-12-08, the day of the statement. Its opening
+    sentence, which gave S6.1 as started, now names the current stage, S6.5; a sentence of its
+    own then introduces the record of the earlier stages, in which S6.1 is given as coming first,
+    not as started; its closing sentences go on with revision 55's.
+    The entries of this history are not annotated;
+  - **unchanged:** C5's scope, and C4's scope and requirement (§4); §4's rule for read-only
+    checks, and the deviations of revisions 51 and 54 with their scopes; the order of §4.1, step
+    11's included; §10's checks and §10.3's procedure, the window's sampler included; §11's rules
+    and table; R-p's `STOP: R-p not met` of 2026-12-06 and revision 50's exception; D1 to D7, with
+    every part of D3, and D4's freeze; every VPS procedure, command and block; the earlier records.
+    This revision gives no consent itself, and records no consent of §4 as given beyond C5, C3a
+    and C3b: not C1 or C4.
+- **56** (2026-12-08), V1 to V6 in the session of revision 55, and the operator's limited
+  exception for V14 [VPS, USER-REPORTED]. No gate criterion, threshold, decision of §13.3, command
+  or block changes, V14's included, no entry of G6's exception register changes, and none is
+  added:
+  - **the sampler's state:** in the session that the operator started under C5 (revision 55),
+    before V1, the operator read it, read-only: at 06:45:38 UTC on 2026-12-08, 1833775 was in
+    state `S`, `pgrep` listed it only, and its log was last modified at, and its last sample was
+    from, 06:45:38 UTC. Its state after that reading is not recorded;
+  - **V1 to V6:** in the same session, V1 to V5 ran, read-only, and the operator evaluated them
+    as PASS. Before V6, the operator confirmed that nobody had logged in to Grafana since `t_up`.
+    The operator then explicitly gave C4, for exactly one run of V6; its wording and time are not
+    recorded. V6 ran once, from 07:35:55 UTC on 2026-12-08, and exited 0 at 07:35:59 UTC with
+    `All checks passed`, and the operator evaluated it as PASS. C4 is used up; a second run needs
+    its own consent (§10.2);
+  - **the status corrected:** the status, and revision 55's records of the session, gave V1 to V5
+    as not run and C4 as not given, and the status gave the sampler as last read running at
+    G13b's readout. The status's opening and closing sentences now give the results above.
+    Revision 55's bullet in the status and its record in §4 keep their wording, each with a note
+    of revision 56;
+  - **the decision:** on 2026-12-08 the operator explicitly accepted a formal, limited exception
+    that lets the order go on to V16 and R1 despite an incomplete V14, with the explicit outcome
+    PASS WITH RECORDED EXCEPTION, and with the lack of data recorded for M7 and R3 too. It is a
+    conscious acceptance of a limit of the measurement, not a confirmation that V14 is met in
+    full;
+  - **its scope:** V14 in the session of revision 55 only, and only the loop of its block that
+    reads the containers' log sizes, which needs `sudo` that `deploy` does not have (§14). The
+    block's other four lines run as written, as `deploy`. PASS WITH RECORDED EXCEPTION needs their
+    readings as V14 expects; it is never recorded as PASS, and any other outcome stops the order,
+    as §4.1 gives. The limit is not worked around: no change of permissions, owners, groups or
+    `sudo` rules, and no other administrative operation;
+  - **what it is not:** no general permission to pass over a check that does not pass; no change
+    of §4.1's rule for any other step; no change of V14's block or expected values; no statement
+    that the missing values are correct or verified;
+  - **its effect on M7 and R3:** the window has no starting value for the log sizes, so M7 cannot
+    record the logs' growth, and R3's V14 again cannot give it either, even with the sizes read at
+    its end. No missing value is recorded as passed, and R4's evaluation and the close-out name
+    the gap and its effect. Whether R3's V14 again may be recorded without the sizes, and how R4
+    evaluates M7 with the gap, are the operator's separate decisions; this revision makes
+    neither;
+  - **where:** the status (its opening and closing sentences, two bullets, and two notes in
+    revision 55's bullet); §4 (two notes in the session of revision 55, and a paragraph after it);
+    §4.1 (step 11's row, and a paragraph); §10.1 (V14's exception, after its expected value);
+    §10.3 (a paragraph after R3's steps, and a note to M7); §12 (a bullet); §14 (three rows);
+    §17 (S6.5's first item). The entries of this history are not annotated;
+  - **unchanged:** V14's block and expected values, and every other check, block and criterion of
+    §10; R3's steps and R4's criteria, M7's included; §4.1's rule for every step; C4's and C5's
+    scopes and requirements (§4), and D4's freeze; D1 to D7; every VPS procedure, command and
+    block; the earlier records. This revision gives no consent itself, and records no consent of
+    §4 as given beyond C5, C3a, C3b and C4, which V6 used: not C1. Of the session, it records the
+    sampler's state before V1, and V1 to V6, only: V7 to V16 and R1 have not run, and the window
+    has not started.
 
 ## 1. Purpose and scope
 
@@ -2733,6 +2874,57 @@ and not in the operator's words [REVIEW-INTERPRETATION]:
   operator's decision on going on (§9, three one-time deviations);
 - **as no consent:** it gives no C1, C2, C5, C3a, C3b or C4, and widens none.
 
+**The session of revision 55, 2026-12-08** [USER-REPORTED]. On 2026-12-08 the operator started a
+new S6 session, with this statement, which the operator confirmed that day, translated: "I am
+starting a new S6 session under the previously given C5. Its purpose is to carry out S6.5 as the
+current S6 Design Contract gives it: the read-only verification of V1 to V5, and, once their
+conditions are met, further read-only checks of S6.5. The session also covers reading the
+sampler's current state and preparing the transition to the measurement window, as §10.3 gives
+it, within the scope of the existing C5. I do not give C4 at this stage. I will consider C4
+separately, after a positive V1 to V5. I do not consent to any other operations that change the
+VPS's state. I run every command myself, as `deploy`." The statement's time is not recorded, and
+neither is whether any command ran on the VPS in that session before it. As of this revision, no
+reading of that session is recorded (its state at revision 55; revision 56, below, records V1 to
+V6).
+- **no new consent:** the statement gives none and widens none. C5, which the operator gave on
+  2026-11-22 (revision 41), is not given again, and its scope stays as the table above gives it;
+- **no C4:** C4 still needs V1 to V5 passed, and is given separately (the table above) (its state
+  at revision 55; revision 56, below, records C4 given, and used by V6);
+- **no other operation that changes state:** the statement gives no consent to a recovery action
+  of §11, which needs its own consent (the rule above), or to any other operation that changes the
+  VPS's state;
+- **the transition to the window:** the statement names its preparation. §10.3's steps that change
+  the VPS's state, the stop of the pre-start sampler with `kill` and the start of the window's
+  sampler after R1, are not recorded as run. The stop of 1833775 needs the operator's own consent
+  (§11's rules; §10, the sampling record), and none is recorded.
+
+The rule above, and the deviations of revisions 51 and 54 with their scopes, are unchanged.
+
+**V1 to V6 in the session of revision 55, 2026-12-08** (revision 56) [VPS, USER-REPORTED]. In the
+session that the operator started under C5 (above), in this order:
+1. **the sampler's state:** before V1, the operator read it, read-only, as `deploy`, as the
+   statement above covers it. `date -u` read 06:45:38 UTC on 2026-12-08; `ps` read 1833775 in
+   state `S`, running `s6-sampler.sh`; `pgrep` listed 1833775 only; the log
+   `~/s6-sample-20261206T120309Z.log` was last modified at 06:45:38 UTC, and its last line was a
+   sample from 06:45:38 UTC. The sampler 1833775 was running then; its state after that reading is
+   not recorded;
+2. **V1 to V5** ran, read-only, and the operator evaluated each of them as PASS (§10.1);
+3. **no login to Grafana:** before V6, the operator confirmed that nobody had logged in to Grafana
+   since `t_up`, as §10.2's precondition requires;
+4. **C4:** the operator then explicitly gave C4, for exactly one run of V6, as the table above
+   gives it. Its wording and its time are not recorded;
+5. **V6** ran once, with §10.2's block: its start read 07:35:55 UTC on 2026-12-08, and
+   `scripts/observability-prod-check.sh runtime` printed `All checks passed` and exited 0 at
+   07:35:59 UTC. The operator evaluated V6 as PASS;
+6. **C4 is used up:** it covered that one run. A second run of V6 needs its own consent (§10.2);
+7. **V14's exception:** the operator then accepted a limited exception for V14, for that session
+   (§4.1, V14 in step 11).
+
+As of revision 56, V7 to V16 and R1 have not run, and the window has not started. No stop
+operation for sampler 1833775 is recorded; its current state is unknown. D4's freeze goes on, and
+S6 does not close. C4 and C5 keep the scopes that the table above gives them, and the rule above
+is unchanged.
+
 ### 4.1 The order of S6
 
 Each step needs every step above it. No step needs a step below it, so the order has no cycle.
@@ -2749,7 +2941,7 @@ Each step needs every step above it. No step needs a step below it, so the order
 | 8 | C3a, then the pull with its pressure readings (S6.4, step 4) | 7 |
 | 9 | G13b, on the samples that include the pull and on the pull's own stall (S6.4, step 5): PASS, or, in this S6 only, PASS WITH RECORDED EXCEPTION for R-p of 2026-12-06, with the six images' digests read again (revision 50) | 8 |
 | 10 | C3b, then the first `up` within 15 min of G13b, its readiness and its logs (S6.4, steps 6 to 8) | 9 |
-| 11 | V1 to V5; C4; V6; V7 to V16; R1; the window's sampler; R3 and R4 (S6.5) | 10 |
+| 11 | V1 to V5; C4; V6; V7 to V16, V14 as expected or, in the session of revision 55 only, PASS WITH RECORDED EXCEPTION without the containers' log sizes (revision 56); R1; the window's sampler; R3 and R4 (S6.5) | 10 |
 | 12 | The close-out (S6.7), after S6.5's acceptance | 11 |
 
 A step that does not pass stops the order there. Its resolution is recorded before the order goes on,
@@ -3067,6 +3259,31 @@ G13b as PASS WITH RECORDED EXCEPTION (§8, G13). Then:
 This revision is no consent and changes no state on the VPS. The order, the rule above and each
 step's needs are unchanged, step 10's included, for every later run. C3b covered this one `up`,
 and gives no C4; no deviation changes C3b or C4.
+
+**V14 in step 11, the operator's exception** (revision 56) [USER-REPORTED]. On 2026-12-08 the
+operator decided, translated: "I accept a formal, limited exception that allows V16 and R1 to go
+on despite the incomplete V14, keeping the explicit status `PASS WITH RECORDED EXCEPTION`, and
+recording the lack of data for M7 and R3 too." It is a conscious acceptance of a limit of the
+measurement, not a confirmation that V14 is met in full (§10.1, V14's exception). On that
+decision:
+- **V14, in the session of revision 55 only:** it runs without its loop over the containers' log
+  sizes, which needs `sudo` that `deploy` does not have. With each of its other readings as V14
+  expects, it may be recorded as PASS WITH RECORDED EXCEPTION, never as PASS, and then does not
+  stop the order: it goes on to V16 and R1, as step 11 gives. Any other outcome of V14 stops the
+  order there, as the rule above gives;
+- **its limits:** it covers only that loop's missing values, for that reason, in that session. It
+  is no general permission to pass over a check that does not pass. It changes neither the rule
+  above for any other step nor V14's block and expected values, and it does not show the missing
+  values correct or verified;
+- **what follows from it:** the window has no starting value for the containers' log sizes, so M7
+  cannot record the logs' growth, and R3's V14 again cannot give it either (§10.3, R3 and R4).
+  Whether R3's V14 again may be recorded without the sizes, and how R4 evaluates M7 with the gap,
+  are the operator's separate decisions; this revision makes neither;
+- **as of revision 56:** V14 has not run, and no result of S6.5 after V6 is recorded (§4, V1 to
+  V6 in the session of revision 55).
+
+The decision is no consent and changes no state on the VPS. Apart from V14's admission of the new
+outcome in that session, the order, the rule above and each step's needs are unchanged.
 
 ## 5. Conventions
 
@@ -8818,6 +9035,27 @@ done
 
 Expected: `json-file {}`, no rotation, as recorded before (D5).
 
+**V14's exception in this S6** (revision 56) [USER-REPORTED]. The block above and its expected
+values stand as written: V14 reads the disk (`df -hT /`), `docker system df`, the volumes'
+summary, the six containers' `LogConfig` and each container's log size. On 2026-12-08 the
+operator accepted a formal, limited exception for V14 in the session of revision 55 (§4.1, V14 in
+step 11):
+- **what runs:** the block's first four lines, as written, as `deploy`. The loop over the log
+  sizes does not run: it needs `sudo`, and `deploy` has none (§14);
+- **never worked around:** no change of permissions, owners, groups or `sudo` rules, and no other
+  administrative operation, for these sizes. A reading of them as another account would need the
+  operator's separate decision; this revision gives none;
+- **the outcome:** a PASS needs every reading, the log sizes included, so V14 cannot be recorded
+  as PASS in that session. It may be recorded as **`V14: PASS WITH RECORDED EXCEPTION`** only when
+  the four lines' readings are as V14 expects: `json-file {}` for each of the six, and the disk's,
+  Docker's and the volumes' values recorded as the window's starting values. The log sizes are
+  recorded as not read, with this reason. The outcome is never recorded as PASS, and says nothing
+  about the missing sizes: they are neither verified nor assumed correct. Any other reading, or a
+  command that fails, is no pass: the order stops there (§4.1), and the exception does not cover
+  it;
+- **for the window:** the log sizes have no starting value, so the logs' growth over the window
+  is not measured (§10.3, R3 and M7).
+
 **V15, optional.**
 - **Alloy's UI:** the guide's
   [Optional: Alloy's UI through an SSH tunnel](OBSERVABILITY_PRODUCTION.md#optional-alloys-ui-through-an-ssh-tunnel).
@@ -9512,6 +9750,13 @@ window=lxc-root,prometheus,loki,tempo,alloy,docker-socket-proxy,grafana,postgres
    (`journalctl -t nimuairy-backup --since <window start>`,
    [README, Database backups](../README.md#database-backups)).
 
+**V14 again, in this S6** (revision 56). V14 of the session of revision 55 reads no log sizes
+(§10.1, V14's exception), so the window has no starting value for them, and R3 cannot give the
+logs' growth, even with the sizes read at its end. `deploy` has no `sudo` (§14), so R3's V14 again
+reads no sizes either, unless the operator decides otherwise. The exception covers V14 of that
+session only: whether R3's V14 again may be recorded without the sizes is the operator's separate
+decision, before R3. A missing size is never recorded as a reading, or as passed.
+
 **Reading the values:**
 
 - The working set is `memory.current − inactive_file`, as `docker stats` shows it.
@@ -9555,6 +9800,11 @@ With the coverage passed, the idle measurement succeeds when all of these hold:
 - **M6:** the application stayed healthy, the public URL answered, and the 03:30 backup was dumped
   and uploaded.
 - **M7:** the disk's, volumes' and logs' growth over the window is recorded.
+  - **In this S6** (revision 56): the logs' growth has no starting value (§10.1, V14's
+    exception). M7 records the disk's and volumes' growth, and the logs' growth as not measured,
+    with that reason. It is never presented as recorded in full, or as passed, and R4's evaluation
+    names the gap and its effect: the window gives no measure of the containers' log growth. How
+    R4 evaluates M7 with the gap is the operator's separate decision, at R4.
 
 **STOP, act now.** The stack is stopped with
 `docker compose -f observability/compose.yaml -f observability/compose.prod.yaml stop` (consent
@@ -10651,6 +10901,11 @@ before the deployment has succeeded.
 - **R-p's exception** (revision 50): the close-out records R-p of 2026-12-06 as not met, with the
   operator's accepted exception, and G13b's outcome as it was recorded. No document presents R-p as
   met, or a G13b PASS WITH RECORDED EXCEPTION as a plain PASS.
+- **V14's exception** (revision 56): the close-out records V14's outcome as it was recorded, with
+  the containers' log sizes not read and why, and the logs' growth over the window as not
+  measured, with its effect on M7. No document presents a V14 PASS WITH RECORDED EXCEPTION as a
+  plain PASS, or the logs' growth as measured. The guide's open items for `sudo` for the log-size
+  check and for the logs' disk growth are not settled by V14.
 
 ## 13. Decisions
 
@@ -10735,16 +10990,16 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Compose reads `observability/.env` | Guide | G4 | Open |
 | `deploy`'s ownership, Docker access, shell, umask | Guide | P10, §7.2, G8 | Open for §7.2 and G8. Read by P10 on 2026-11-19 (§6, the preflight record): `deploy` in `docker`, `/bin/bash`, umask `0002`, `/var/nimuairy` `deploy:deploy` |
 | How the archive reaches `deploy` | Guide | D2, §7.3 | Decided, D2 = (b) (revision 33): copied first to `root`, the existing administrative SSH account, then §7.3's hand-over to `deploy`. The delivery is open (§7.3, under C2) |
-| `sudo` for the log-size check | Guide | P10, V14 | Open for V14. Read by P10 on 2026-11-19: `deploy` has no passwordless sudo. The `deploy: passwordless sudo` of revision 27's run is root's reading, under the line's fixed text (§6, the preflight record) |
+| `sudo` for the log-size check | Guide | P10, V14 | Open for V14. Read by P10 on 2026-11-19: `deploy` has no passwordless sudo. The `deploy: passwordless sudo` of revision 27's run is root's reading, under the line's fixed text (§6, the preflight record). Revision 56: in the session of revision 55, V14 runs without the loop that needs it, so the log sizes stay unread (§10.1, V14's exception). How R3's V14 again and M7 are evaluated without them is the operator's separate decision (§10.3) |
 | The secret's owner and mode; 472's read access; the production check's access | Guide, S4b §6.5 | D1, G5, G7, V1, V6 | The owner and mode decided, D1 = A (revision 33). 472's read access and the production check's access open (G5, G7, V1, V6) |
 | No existing volumes, no listeners | Guide, S4b §12.3 | G1, G3 | Open |
 | SSH forwarding for the tunnel account | Guide | P9, V7 | Open for V7. P9 PASS, as the operator reported on 2026-11-21 (§6, the preflight record): `root` may forward to `127.0.0.1:3000` with the selected existing key, in the context of the session that ran P9 |
 | The Alloy UI tunnel to a container address | Guide | V15, optional | Open; may stay open |
 | A restart picks up a replaced file | Guide | D6 | Stays open until the first update. D6 = at the first update that changes a configuration file (revision 35): deferred, not verified; the guide's restart instructions stay |
-| The production check's tools and its run | Guide, B8 | P10, V6 | Tools present (P10, 2026-11-19); the run is open (V6) |
+| The production check's tools and its run | Guide, B8 | P10, V6 | Tools present (P10, 2026-11-19); the run is open (V6) (its state before revision 56). Revision 56: V6 ran once on 2026-12-08, under C4, exited 0 with `All checks passed`, and the operator evaluated it as PASS (§4, V1 to V6 in the session of revision 55) |
 | `grafana cli admin reset-admin-password --password-from-stdin` | Guide | Not needed with a new `grafana-data` (G1, V3) | **Not validated**; S6 does not validate it |
 | Grafana's failed-login threshold and lockout time | Guide | Not determined by S6; V6 and V7 keep failures to one | Unknown |
-| Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision |
+| Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7) |
 | The stack's limits and use on the VPS | Guide, budget | §10.3 | Open |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
@@ -10943,7 +11198,9 @@ below is ticked before the close-out, which updates the acceptance checklist (§
         Loki's readiness on a repeat whose time against step 7's 2 minutes is not shown, with
         the step resolved by the operator's one-time deviation (revision 54), which leaves step
         7's 2 minutes unchanged for every later start.
-- [ ] S6.5: V1 to V14 and V16 as expected; V15 recorded if run.
+- [ ] S6.5: V1 to V14 and V16 as expected; for V14 in the session of revision 55 only, PASS WITH
+      RECORDED EXCEPTION without the containers' log sizes instead (revision 56); V15 recorded if
+      run.
 - [ ] S6.5: one `prod-check runtime` run, passed, with its failed login recorded.
 - [ ] S6.5: R1 all `ok`; R3's wrapper `PASS` for exactly the eleven entities, with the sampler
       running before and after the readout; R4 evaluated, with any revisit item reported.
