@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-07: draft for review (revision 53). S6.1, the read-only preflight, has started:
+**Status, 2026-12-08: draft for review (revision 54). S6.1, the read-only preflight, has started:
 P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED EXCEPTIONS (revision 31). By
 the operator's explicit decision on C1's historical nonconformity, §4.1's step 1 is treated as
 resolved for sequencing, and the order may go on to step 2; no C1 is granted (revision 32). The
@@ -79,11 +79,28 @@ approved that G13b as PASS WITH RECORDED EXCEPTION, never PASS. At 21:48:49 UTC 
 of §9, step 4, read the six images present with the digests of 2026-12-06, and the operator
 evaluated that reading as PASS, for that G13b's reading only. C3b was not given, and the 15 min
 from that G13b's reading ended at 21:57:17 UTC, so neither reading leads to an `up` (revision
-53). A new C3b needs G13b again, on the same, longer log of 1833775, in a session that §4 allows,
-and after its outcome the six images read again with the digests of 2026-12-06. C3b and C4 are not
-given. The stack's files are on the VPS, and its six images were pulled there on 2026-12-06 and
-last read on 2026-12-07, at 21:48:49 UTC; the stack has not been started: no `docker compose up`
-has run.**
+53). At 22:18 UTC on 2026-12-07 the operator started another SSH session under C5, by an explicit
+statement made before any command in it. In that session, at 22:24:05 UTC, G13b read the log of
+1833775 a third time, over its samples from 12:03:09 UTC on 2026-12-06 to 22:23:59 UTC on
+2026-12-07: R-a to R-g were each met, and R-p stays `STOP: R-p not met`, which revision 50's
+exception covers. The operator approved that G13b as PASS WITH RECORDED EXCEPTION, never PASS. At
+22:27:22 UTC the images block read the six images present with the digests of 2026-12-06, and the
+operator evaluated that reading as PASS, for that G13b's reading only. The operator then gave C3b,
+and the first `docker compose up` began at 22:31:31 UTC, within the 15 min. It created the
+stack's three networks, five volumes and six containers, with no image pulled, and exited 1 at
+22:32:48 UTC: its wait read Grafana unhealthy. At 22:34:36 UTC Grafana read healthy, with no
+action taken. Steps 7 and 8 then ran before the operator had stated a decision on going on after
+`up exit=1`: the five readiness checks answered, Loki's only on a repeat whose time against step
+7's 2 minutes is not shown, and step 8's six searches met §9's criteria. The operator then
+recorded the resolution, with `up`'s exit status 1 as a deviation from §9's Outcome, and decided
+S6.4 complete. On 2026-12-08 the operator accepted three one-time deviations of that session,
+each within its own scope and none a precedent: steps 7 and 8 run before that decision; Loki's
+2 minutes not shown; and §11's checks, steps 7 and 8 and Loki's repeat run outside the reads that
+the session's statement names. The operator maintained that S6.4 is complete, so the order may go
+on to S6.5 (revision 54). C4 is not given. The stack was started on the VPS, from
+`/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. Step 7 last read its six containers
+running, and nothing on the VPS has been read since step 8. The pre-start sampler 1833775 was last
+read running at G13b's readout, before the start; S6.5 has not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -803,6 +820,51 @@ has run.**
     criterion, and no consent. C3b was not given, and the 15 min from G13b's reading ended at
     21:57:17 UTC, so neither reading leads to a C3b or an `up` (§11). C3b and C4 are not given;
     D4's freeze goes on.
+- **G13b a third time, C3b, and the first `up`** [VPS, USER-REPORTED, REVIEW-INTERPRETATION]
+  (revision 54; §4, the session of revision 54; §4.1; §8, G13; §9; §10, the sampling record):
+  - **the session:** at 22:18 UTC the operator started a new SSH session under C5, given on
+    2026-11-22 (revision 41), by an explicit statement, and confirms that no command ran on the
+    VPS in it before that statement. Its stated scope: the precheck, R0's and P3's readings and
+    G13b's readout on the original log of 1833775, and, only on a G13b that the operator approves
+    as PASS WITH RECORDED EXCEPTION, the images block of §9, step 4, read-only. It gave no C3b or
+    C4, and no consent to `up`, a pull, the removal of an image, the stop or start of a sampler,
+    or any other change of the VPS's state;
+  - **G13b:** at 22:24:05 UTC the readout read 12341 samples from 12:03:09 UTC on 2026-12-06 to
+    22:23:59 UTC on 2026-12-07, the pull's included, with 1833775 running before and after it.
+    R-a to R-g were each met, evaluated again on this reading, and R-p stays
+    `STOP: R-p not met`, which revision 50's exception covers. The operator approved the
+    assessment `G13b: PASS WITH RECORDED EXCEPTION`, never PASS;
+  - **the images:** at 22:27:22 UTC the images block read the six images present with the
+    digests of 2026-12-06, and the operator evaluated that reading as PASS, for this G13b's
+    reading only;
+  - **C3b and the first `up`:** the operator then gave C3b, in a statement of its own. §9, step
+    6's block ran once, with exactly the two files: `t_up` 22:31:31 UTC, within the 15 min from
+    G13b's reading, which ended at 22:39:05 UTC. It created the three networks, the five volumes
+    and the six containers, with no image pulled, and printed `container grafana is unhealthy`
+    and `up exit=1` at 22:32:48 UTC;
+  - **the resolution:** §11's read-only checks for Grafana, at 22:34:36 UTC, read it running and
+    healthy, with no `FATAL:` line, `restarts=0`, `oomkilled=false` and `/api/health` answering,
+    with no action taken. Steps 7 and 8 then ran: the five readiness checks answered, Loki's on a
+    repeat, and step 8's six searches met §9's criteria. The operator then recorded the
+    resolution, with `up`'s exit status 1 as a deviation from §9's Outcome, and decided S6.4
+    complete;
+  - **three one-time deviations,** each accepted by the operator on 2026-12-08, each within its own
+    scope in that session only, and none a precedent; Loki's repeat falls under the first and the
+    third, each for a different aspect (§9, three one-time deviations):
+    - **the order of steps 7 and 8:** by §9's Outcome, `up exit=1` sent S6.4 to S6.6, with no
+      further S6.4 command, but steps 7 and 8 ran before the operator stated the resolution (§9,
+      three one-time deviations);
+    - **Loki's 2 minutes:** the time of step 7's failed check for Loki was not read, so that its
+      repeat, which read `ready` at 22:37:31 UTC, came within step 7's 2 minutes is not shown
+      (§9, three one-time deviations);
+    - **the session's scope:** §11's checks, steps 7 and 8 and Loki's repeat, all read-only, are
+      not among the reads that the session's statement names (§4, the session's scope, a
+      one-time deviation);
+  - **S6.4:** on 2026-12-08 the operator maintained that S6.4 is complete, and the order may go
+    on to S6.5;
+  - **what it is not:** no PASS of R-p, no change of revision 50's exception, of D3 or of any
+    criterion, rule or procedure, and no C4. C3b covered this one `up`; no deviation changes C3b
+    or C4. D4's freeze goes on, and S6 does not close.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2310,6 +2372,75 @@ Revisions:
     command and block; the recorded digests, the Compose files and every resource limit; the
     earlier records. This revision gives no consent itself, and records no consent of §4 as given
     beyond C5 and C3a: not C1, C3b or C4. No `up` has run.
+- **54** (2026-12-08), G13b's third reading of 2026-12-07, the six images read, C3b, the first
+  `up`, S6.4's resolution, and three one-time deviations that the operator accepted [VPS,
+  USER-REPORTED, REVIEW-INTERPRETATION; LOCAL]. No gate criterion, threshold, decision,
+  procedure, command or block changes, no entry of G6's exception register changes, and none is
+  added:
+  - **the session:** a new SSH session that the operator started under C5 at 22:18 UTC, by an
+    explicit statement, with no command on the VPS before it, as the operator confirms;
+  - **the reading:** as `deploy`, a precheck, read-only, outside the contract's blocks, at
+    22:18:51 UTC; then R0's blocks at 22:21:56 UTC, P3's two commands and the readout wrapper,
+    each from a base64 copy whose SHA-256 was checked before it ran; then the readout over the
+    original log of 1833775 at 22:24:05 UTC, 12341 samples from 12:03:09 UTC on 2026-12-06 to
+    22:23:59 UTC on 2026-12-07, 123650 s, the pull's included;
+  - **the technical result:** R-a to R-g each met. R-f is evaluated over the whole log's
+    123650 s, `full_ratio` 0.0000235 and `some_ratio` 0.0000332; R-p over the pull's own 228 s,
+    unchanged, `some_ratio` 0.0021173, so R-p stays `STOP: R-p not met`. R-c rests on every
+    reading of R0's blocks: the three of 2026-12-06, and 07:03:31, 21:41:38 and 22:21:56 UTC on
+    2026-12-07;
+  - **the images:** at 22:27:22 UTC, after the operator's approval of G13b, the images block,
+    `b1fd3c1a…`: the six tags with the digests and the sizes of 2026-12-06, no error, and 37G
+    available, above G10's threshold;
+  - **C3b and the start:** the operator gave C3b; §9, step 6's block ran once, from a base64 copy
+    whose SHA-256, `1805bfdc…`, was checked before it ran: `t_up` 22:31:31 UTC, within the 15 min
+    from G13b's reading; the networks, the volumes and the containers created, and no image
+    pulled; `up exit=1` at 22:32:48 UTC, with `container grafana is unhealthy`;
+  - **the resolution:** §11's read-only checks for Grafana at 22:34:36 UTC: running, healthy, no
+    `FATAL:` line, `restarts=0`, `oomkilled=false`, `/api/health` answering, the four application
+    containers running, and the root's `memory.events` 0. Then, before the operator's decision,
+    step 7's block, `14bf5280…`: the six running, the three health checks healthy, four readiness
+    checks answering and Loki's `503`; Loki's line, repeated, read `ready` at 22:37:31 UTC, with
+    the failed check's time not read. Step 8's block, `8b9446ec…`: no line from its first four
+    searches or from Prometheus's, and from Loki's only its one `empty ring` error at start,
+    which §9 lists as benign. The operator then recorded the resolution, with `up`'s exit status 1
+    as a deviation from §9's Outcome, and decided S6.4 complete;
+  - **three one-time deviations,** each accepted by the operator on 2026-12-08 by a short answer
+    [USER-REPORTED], whose meaning the review of the draft gives [REVIEW-INTERPRETATION], and
+    §10's sampling record gives the two apart; each within its own scope in that session only,
+    none a precedent, and none a change of a rule, of C3b or of C4; Loki's repeat falls under the
+    first and the third, each for a different aspect:
+    - **the order of steps 7 and 8** (§9): they ran after `up exit=1` and before the operator's
+      decision, where §9's Outcome allowed no further S6.4 command;
+    - **Loki's 2 minutes** (§9): that Loki's repeat came within step 7's 2 minutes is not shown;
+      step 7's 2 minutes and its repeat stand for every later start;
+    - **the session's scope** (§4): §11's checks after `up`, step 7, Loki's repeat and step 8,
+      each read-only, are not among the reads that the session's statement names;
+  - **S6.4:** on 2026-12-08 the operator maintained that S6.4 is complete, with the order going on
+    to S6.5;
+  - **the blocks' SHA-256s:** the VPS printed each block's full SHA-256 as `got=`. This contract
+    had recorded those of P3's block and of the readout wrapper only as prefixes, and none for
+    §9's steps 6, 7 and 8. The agent computed those five, and the images block's, from this
+    contract's text at `19467e5` [LOCAL], each equal to the VPS's; §10's sampling record gives
+    the VPS's and says how the local ones were computed;
+  - **where:** the status, with a bullet; §1, the evidence labels, with REVIEW-INTERPRETATION
+    added; §4, a paragraph after revision 53's, and the deviation of the session's scope; §4.1, a
+    paragraph; §5's run list; §8, G13, a record after revision 53's; §9, a record, with the
+    deviations of the order and of Loki's 2 minutes; §10's sampling record, a block; §17's
+    introduction, and S6.4's fourth sub-item, which adds, for the start of 2026-12-07 only, Loki's
+    readiness under the deviation of its 2 minutes. The status's date is
+    2026-12-08, the day of the operator's acceptance; its closing sentences go on with revision
+    54's. §4.1's paragraph of revision 53, §8's record of revision 53, §9's record of revision 53
+    and §10's block of revision 53, which gave step 9 as still to run again or 1833775's state as
+    not known, keep their wording, each with a note of revision 54. The entries of this history
+    are not annotated;
+  - **unchanged:** R-p's `STOP: R-p not met` of 2026-12-06 and its values; revision 50's
+    exception, its scope and its conditions; G13's conditions R-a to R-p and their thresholds; D1
+    to D7, with every part of D3, and D4's freeze; §4's rule and revision 51's deviation; the
+    order and the requirements of every consent; every VPS procedure, command and block, §9's
+    Outcome, step 7's 2 minutes with its repeat, and §11's table included; the recorded digests,
+    the Compose files and every resource limit; the earlier records. This revision gives no
+    consent itself, and records no consent of §4 as given beyond C5, C3a and C3b: not C1 or C4.
 
 ## 1. Purpose and scope
 
@@ -2330,7 +2461,9 @@ implements no deferred work (§16).
 Evidence labels as in [S4b_DESIGN_CONTRACT.md](S4b_DESIGN_CONTRACT.md#1-purpose-and-scope): VPS,
 LOCAL, USER-REPORTED, ESTIMATE, UNKNOWN, CONFIG (read in this repository), S (read in upstream
 source), PLAN (the operator's planning notes, kept outside the repository) and CI. `[inference]`
-marks a conclusion that nothing has shown directly.
+marks a conclusion that nothing has shown directly. REVIEW-INTERPRETATION (revision 54) marks what
+an operator's short answer means, as a review of this contract's draft gives it; it does not mark
+the operator's words, which USER-REPORTED marks.
 
 | Stage | What it does | Changes on the VPS | Consent (§4) |
 |---|---|---|---|
@@ -2559,6 +2692,46 @@ operator gave on 2026-11-22 (revision 41); revision 51's deviation was not used 
 sampling record). The statement gives no new consent and widens none: C5 is not given again, and
 C3b and C4 are not given. The rule above, and revision 51's deviation with its scope, are
 unchanged.
+
+**The session of revision 54, 2026-12-07** [USER-REPORTED]. At 22:18 UTC on 2026-12-07 the
+operator started a new SSH session, with this statement, translated: "I am starting a new S6
+session under the previously given consent C5 (2026-11-22), to carry out §4.1's step 9: the
+repeated evaluation of G13b on the original log of the sampler 1833775,
+`~/s6-sample-20261206T120309Z.log`. The session covers only reads: the precheck that G13b's
+evaluation requires, the readings of R0 and P3, and G13b's readout. Only on an outcome of G13b,
+PASS WITH RECORDED EXCEPTION, that I approve, will I carry out the repeated, read-only reading of
+the six images and their digests, as §9 gives. This statement does not widen C5, and is no
+consent C3b or C4. By it I do not consent to `docker compose up`, a pull, the removal of images,
+the stop or start of the sampler, or any other change of the VPS's state. I run every command
+myself, as the operator. Before this statement I ran no command on the VPS in this session." The
+operator gave the statement's time, 22:18 UTC, afterwards; the precheck's `date -u` read 22:18:51
+UTC. Its reads ran in that session, started under C5. After G13b and the images' reading, the
+operator gave C3b there, in a statement of its own (§4.1, steps 9 and 10 on 2026-12-07). The
+session's statement gives no new consent and widens none: C5 is not given again, and C4 is not
+given. The rule above, and revision 51's deviation with its scope, are unchanged.
+
+**The session's scope, a one-time deviation** (revision 54) [VPS, USER-REPORTED,
+REVIEW-INTERPRETATION]. After `up`, in the same session, these ran, each read-only: §11's checks
+for Grafana after the failed `up`, step 7, the repeat of step 7's check for Loki, and step 8 (§9,
+S6.4 on 2026-12-07, a third time). The session's statement does not name them among its reads,
+so they went beyond the scope that it states: a procedural deviation. They ran in the session
+that the operator started under C5, and C3b covered only the `up`. On 2026-12-08, in the review
+of this revision's draft, the operator accepted the deviation, answering, translated: "yes, I
+accept" (§10, the sampling record). The acceptance, with its meaning as that review gives it,
+and not in the operator's words [REVIEW-INTERPRETATION]:
+- **as one-time, for those reads only:** §11's checks after the failed `up`, step 7, Loki's
+  repeat and step 8, in the session of 2026-12-07. It covers no other read and no other session,
+  and is no precedent;
+- **with nothing changed for later sessions:** the requirements for starting a later session and
+  for stating its scope are unchanged, and so is the rule above;
+- **as no operation that changes state:** it covers no operation that changes the VPS's state;
+  the `up` was C3b's;
+- **as separate:** it is not the deviation of steps 7 and 8's order, nor that of Loki's
+  2 minutes, which §9 records; each stands on its own. Loki's repeat falls under both this
+  deviation and that of the order, on purpose, each for a different aspect: here, as a read that
+  the session's statement does not name; there, as part of the readiness checks run before the
+  operator's decision on going on (§9, three one-time deviations);
+- **as no consent:** it gives no C1, C2, C5, C3a, C3b or C4, and widens none.
 
 ### 4.1 The order of S6
 
@@ -2850,10 +3023,50 @@ step 10 did not:
   reading; on PASS WITH RECORDED EXCEPTION, the six images read again with the digests of
   2026-12-06; only then may the operator decide on C3b, for an `up` within 15 min of that G13b's
   reading (§4; §9, steps 5 and 6; §11). Neither this G13b nor this reading of the images stands
-  in for them.
+  in for them (revision 54, below, records step 9 run again on 2026-12-07, and step 10).
 
 This revision is no consent and changes no state on the VPS. The order and each step's needs are
 unchanged.
+
+**Steps 9 and 10 on 2026-12-07, and S6.4's resolution** (revision 54) [VPS, USER-REPORTED,
+REVIEW-INTERPRETATION]. In a new SSH session that the operator started under C5 (§4, the session
+of revision 54), G13b read the log of 1833775 at 22:24:05 UTC, with R0's blocks and P3's two
+commands. R-a to R-g were each met, evaluated again on that reading, and R-p stays
+`STOP: R-p not met`, which revision 50's exception covers. On 2026-12-07 the operator approved
+G13b as PASS WITH RECORDED EXCEPTION (§8, G13). Then:
+- **the images:** at 22:27:22 UTC the images block read the six tags with the digests of
+  2026-12-06, and the operator evaluated that reading as PASS, for this G13b's reading only (§9,
+  S6.4 on 2026-12-07, a third time). So step 9 is complete;
+- **C3b and the first `up`:** the operator gave C3b, and step 6's block ran once: `t_up` read
+  22:31:31 UTC, within the 15 min from G13b's reading, which ended at 22:39:05 UTC. `up` created
+  the stack, and exited 1 at 22:32:48 UTC, its wait having read Grafana unhealthy (§9);
+- **the resolution:** by §9's Outcome, an exit status other than 0 sends S6.4 to S6.6, with no
+  further S6.4 command. §11's read-only checks for Grafana read it healthy at 22:34:36 UTC, with
+  no action taken. Steps 7 and 8 then ran, before the operator had stated a resolution: the five
+  readiness checks answered, Loki's on a repeat, and step 8's six searches met §9's criteria. The
+  operator then recorded the resolution, with `up`'s exit status 1 as a deviation from §9's
+  Outcome, and decided S6.4 complete. The resolution changed no state on the VPS, so it needed no
+  consent of its own (the rule above);
+- **three one-time deviations,** which the operator accepted on 2026-12-08, each within its own
+  scope in that session only, and none a precedent; Loki's repeat falls under the first and the
+  third, each for a different aspect (§9, three one-time deviations):
+  - **the order of steps 7 and 8:** they ran before the operator's decision (§9, three one-time
+    deviations). The acceptance came after the steps, and does not place the decision before
+    them;
+  - **Loki's 2 minutes:** that Loki's repeat came within step 7's 2 minutes is not shown (§9,
+    three one-time deviations);
+  - **the session's scope:** §11's checks after `up`, step 7, Loki's repeat and step 8 are not
+    among the reads that the session's statement names (§4, the session's scope, a one-time
+    deviation);
+- **S6.4:** on 2026-12-08 the operator maintained that S6.4 is complete. So step 10 is complete,
+  with `up`'s exit status 1 as a recorded deviation from §9's Outcome and with the three one-time
+  deviations, and the order may go on to step 11, as the operator decided;
+- **step 11:** V1 to V5; C4, a consent of its own, with the requirements that §4 gives it; V6; V7
+  to V16; R1; the window's sampler; R3 and R4 (S6.5). None has started.
+
+This revision is no consent and changes no state on the VPS. The order, the rule above and each
+step's needs are unchanged, step 10's included, for every later run. C3b covered this one `up`,
+and gives no C4; no deviation changes C3b or C4.
 
 ## 5. Conventions
 
@@ -2964,6 +3177,18 @@ unchanged.
   whose SHA-256 was checked before it ran, with `eval`: R0's blocks once, P3's block once and the
   readout wrapper; then the readout for G13b once; then `date -u` and the images block once
   (revision 53; §10, the sampling record).
+  Later that day, in another SSH session that the operator started under C5 (§4, the session of
+  revision 54), as `deploy`: a precheck, read-only, outside the contract's blocks: `date -u`,
+  `id -un`, `ps` for 1833775, `stat` and `tail` of its original log, and `sha256sum` of
+  `~/s6-sampler.sh` and `~/s6-readout.awk`; then each of the contract's blocks from a base64 copy
+  whose SHA-256 was checked before it ran, with `eval`: R0's blocks once, P3's block once and the
+  readout wrapper; then `date -u` and the readout for G13b once; then `date -u` and the images
+  block once; then, under C3b, §9, step 6's block once. Then, read-only, outside the contract's
+  blocks, §11's checks for Grafana once: `date -u`, `docker inspect` of the six, `docker logs
+  grafana` through `grep` and `tail`, `docker exec grafana wget` of `/api/health`, `docker ps -a`,
+  and the root's `memory.events` and `MemAvailable`. Then step 7's block once; then, outside the
+  contract's blocks, a loop that repeated step 7's line for Loki, up to 12 times 10 s apart, which
+  ended at its first attempt; then step 8's block once (revision 54; §10, the sampling record).
   Each block passes `bash -n` once its placeholders are filled in. The sampler, the
   readout and a few helpers also ran against simulated input, locally (§10.3); P7a and P9
   against the real `getent`, and P7a to P7c and P10 against fixture files, a fixture dpkg
@@ -8025,9 +8250,60 @@ exception, above).
   lead to no C3b and no `up`. Before a new C3b, G13b runs again on the same, longer log of
   1833775, with R-a to R-g evaluated again on its own reading; on PASS WITH RECORDED EXCEPTION,
   the six images are read again with the digests of 2026-12-06, and only then may the operator
-  decide on C3b (the operator's exception, above; §11);
+  decide on C3b (the operator's exception, above; §11) (G13b of 2026-12-07, a third time, below,
+  records that G13b, the images and C3b);
 - **what it is not:** no PASS of R-p, no change of revision 50's exception, of D3 or of G13's
   criteria, and no consent. C3b and C4 are not given; D4's freeze goes on.
+
+**G13b of 2026-12-07, a third time** [VPS, USER-REPORTED], recorded in revision 54:
+**`G13b: PASS WITH RECORDED EXCEPTION`**, the assessment that the operator approved on
+2026-12-07, under revision 50's exception, never PASS. In a new SSH session that the operator
+started under C5 (§4, the session of revision 54), as `deploy`, the readout,
+`s6_readout ~/s6-sample-20261206T120309Z.log 1833775 1800 "$pre"`, ran at 22:24:05 UTC over
+12341 samples from 12:03:09 UTC on 2026-12-06 to 22:23:59 UTC on 2026-12-07, 123650 s, which
+include the pull from 12:42:42 UTC (§10, the sampling record). Each condition is evaluated again
+on this reading; neither earlier G13b of 2026-12-07, above, stands in for any:
+- **R-a:** met. The wrapper printed
+  `PASS: COVERAGE PASS on a snapshot of 20649205 bytes, and the sampler 1833775 still runs`, for
+  exactly the five entities of `$pre`; the largest gap between samples was 11 s;
+- **R-b:** met. R0 at 22:21:56 UTC: `MemTotal` 4456448 kB, and the root's `memory.max` and
+  `memory.high` `max`;
+- **R-c:** met. Every `oom` and `oom_kill` in `memory.events` and `memory.events.local`, and
+  `pids.events max`, 0 at the root and in the four application containers, at every reading of
+  R0's blocks:
+  - the three of 2026-12-06, and those of 07:03:31 and 21:41:38 UTC on 2026-12-07, as the two
+    earlier G13b of 2026-12-07, above, give them;
+  - at 22:21:56 UTC on 2026-12-07, for this G13b: the root's three files read twice, before R1's
+    loop and after it, and each container's once, in R1's loop from 22:21:59 UTC;
+- **R-d:** met. P3's two commands: the four `Up 3 weeks`, postgres and backend `healthy`,
+  `restarts=0` as at P3, `oomkilled=false`, and `docker ps -a` listed no other container;
+- **R-e:** met. Highest working sets 383.9, 63.3, 4.3 and 20.9 MiB, and highest `pids.current`
+  46, 25, 2 and 7, for the backend, postgres, the frontend and cloudflared;
+- **R-f:** met, over the whole log's samples, 123650 s. The readout's line reads `stalled over
+  the samples: some 4107549 us (0.003 %), full 2902016 us`:
+  - `full_ratio` = 2902016 / (123650 * 1_000_000) = 0.0000235, 0.0023 %, at most 0.001; in
+    whole numbers, 2902016 ≤ 123650000;
+  - `some_ratio` = 4107549 / (123650 * 1_000_000) = 0.0000332, 0.0033 %, at most 0.001; in
+    whole numbers, 4107549 ≤ 123650000;
+- **R-g:** met. Highest `anon + shmem + kernel + sock` 774.4 MiB, lowest `MemAvailable`
+  3595.0 MiB, both at 12:46:15 UTC on 2026-12-06, within the pull's 228 s. The readout computes
+  the kernel memory from its parts, an estimate (§10.3);
+- **R-p:** the reading of the pull of 2026-12-06, over the pull's own 228 s, unchanged:
+  `some` 482733 µs, a `some_ratio` of 0.0021173, above 0.001; `full` 14872 µs, 0.0000652. It
+  stays `STOP: R-p not met`, and revision 50's exception covers it, and nothing else.
+
+R-f and R-p divide by different times, R-f by the whole log's and R-p by the pull's own, and R-f's
+result does not offset R-p's. With R-a to R-g each met and R-p covered by the exception, the
+reading meets revision 50's conditions for PASS WITH RECORDED EXCEPTION (the operator's
+exception, above).
+- **The six images, with this reading:** at 22:27:22 UTC, after the operator's approval of this
+  G13b, the images block of §9, step 4, read the six tags with the digests of 2026-12-06: no
+  image was missing, and no digest differed. The operator evaluated that reading as PASS, for
+  this G13b's reading only (§9, S6.4 on 2026-12-07, a third time; §10, the sampling record);
+- **C3b's 15 min:** they ended at 22:39:05 UTC. The operator gave C3b after the images'
+  evaluation, and the first `up` began at 22:31:31 UTC, within them (§9);
+- **what it is not:** no PASS of R-p, no change of revision 50's exception, of D3 or of G13's
+  criteria, and no C4. D4's freeze goes on.
 
 ## 9. S6.4 — First startup
 
@@ -8201,7 +8477,158 @@ Step 6 did not follow: C3b was not given, as the operator's statement for the se
 and the 15 min from G13b's reading ended at 21:57:17 UTC. No `up` has run. S6.4 goes on at step 5
 again, as revision 52's record, above, gives: G13b on the same, longer log, in a session that §4
 allows; on PASS WITH RECORDED EXCEPTION, the images block again; then the operator's decision on
-C3b (§11).
+C3b (§11) (revision 54, below, records step 5 run again, with the images block, and steps 6 to 8).
+
+**S6.4 on 2026-12-07, a third time** (revision 54) [VPS, USER-REPORTED]. In a new SSH session that
+the operator started under C5 (§4, the session of revision 54), as `deploy`, each of the
+contract's blocks from a base64 copy whose SHA-256 was checked before it ran, with `eval` (§10,
+the sampling record, revision 54's block):
+- **step 5:** G13b on the log of 1833775, read at 22:24:05 UTC, which the operator approved as
+  PASS WITH RECORDED EXCEPTION (§8, G13). Then, at 22:27:22 UTC by `date -u`, the images block,
+  `b1fd3c1a…`, read the six tags with the digest and the size that §10's sampling record gives for
+  2026-12-06, and no error; `df -hT` of Docker's root directory read an ext4 file system mounted
+  at `/`, 45G, 5.7G used, 37G available, 14 %, above G10's threshold of 10240 MiB. The operator
+  evaluated that reading as PASS, for that G13b's reading only;
+- **step 6:** the operator gave C3b, and the block, `1805bfdc…`, ran once:
+  - `t_up=2026-12-07T22:31:31Z`, within the 15 min from G13b's reading, which ended at 22:39:05
+    UTC;
+  - Compose printed `[+] up 13/14`: the networks `nimuairy-observability`,
+    `nimuairy-observability_stack` and `nimuairy-observability_docker-api`, and the volumes
+    `alloy-data`, `grafana-data`, `loki-data`, `prom-data` and `tempo-data`, each with the prefix
+    `nimuairy-observability_`, `Created`; the containers prometheus, loki, tempo,
+    docker-socket-proxy and alloy `Healthy`, after 13.9 to 15.3 s, and grafana `Waiting` at
+    73.9 s. Its output shows no image pulled;
+  - then `container grafana is unhealthy`, and `up exit=1 at 2026-12-07T22:32:48Z`;
+  - Loki, Tempo and Alloy have no health check (Why `up --wait` is not enough, above), and
+    `docker inspect` read no health status for them at 22:34:36 UTC. Compose's `Healthy` for them
+    is no health check's result;
+- **§11, Grafana unhealthy without `FATAL`:** by the Outcome, above, an exit status other than 0
+  sends S6.4 to S6.6, with no further S6.4 command. §11's read-only checks ran at 22:34:36 UTC
+  (§10, the sampling record): Grafana `running healthy`, `failing=0`, `restarts=0`,
+  `oomkilled=false`, started at 22:31:42 UTC; `grep -F 'FATAL:'` over its log found no line;
+  `/api/health` answered `"database": "ok"`, version 13.0.2, exit 0. No action was taken.
+  `tail -n 40` printed 18 lines, so Grafana's whole log at that time: among them the migrator's
+  warnings from 22:32:30 to 22:33:10 UTC, then the provisioning's, from 22:33:12 UTC (§10, the
+  sampling record, lists them all);
+  - **the cause** [inference]: Grafana started at 22:31:42 UTC; `up` read it unhealthy and exited
+    at 22:32:48 UTC, 66 s later, while its migrator was still logging, until 22:33:10 UTC.
+    Grafana's health check, in `observability/compose.yaml` at S6.2's commit [LOCAL], has
+    `start_period` 15 s, `interval` 10 s, `timeout` 5 s and `retries` 6. That the first start,
+    with its new database's migrations, outlasted what that health check allows is an inference:
+    Docker's health check timing was not re-read for this revision, and the time of Grafana's
+    first passing check was not read;
+- **step 7:** the block, `14bf5280…`, ran once, with no `date -u`: the six containers `running`,
+  `restarts=0`, `oomkilled=false`; Prometheus, the proxy and Grafana `healthy`; Prometheus, Tempo,
+  Alloy and Grafana answered, and Loki returned `503 Service Unavailable`, exit 1. A loop outside
+  the contract's blocks then repeated step 7's line for Loki, up to 12 times 10 s apart; its first
+  attempt, at 22:37:31 UTC by `date -u`, read `ready`, exit 0. The failed check's time was not
+  read, and nothing dates it, so the time from it to the repeat is not known (Loki's 2 minutes,
+  below);
+- **step 8:** the block, `8b9446ec…`, ran once, with no `date -u`. Its six searches, against §9's
+  criteria, above:
+  - Grafana, `FATAL:`: no line;
+  - Tempo, `permission denied`: no line;
+  - the proxy, `socket not available`, `permission denied` or `blocked request`: no line;
+  - Alloy, `Unable to refresh target groups`, `permission denied` or
+    `error writing positions file`: no line;
+  - Loki, `level=error`: one line, at 22:31:39 UTC,
+    `msg="error getting ingester clients" err="empty ring"`, the one `empty ring` error at start
+    that §9 lists as benign;
+  - Prometheus, `level=ERROR`: no line.
+
+  So step 8 met §9's criteria: nothing from the first four searches, and from the other two only
+  a line that §9 lists as benign. That holds for these six searches, not for every line of the
+  six logs: Grafana's log, for one, has warnings and errors that no search of step 8 looks for
+  (§10, the sampling record);
+- **the operator's decision:** after step 8, the operator recorded the resolution, Grafana's slow
+  first start, healthy at 22:34:36 UTC with no action taken, with `up`'s exit status 1 as a
+  deviation from the Outcome, above, and steps 7 and 8 passed, and decided S6.4 complete, with the
+  order going on to S6.5. Before that decision, in the session, the agent told the operator that
+  Loki's repeat had come within step 7's 2 minutes. That was the agent's own assessment, made in
+  error: no reading supported it, and it was neither a measurement nor the operator's statement.
+  The agent corrected it later, while this revision was drafted. The time from the failed check to
+  the repeat stays not known (step 7, above), and the operator later accepted a one-time exception
+  for that (three one-time deviations, Loki's 2 minutes, below).
+
+**Three one-time deviations** (revision 54) [VPS, USER-REPORTED, REVIEW-INTERPRETATION; LOCAL].
+The operator accepted each on 2026-12-08, in the review of this revision's draft, each by a short
+answer that §10's sampling record gives in full [USER-REPORTED]; what each answer means is given
+with it, below, apart from its words [REVIEW-INTERPRETATION]. They are separate: each judges its
+own procedural aspect of that session's events, none stands in for another, and none changes the
+record of `up`'s exit status 1, above. One event falls under two of them, on purpose: Loki's
+repeat of step 7's check. Under the order of steps 7 and 8, it is part of the readiness checks
+that ran before the operator's decision on going on; under the session's scope, it is a read that
+the session's statement does not name. The two judge different aspects of the same repeat, and
+neither widens the other's scope.
+- **The order of steps 7 and 8:** by the Outcome, above, `up exit=1` sent S6.4 to S6.6, with no
+  further S6.4 command, and only a recorded resolution lets the order go on (§4.1). Yet steps 7
+  and 8 ran before the operator had stated a resolution: they did not follow the procedure's
+  order, a procedural deviation. In order, by the order of the messages in the local record of
+  this conversation:
+  - after §11's checks, the agent recommended that the operator state the decision and go on to
+    steps 7 and 8, gave step 7's block, marked to run only after that decision, and asked whether
+    the operator records the resolution and decides to go on from step 7;
+  - the operator ran step 7 without stating that decision;
+  - the agent asked for it again, and gave the loop for Loki without waiting for it; the operator
+    ran the loop;
+  - the agent asked for it again, and gave step 8's block without waiting for it; the operator ran
+    step 8;
+  - then the operator stated the decision, above.
+
+  The operator accepted it, answering, translated: "Yes, I accept" (§10, the sampling record).
+  What the answer means, as the review of this revision's draft gives it, and not the operator's
+  words [REVIEW-INTERPRETATION]: steps 7 and 8, run before the operator's explicit decision on
+  going on after `up exit=1`, accepted as a one-time procedural deviation, for that session and
+  those steps. The acceptance:
+  - **is one-time:** it covers steps 7 and 8 in that session, step 7 with Loki's repeat, which
+    step 7 gives for a failed check, and nothing else. It is no precedent for any later session or
+    step;
+  - **comes after the steps:** the operator's decision came after steps 7 and 8, not before them,
+    and the acceptance does not change that;
+  - **changes no rule:** the Outcome, above, §4.1's rule and §4's rules stand for every later
+    step, and the deviation is not, by itself, a reason to run steps 7 and 8 again;
+  - **is no consent:** it changes neither C3b's nor C4's scope or requirements, gives no consent,
+    and authorizes no VPS operation.
+- **Loki's 2 minutes:** step 7 repeats a failed check for up to 2 minutes before reading it as a
+  failure. Loki's failed check was not timed; its repeat read `ready`, exit 0, at 22:37:31 UTC by
+  the VPS's `date -u` (step 7, above). Nothing reliable gives the time between them: the clock of
+  the agent's machine was not shown to agree with the VPS's, so no time from it measures that
+  interval. That the repeat came within step 7's 2 minutes is therefore not shown. The operator
+  accepted that, answering, translated: "Yes, I agree with the choice of option 2" (§10, the
+  sampling record). What the answer means, as the review of this revision's draft gives it, and
+  not the operator's words [REVIEW-INTERPRETATION]: a one-time exception for the missing evidence
+  that Loki's repeat came within step 7's 2 minutes, and the decision that S6.4 is complete
+  maintained (S6.4's outcome, below). The acceptance:
+  - **is one-time:** it covers the missing evidence for Loki's check in step 7 of the start of
+    2026-12-07, and nothing else. It is no precedent for any later start, service or check;
+  - **shows nothing:** Loki's readiness within the 2 minutes stays not shown; the acceptance lets
+    step 7 pass for Loki without that evidence, for this start only;
+  - **changes no rule:** step 7's 2 minutes and its repeat stand, unchanged, for every later
+    start;
+  - **is no consent,** and authorizes no VPS operation.
+- **The session's scope:** §11's checks after the failed `up`, step 7, Loki's repeat and step 8
+  are not among the reads that the session's statement names. §4 records that deviation, and the
+  operator's acceptance of it, for those reads only (§4, the session's scope, a one-time
+  deviation).
+
+**S6.4's outcome** (revision 54) [VPS, USER-REPORTED, REVIEW-INTERPRETATION]. Each part, as
+recorded above:
+- **`up`:** exit status 1, with `container grafana is unhealthy`, not a success; the operator
+  recorded it as a deviation from the Outcome, above, and it stays in this record;
+- **Grafana:** healthy at 22:34:36 UTC, with no action taken by the operator; the time of its
+  first passing check was not read;
+- **steps 7 and 8:** the six containers running, the three health checks healthy, the five
+  readiness checks answering, Loki's only on a repeat whose time is not shown; and step 8's six
+  searches meeting §9's criteria;
+- **the three one-time deviations,** above: the order of steps 7 and 8, Loki's 2 minutes, and
+  the session's scope;
+- **the operator's decision:** on 2026-12-07, after step 8, S6.4 complete. On 2026-12-08 the
+  operator maintained it, by the answer on Loki's 2 minutes, translated: "Yes, I agree with the
+  choice of option 2". By the review of this revision's draft, that answer maintains the decision
+  that S6.4 is complete, besides the exception [REVIEW-INTERPRETATION]; the words are the
+  operator's, and that meaning is the review's (§10, the sampling record). With the three
+  deviations each accepted, above, S6.4 ends with the stack started, and S6.5 is next (§10). C4
+  is not given.
 
 ## 10. S6.5 — Post-start verification
 
@@ -10004,9 +10431,162 @@ before any command in it (§4, the session of revision 53), as `deploy`:
   name is not recorded (§5).
 - **The operator's evaluation of the images:** PASS, for that G13b's reading only (§9).
 - **Not read:** the sampler after the readout, apart from the wrapper's own check at its end.
-  Whether 1833775 runs after the session is not known.
+  Whether 1833775 runs after the session is not known (its state at revision 53; revision 54,
+  below, records 1833775 read running at 22:18:51 UTC).
 - **C3b:** not given, as the operator's statement for the session gives (§4). The 15 min from
   G13b's reading ended at 21:57:17 UTC.
+
+**G13b's third reading of 2026-12-07, the six images, and the first `up`** (revision 54) [VPS,
+USER-REPORTED; LOCAL]. In a new SSH session that the operator started under C5 at 22:18 UTC, by
+an explicit statement made before any command in it (§4, the session of revision 54), as
+`deploy`:
+- **The precheck,** read-only, outside the contract's blocks, at 22:18:51 UTC by `date -u`:
+  - `id -un`: `deploy`;
+  - `ps -p 1833775 -o pid=,stat=,lstart=,args=`: `1833775 S`, started `Sun Dec 6 12:03:08 2026`,
+    then `bash /home/deploy/s6-sampler.sh postgres-nimuairy backend-nimuairy frontend-nim`, the
+    line cut short there [inference: at the terminal's width];
+  - the original log, `~/s6-sample-20261206T120309Z.log`: 20597342 bytes, modification time
+    `2026-12-07 22:18:48.386719797 +0000`; its last line, cut at 40 characters by the precheck,
+    `1796681928 2026-12-07T22:18:48Z cloudfla`, cloudflared's sample, the last entity of a round;
+  - `sha256sum`, printed in full: `fb54bc2f…` for `~/s6-sampler.sh` and `58c73a5d…` for
+    `~/s6-readout.awk`, each as this record gives its block's.
+- **The delivery:** each of the contract's blocks ran from a base64 copy, with `eval` in the
+  interactive shell (§5), only if the SHA-256 that the VPS computed from the decoded copy equalled
+  the block's; after it, the VPS printed that SHA-256 as `got=`. The copies of R0, P3, the wrapper
+  and the images block came from files that an earlier local session had prepared, which the
+  operator pointed to; the agent decoded each and checked its SHA-256 before it was used, and
+  prepared the copies of steps 6, 7 and 8 [LOCAL]. The terminal's echo of the pasted R0 block was
+  garbled at its end; R0's output followed, which only the branch of a matching SHA-256 prints.
+- **The SHA-256s that the VPS printed** [VPS, USER-REPORTED], each in full:
+  - R0's blocks: `R0 got=dd6953ccc091c04b6ec2bb51341634b62bc981d8b4a2d182b9faa1a1f8a3a96d`;
+  - P3's block (§6, P3):
+    `P3 got=def9014d3c9f11e1b1fd23d8e8e5f748abf77995e22cdad11dcd5a9b1280f96a`;
+  - the readout wrapper (§10.3):
+    `WRAPPER got=736909523ee9ffb2a13dfbfed53aaf5d1a719a0607186917a252dbb6775080d8`;
+  - the images block (§9, step 4):
+    `IMAGES got=b1fd3c1a6025afd7d11481799de996b82c997137f86cae0ef1411e3a1230d2d0`;
+  - §9, step 6: `UP got=1805bfdce928be3fc244507d26466e4bcc3adcb45580fe44e0e76937a2dea67a`;
+  - §9, step 7: `READY got=14bf52809de8c8c01fe04091b949283e2f6bd52bac400251ab71761e96f2c694`;
+  - §9, step 8: `LOGS got=8b9446ec08207715e103193f514b9a607ec55847fd4cb507b12c3a78d2aefe1c`.
+- **The same SHA-256s, computed locally** [LOCAL]: the agent computed the SHA-256s of P3's block,
+  the readout wrapper, the images block and §9's steps 6, 7 and 8 from this contract's text at
+  `19467e5`, each with its trailing newline, and §9's steps with the list's indentation removed;
+  each equals the one that the VPS printed. R0's the agent did not compute from the blocks' text:
+  it decoded the copy and found its SHA-256 equal to the one that this record gives for R0's
+  reading of 2026-11-23, above, and to the VPS's. This contract had recorded R0's and the images
+  block's (§9, revision 53's record) in full, P3's block's and the readout wrapper's only as the
+  prefixes `def9014d…` and `73690952…`, and none for §9's steps 6, 7 and 8. The local
+  computation reads nothing on the VPS: that the VPS ran this contract's blocks rests on the
+  VPS's own `got=` and its match with the SHA-256s above.
+- **R0's blocks,** 22:21:56 UTC, and 22:21:59 UTC before R1's loop:
+  - `MemTotal` 4456448 kB; the root's `memory.max` and `memory.high` `max`;
+  - the root's `memory.events` and `memory.events.local` `low 0 high 0 max 0 oom 0 oom_kill 0`,
+    and `pids.events` `max 0`, both before R1's loop and after it;
+  - in each of the four containers, in R1's loop: `memory.events` and `memory.events.local`
+    `low 0 high 0 max 0 oom 0 oom_kill 0`, `pids.events` `max 0`, `restarts=0`,
+    `oomkilled=false`, and every line `ok`, `memory.swap.max` 0 included;
+  - `MemAvailable` 3800872 kB; the root's `memory.current` 1078341632; `docker system df` 11
+    images.
+- **P3's two commands:** `docker ps -a` listed the four, `Up 3 weeks`, postgres and backend
+  `(healthy)`, and no other container; `docker inspect` read `restarts=0` and `oomkilled=false`
+  for each, `health=healthy` for postgres and the backend, and `mem` and `pids` as their limits.
+- **The readout,** with 1800 s, at 22:24:05 UTC by `date -u`:
+  - **the kernel memory:** its first line gives it as the sum of `kernel_stack`, `pagetables`,
+    `percpu`, `slab_reclaimable` and `slab_unreclaimable`, an estimate;
+  - **the root:** 12341 samples from 12:03:09 UTC on 2026-12-06 to 22:23:59 UTC on 2026-12-07,
+    largest gap 11 s. Highest working set 1033.0 MiB and highest
+    `anon + shmem + kernel + sock` 774.4 MiB, both at 12:46:15 UTC on 2026-12-06; highest
+    `pids.current` 202, refaults +143872, major faults +8492. Lowest `MemAvailable` 3595.0 MiB,
+    at 12:46:15 UTC. Memory pressure `avg10` at most 1.21 for `some` and 0.59 for `full`; stalled
+    over the samples `some` 4107549 µs (0.003 %) and `full` 2902016 µs;
+  - **the four containers:** highest working sets 63.3, 383.9, 4.3 and 20.9 MiB, and highest
+    `pids.current` 25, 46, 2 and 7, for postgres, the backend, the frontend and cloudflared;
+  - **coverage:** `COVERAGE PASS`, then
+    `PASS: COVERAGE PASS on a snapshot of 20649205 bytes, and the sampler 1833775 still runs`.
+- **The operator's decision on G13b,** in these words, translated: "I approve the assessment
+  G13b: PASS WITH RECORDED EXCEPTION for the readout of 7 December 2026 at 22:24:05 UTC" (§8,
+  G13).
+- **The images,** read-only, at 22:27:22 UTC by `date -u`, by the images block, once (§9, step
+  4): the six tags, each with the digest and the size in bytes of 2026-12-06, above, together
+  3203108119 bytes, and no error. Each digest was printed in the form `<repository>@sha256:…`,
+  with the tag's own repository. The agent compared the six lines with this record's of
+  2026-12-06 [LOCAL]: identical. `df -hT` of Docker's root directory read an ext4 file system
+  mounted at `/`, 45G, 5.7G used, 37G available, 14 %. The device's name is not recorded (§5).
+- **The operator's evaluation of the images,** translated: "I evaluate the reading of the six
+  images of 7 December 2026 at 22:27:22 UTC as PASS, solely with respect to G13b of 22:24:05 UTC"
+  (§9).
+- **C3b,** in the operator's words, translated: "I give consent C3b." Its time is not recorded:
+  it came after the images' evaluation and before the start block's `t_up`, 22:31:31 UTC. Its
+  scope is §4's: the first `docker compose up` of S6.4, step 6.
+- **The start** (§9, step 6): `t_up` 22:31:31 UTC; `up exit=1` at 22:32:48 UTC, with
+  `container grafana is unhealthy` (§9, S6.4 on 2026-12-07, a third time).
+- **§11's checks for Grafana,** read-only, outside the contract's blocks, at 22:34:36 UTC by
+  `date -u`:
+  - `docker inspect` of the six: each `running`, `restarts=0`, `oomkilled=false`; Prometheus, the
+    proxy and Grafana `healthy`, `failing=0`; no health status for Loki, Tempo and Alloy; started
+    from 22:31:35 to 22:31:46 UTC, Grafana at 22:31:42 UTC;
+  - `docker logs grafana` through `grep -F 'FATAL:'`: no line, `grep`'s exit status 1;
+  - `docker logs grafana` through `tail -n 40`: 18 lines, so Grafana's whole log at that time:
+    - `Getting secret GF_SECURITY_ADMIN_PASSWORD from /run/secrets/grafana_admin_password`, with
+      no password;
+    - one warning, the deprecation of `GF_FEATURE_TOGGLES_ENABLE`;
+    - eight warnings `Skipping migration: Already executed, but not recorded in migration log`,
+      from the migrator, the secret migrator and the resource migrator, from 22:32:30 to
+      22:33:10 UTC;
+    - one warning and four errors for the missing provisioning directories `dashboards`,
+      `plugins` and `alerting`, from 22:33:12 UTC;
+    - two warnings `skipped registering status sub-resource that does not support dual writing`,
+      for the alert rules and the recording rules;
+    - one error, `Failed to install plugin` for `elasticsearch`, `permission denied` on a file of
+      the bundled plugin.
+
+    The deprecation, the lines for the provisioning directories and the bundled plugin's error
+    are among the Grafana lines that §9, step 8, lists as benign. The migrators' warnings and the
+    two dual writing warnings are not on that list; step 8 does not search for them, and no check
+    of S6.4 evaluated them;
+  - `docker exec grafana wget -qO- http://localhost:3000/api/health`: `"database": "ok"`,
+    `"version": "13.0.2"`, exit 0;
+  - `docker ps -a`: the six, Prometheus, the proxy and Grafana `(healthy)`, and the four
+    application containers `Up 3 weeks`, postgres and backend `(healthy)`;
+  - the root's `memory.events` `low 0 high 0 max 0 oom 0 oom_kill 0`; `MemAvailable` 3449684 kB.
+- **Steps 7 and 8** (§9): as §9's record gives, each without `date -u`; Loki's line, repeated,
+  read `ready` at 22:37:31 UTC. Both ran before the operator's decision on S6.4, below.
+- **The order,** by the order of the messages in the local record of this conversation [LOCAL]:
+  the agent's message with step 7's base64 copy and the question on the resolution; then the
+  operator's messages with step 7's output, with the loop's, with step 8's, and only then with the
+  decision. That record gives the order only; none of its times is a reading on the VPS, and none
+  is compared with the VPS's times.
+- **The operator's decision on S6.4,** translated: "Yes, I record the resolution and consider
+  S6.4 complete", in answer to the agent's question whether the operator records the resolution
+  "Grafana: a slow first start, healthy without any action at 22:34:36 UTC; `up exit=1` stays a
+  deviation; steps 7 and 8 passed", and on that basis considers S6.4 complete, with the order
+  going on to S6.5.
+- **The operator's answers of 2026-12-08,** in the review of this revision's draft
+  [USER-REPORTED]. Each is the operator's whole answer, translated; the wording of the question
+  that it answers is not recorded in this contract:
+  - on the order of steps 7 and 8: "Yes, I accept";
+  - on Loki's 2 minutes: "Yes, I agree with the choice of option 2";
+  - on the session's scope: "yes, I accept".
+- **What the answers mean,** as the review of this revision's draft gives it
+  [REVIEW-INTERPRETATION]. This is not the operator's words, and it widens no answer:
+  - the first: steps 7 and 8, run before the operator's explicit decision on going on after
+    `up exit=1`, accepted as a one-time procedural deviation, for that session and those steps
+    (§9, three one-time deviations, the order of steps 7 and 8);
+  - the second, option 2: a one-time exception for the missing evidence that Loki's repeat came
+    within step 7's 2 minutes, for the start of 2026-12-07, and the decision that S6.4 is complete
+    maintained (§9, three one-time deviations, Loki's 2 minutes; §9, S6.4's outcome);
+  - the third: a one-time deviation from the scope of the session's statement, limited to the
+    read-only operations run after `up` in the same session: §11's reads after the failed `up`,
+    step 7, the repeat of Loki's readiness check, and step 8 (§4, the session's scope, a one-time
+    deviation).
+- **Not read:** the sampler after the wrapper's own check at the readout's end, so its state
+  after the start; the time of Grafana's first passing health check; the time of step 7's failed
+  check for Loki; and anything on the VPS after step 8.
+- **The sampler 1833775** is to run on, through the start and R1, as §10.3 gives; it was last read
+  running at the readout's end. Its stop needs the operator's own consent (§11's rules); none is
+  recorded. The release check, `gh run list --workflow release.yml --limit 5`, read by the agent
+  at 22:11:58 UTC [LOCAL], found the last run on 2026-10-19, before the sampler's start; D4's
+  freeze goes on.
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -10308,15 +10888,34 @@ images were not read with it, and C3b's 15 min from it passed). Revision 53 reco
 reading of 2026-12-07, approved as PASS WITH RECORDED EXCEPTION, and the six images read with it,
 with the digests of 2026-12-06, a reading the operator evaluated as PASS. That does not meet the
 second sub-item either: C3b's 15 min from that G13b passed with no C3b, so the C3b that the
-sub-item precedes still needs a fresh G13b and the six images read again (§4; §8, G13). The stack
-has not been started: its six images were pulled on 2026-12-06,
-but no `docker compose up` has run. P9's PASS, G9's PASS, the verdicts and the accepted
-exceptions stand as recorded; they are steps toward the items below, not items of this checklist.
-Apart from G6's, the first item's, S6.2's, and S6.3's, with its three sub-items, no item below is
-met yet; S6.4's first sub-item is resolved only by the exception, with R-p not met, as above.
-Every other one is still open. The precheck of 2026-12-07 and its procedural deviation (revision
-51; §4) meet no item below. No box below is ticked before the close-out, which updates the
-acceptance checklist (§12).
+sub-item precedes still needs a fresh G13b and the six images read again (§4; §8, G13) (its
+state at revision 53). Revision 54 records, on §8's G13 and §9's records, S6.4's other three
+sub-items. The second: G13b's third reading of 2026-12-07, which the operator approved as PASS
+WITH RECORDED EXCEPTION on the log of 1833775 (revision 50), and the six images read with it,
+with the digests of 2026-12-06, a reading the operator evaluated as PASS, before C3b; that meets
+it, in its form for this S6. The third: C3b, then the first `up` at 22:31:31 UTC, within 15 min
+of that G13b, from step 6's block with exactly the two files; that meets it, and it does not
+include `up`'s exit status. The fourth: step 8's six searches met §9's criteria, the one
+`empty ring` line from Loki being benign by §9, which meets its part on the targeted logs as step
+8 defines them, not for every line of the logs; and the five readiness checks answered, but
+Loki's only on a repeat whose time against step 7's 2 minutes is not shown. Its readiness part is
+met only by the operator's one-time deviation for Loki's 2 minutes, as the sub-item, below, now
+says for that start (revision 54; §9). Steps 7 and 8 themselves ran under two other one-time
+deviations, the order of steps 7 and 8 and the session's scope (§9; §4). `up` exited 1, its wait
+having read Grafana unhealthy, so §9's Outcome was not met as written, and that stays a recorded
+deviation; Grafana read healthy at 22:34:36 UTC, with no action taken by the operator. The
+operator recorded that resolution, decided S6.4 complete, and on 2026-12-08, with the three
+deviations accepted, maintained that decision (revision 54; §9, S6.4's outcome). So S6.4's item
+is met in this S6's terms, on the operator's decision: its first sub-item is resolved only by
+revision 50's exception, with R-p not met, as above; its fourth, in part, only by the deviation
+for Loki's 2 minutes; and `up`'s exit status 1 and the three one-time deviations are recorded.
+Its box, and those of its sub-items, stay unticked until the close-out.
+The stack was started on 2026-12-07, at 22:31:31 UTC. P9's PASS, G9's PASS, the verdicts and the
+accepted exceptions stand as recorded; they are steps toward the items below, not items of this
+checklist. Apart from G6's, the first item's, S6.2's, S6.3's, with its three sub-items, and
+S6.4's, with its four, as above, no item below is met yet. Every other one is still open. The
+precheck of 2026-12-07 and its procedural deviation (revision 51; §4) meet no item below. No box
+below is ticked before the close-out, which updates the acceptance checklist (§12).
 
 - [ ] D1 to D7 decided (§13.3).
 - [ ] S6.1: the preflight record complete, without an open STOP outside G6's exception register.
@@ -10340,7 +10939,10 @@ acceptance checklist (§12).
         RECORDED EXCEPTION for R-p of 2026-12-06 on the log of 1833775 (revision 50), with the six
         images read with that day's digests before C3b;
   - [ ] C3b; `up` within 15 min of G13b, with exactly the two files;
-  - [ ] readiness of each service; the targeted logs clean.
+  - [ ] readiness of each service; the targeted logs clean; for the start of 2026-12-07 only,
+        Loki's readiness on a repeat whose time against step 7's 2 minutes is not shown, with
+        the step resolved by the operator's one-time deviation (revision 54), which leaves step
+        7's 2 minutes unchanged for every later start.
 - [ ] S6.5: V1 to V14 and V16 as expected; V15 recorded if run.
 - [ ] S6.5: one `prod-check runtime` run, passed, with its failed login recorded.
 - [ ] S6.5: R1 all `ok`; R3's wrapper `PASS` for exactly the eleven entities, with the sampler
