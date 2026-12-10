@@ -1,8 +1,9 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-10: draft for review (revision 59). The current stage is S6.5, the post-start
-verification: the window's sampler has started; of R3, only its step 4 is recorded, as the
-operator reports, and R4 has not run (revision 59). On 2026-12-08 the
+**Status, 2026-12-10: draft for review (revision 60). The current stage is S6.5, the post-start
+verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
+and its steps 1 to 3 in revision 60, and R3 has not been evaluated as a whole; R4 has not run
+(revisions 59 and 60). On 2026-12-08 the
 operator started a new S6 session for it under the existing C5 (revision 55). In that session, V1
 to V5 ran and the operator evaluated them as PASS; the operator then gave C4, for exactly one run
 of V6, which ran once, exited 0 with `All checks passed`, and which the operator evaluated as PASS,
@@ -31,6 +32,13 @@ five volumes. On its first run on the VPS, after R3's step 4, that read failed w
 parsing error, so the line's command is open; a direct `docker system df -v` after it read each of
 the five volumes once, at a time not given, as a diagnostic reading. The window has no value of
 its own for any volume, and how R4 evaluates M7 stays the operator's decision (revision 59).
+The operator reports R3's steps 1 to 3, of 2026-12-10, which ran before its step 4: the readout
+wrapper printed `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002
+still runs`; with the operator's consent of 01:41:49 UTC, the sampler 3264002 was stopped, its
+log's stop line at 01:43:43 UTC; and R1 ran again at 01:48:00 UTC, each cumulative counter
+compared with R1 of 2026-12-08 having risen, none reset. An earlier review by ChatGPT, an AI
+assistant, gave R3's step 3 a PASS at 01:52:49 UTC; that is not the operator's evaluation, and R3
+has not been evaluated as a whole (revision 60).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -157,10 +165,11 @@ order, no second run of R1 and no consent (revision 58). The stack was started o
 `/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. At revision 58, the window had not
 ended: R3 could not run before 20:28:46 UTC on 2026-12-09, 24 h from R1, and its wrapper needed
 86400 s of the window sampler's samples, which could not come before 20:54:37 UTC that day; R3 and
-R4 had not run (revisions 57 and 58). Of R3, revision 59 records only its step 4, as the operator
-reports: R3's steps 1 to 3, its wrapper among them, are not recorded here (§10.3), and R3 has not
-been evaluated as a whole. R4 has not run, S6.5 is not complete, S6.7 has not started, and S7 has
-not started.**
+R4 had not run (revisions 57 and 58). Of R3, revision 59 records its step 4, and revision 60 its
+steps 1 to 3, each as the operator reports (§10.3); at revision 59, R3's steps 1 to 3 were not
+recorded. R3 has not been evaluated as a whole: the PASS of its step 3 is a review's, not the
+operator's. R4 has not run, S6.5 is not complete, S6.7 has not started, and S7 has not
+started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1031,8 +1040,8 @@ not started.**
     stood until revision 58, without the loop over the log sizes: `docker system df` read six
     local volumes, 142.2MB in all, and the line for the volumes printed nothing again. The log
     sizes were not read, on an exception that the operator reports as accepted separately; its
-    wording, time and scope are not recorded. R3's steps 1 to 3 are not recorded, and no reading of
-    step 4 is evaluated;
+    wording, time and scope are not recorded. R3's steps 1 to 3 are not recorded (their state at
+    revision 59; revision 60's bullet, below, records them), and no reading of step 4 is evaluated;
   - **the cause** [S]: the line's `sed` range ends on the blank line that the Docker CLI, 29.8.2 as
     read on the VPS on 2026-11-19, writes right after the heading, so `grep` gets no volume; not
     reproduced on the VPS;
@@ -1054,6 +1063,27 @@ not started.**
     consent. The window has no value of its own for any volume; a reading after it is
     informational. Open, for the operator: the line's command; whether V14 in R3 passes and the
     order goes on to R4; and how R4 evaluates M7.
+- **R3's steps 1 to 3, 2026-12-10** [VPS, USER-REPORTED] (revision 60; §4, the stop of 3264002;
+  §10.3, R3's steps 1 to 3 in this S6), as the operator reports them from an earlier
+  conversation; they ran before R3's step 4:
+  - **step 1, the readout:** the wrapper on `~/s6-sample-20261208T205437Z.log` printed
+    `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002 still runs`;
+    eleven entities, each with 10291 samples, from 20:54:38 UTC on 2026-12-08 to 01:39:02 UTC on
+    2026-12-10, the longest gap 13 s;
+  - **the consent:** at 01:41:49 UTC, "Tak, wyrażam zgodę", translated: "Yes, I give my consent",
+    to the stop of 3264002 and to R3's steps 3 and 4, read-only;
+  - **step 2, the stop:** 3264002 was stopped; a first `ps` still read it in state `S`, and later
+    checks printed `PROCESS EXITED`; its log ends with `# s6-sampler stopped at 1796867023`,
+    01:43:43 UTC by that epoch;
+  - **step 3, R1 again:** at 01:48:00 UTC. Against R1 of 2026-12-08, each compared cumulative
+    counter rose, and none reset; the event counters read were 0, and so were `nr_throttled` and
+    `throttled_usec`;
+  - **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
+    01:52:49 UTC. That is not the operator's evaluation, and none of the operator's is recorded;
+  - **what it is not:** no evaluation of R3 as a whole or of R4, no PASS of V14 or of M7, and no
+    consent beyond the stop and R3's steps 3 and 4. It leaves open whether V14 in R3 passes and
+    the order goes on to R4, and how R4 evaluates M7. The wrapper's full output, its command, the
+    stop's command and the checks after it are not recorded.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2909,6 +2939,54 @@ Revisions:
     volumes. This revision records no VPS operation but R3's step 4 and the two runs after it, as
     the operator reports, gives no consent, and records no PASS. R4 has not run, and S6.5 is not
     complete.
+- **60** (2026-12-10), R3's steps 1 to 3: the readout, the operator's consent, the sampler's stop
+  and R1 again [VPS, USER-REPORTED]. No gate criterion, threshold, decision of §13.3, procedure,
+  command or block changes; no entry of G6's exception register changes, and none is added:
+  - **the source:** the operator's report, from an earlier conversation, of R3's steps 1 to 3 of
+    2026-12-10, which ran before R3's step 4, which revision 59 records. The wrapper's full output
+    is not available to this revision, and nothing of it is given beyond what the operator
+    reports; the commands of the readout, of the stop and of the checks after it are not recorded
+    either. For step 3 the operator kept both outputs, R1 again and R1 of 2026-12-08, and reports
+    their comparison;
+  - **R3's step 1:** the wrapper read the window's log, `~/s6-sample-20261208T205437Z.log`, and
+    printed `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002 still
+    runs`: eleven entities, each with 10291 samples, from 20:54:38 UTC on 2026-12-08 to 01:39:02
+    UTC on 2026-12-10, the longest gap 13 s. The sampler ran on after the readout;
+  - **the consent:** at 01:41:49 UTC on 2026-12-10, "Tak, wyrażam zgodę", translated: "Yes, I give
+    my consent", to the stop of PID 3264002 and to R3's steps 3 and 4, read-only, as the operator
+    reports its scope. For the stop, it is the operator's own consent that §11's rules require;
+    it covers no other operation (§4, the stop of 3264002);
+  - **R3's step 2:** 3264002 was stopped. A first `ps` still read it in state `S`; later checks
+    printed `PROCESS EXITED`. Its log's last line is `# s6-sampler stopped at 1796867023`,
+    01:43:43 UTC by that epoch;
+  - **R3's step 3:** R1 ran again at 01:48:00 UTC. Against R1 of 20:28:46 UTC on 2026-12-08,
+    `usage_usec` of each of the ten containers, and the pressure totals, `some` and `full`, of CPU
+    and memory, of the ten containers and the root, rose, and none reset; the rises given are in
+    §10.3, the containers' pressure rises not among them. The counters of
+    `memory.events` and `memory.events.local` that were read were 0, `pids.events` read `max 0`,
+    and `nr_throttled` and `throttled_usec` 0; for which of the ten containers and the root is not
+    stated;
+  - **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
+    01:52:49 UTC on 2026-12-10. It is not the operator's evaluation. No evaluation of the
+    operator's is recorded for any of R3's steps, and R3 has not been evaluated as a whole;
+  - **R3's wrapper in §17:** its `PASS` meets the condition of S6.5's third item's part on R3's
+    wrapper; the item stays not met;
+  - **revision 59's records:** they keep their wording. Where they say that R3's steps 1 to 3 are
+    not recorded, a note gives that as their state at revision 59;
+  - **not decided:** R3's evaluation as a whole; whether V14 in R3 passes, with its line for the
+    volumes empty again, and whether the order goes on to R4; the line's command; how R4 evaluates
+    M7; whether R3's steps ran in an SSH session started as an S6 session under C5. Each stays
+    open, for the operator's separate decision;
+  - **where:** the status (its opening and closing sentences, a sentence, a note in revision 59's
+    bullet, and a bullet); §4 (a paragraph); §5's run list (a sentence, and a note); §10.3 (a
+    paragraph, and a note in R3's step 4 in this S6); §14 (a note in a row); §17 (its
+    introduction). The entries of this history are not annotated;
+  - **unchanged:** R3's steps and their order, the wrapper, and R4's criteria, M7's included;
+    V14's block and its evaluation, and every question that revision 59 leaves open; every other
+    check, block and criterion of §10; §4.1's rule and step 11's order; C4 used up, C5's scope,
+    and D4; every exception and deviation, with its scope; every VPS procedure. This revision
+    records no VPS operation but R3's steps 1 to 3, as the operator reports, gives no consent
+    itself, and records no PASS of the operator's. R4 has not run, and S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -3307,6 +3385,22 @@ R1 after V7 to V16 (§4.1, the order of R1). As to this section's boundaries:
 - **not the session:** it does not settle whether the SSH session of the stop and the start was
   started as an S6 session under C5 (above, the stop of 1833775 and the window's sampler); that
   stays not recorded.
+
+**The stop of 3264002, 2026-12-10** (revision 60) [USER-REPORTED]. After R3's step 1, the readout
+(§10.3, R3's steps 1 to 3 in this S6), the operator gave a consent, in Polish, "Tak, wyrażam
+zgodę", translated: "Yes, I give my consent", at 01:41:49 UTC on 2026-12-10:
+- **its scope,** as the operator reports it: the stop of the window's sampler, PID 3264002, R3's
+  step 2; and R3's steps 3 and 4, read-only. For the stop, it is the operator's own consent that
+  §11's rules require; the sampler's log ends with its stop line, at 01:43:43 UTC;
+- **nothing beyond it:** no other stop or start of a sampler, no new window, no R4, no recovery
+  action of §11, none of the runs after R3's step 4 (§10.3, readings after R3's step 4), and no
+  other operation that changes the VPS's state. It gives no C1, C2, C5, C3a, C3b or C4, and widens
+  none. It is not the exception that the operator reports for R3's V14 again, whose wording, time
+  and scope stay not recorded (§10.3, R3's step 4 in this S6);
+- **not the session:** read-only checks need no consent of their own, but run only inside an S6
+  session that the operator has started under a consent (the rule above). Whether R3's steps ran
+  in an SSH session that the operator started as an S6 session under C5, by a statement, is not
+  recorded, and the consent does not settle it.
 
 The rule above, and the deviations of revisions 51 and 54 with their scopes, are unchanged.
 
@@ -3893,15 +3987,21 @@ and each step's needs are unchanged.
   its log, read-only; a precheck with `pgrep` and `sha256sum`, read-only; with the operator's own
   consent, within C5, §10.3's start command for the window once; then `ps`, the `.out` file and a
   listing of the new log, read-only (revision 57; §4; §10.1; §10.3; §10, the sampling record).
+  On 2026-12-10, as the operator reports, before R3's step 4: R3's step 1, the readout wrapper on
+  the window's log; after the operator's consent, the stop of 3264002, its command not recorded,
+  and checks of the process, read-only, outside the contract's blocks, recorded only by their
+  results; then R1's block again, at 01:48:00 UTC. The accounts, and whether a block ran from a
+  base64 copy whose SHA-256 was checked, are not recorded (revision 60; §4, the stop of 3264002;
+  §10.3, R3's steps 1 to 3 in this S6).
   On 2026-12-10, as the operator reports, R3's step 4, as `deploy`: step 7's block (V1 and V2),
   V10's two lines, V14's first four lines, as revision 58 gave them, without its loop, and P3's
   block (V16), each from a base64 copy whose SHA-256 was checked before it ran, with `eval`; then
   R3's journal command for the backup; then, as `root`, the same journal command, and V16's smoke
   URL at a time not given. R3's steps 1 to 3 are not recorded here (revision 59; §10.3, R3's step 4
-  in this S6). After R3's step 4, as the operator reports, as `root`, at times not given: V14's
-  block as revision 59 gives it, whole, its loop included, with no SHA-256 check recorded, whose
-  read of the volumes failed; then `docker system df -v`, alone (revision 59; §10.3, readings
-  after R3's step 4).
+  in this S6) (their state at revision 59; revision 60 records them, above). After R3's step 4,
+  as the operator reports, as `root`, at times not given: V14's block as revision 59 gives it,
+  whole, its loop included, with no SHA-256 check recorded, whose read of the volumes failed; then
+  `docker system df -v`, alone (revision 59; §10.3, readings after R3's step 4).
   Each block passes `bash -n` once its placeholders are filled in. The sampler, the
   readout and a few helpers also ran against simulated input, locally (§10.3); P7a and P9
   against the real `getent`, and P7a to P7c and P10 against fixture files, a fixture dpkg
@@ -10468,6 +10568,51 @@ reads no sizes either, unless the operator decides otherwise. The exception cove
 session only: whether R3's V14 again may be recorded without the sizes is the operator's separate
 decision, before R3. A missing size is never recorded as a reading, or as passed.
 
+**R3's steps 1 to 3 in this S6** (revision 60) [VPS, USER-REPORTED]. The operator reports them
+from an earlier conversation; they ran on 2026-12-10, before R3's step 4 (below). The wrapper's
+full output is not available to this revision, and none of it is given beyond what the operator
+reports. The commands of the readout and of the stop, the accounts, and the checks after the
+stop, beyond their results, are not recorded:
+- **step 1, the readout:** the wrapper read the window's log, `~/s6-sample-20261208T205437Z.log`,
+  with the sampler 3264002, and printed
+  `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002 still runs`. Each
+  of the eleven entities had 10291 samples; the samples ran from 20:54:38 UTC on 2026-12-08 to
+  01:39:02 UTC on 2026-12-10, and the longest gap was 13 s. The sampler ran on after the readout.
+  The readout's own time is not given. As the operator reports from the earlier conversation's
+  record, the wrapper confirmed coverage of all eleven expected entities of `$window` and that the
+  86400 s requirement was met. That is the wrapper's reported result, with its full original
+  output still not available, and no evaluation of R3 as a whole. The samples' span, 28 h 44 min
+  by those times, is longer than the 86400 s that step 1's command gives;
+- **the consent:** at 01:41:49 UTC, the operator's consent to the stop of 3264002 and to R3's steps
+  3 and 4, read-only (§4, the stop of 3264002);
+- **step 2, the stop:** 3264002 was stopped. A first `ps` still read it in state `S`; later checks
+  printed `PROCESS EXITED`. The log's last line is `# s6-sampler stopped at 1796867023`, 01:43:43
+  UTC by that epoch, the line that the sampler's trap writes when it ends on `TERM` or `INT`
+  (above, R2);
+- **step 3, R1 again:** R1's block ran again at 01:48:00 UTC on 2026-12-10. The operator kept its
+  output and that of R1 at 20:28:46 UTC on 2026-12-08, and reports their comparison: `cpu.stat`'s
+  `usage_usec` of the ten containers, and the `some` and `full` totals of `cpu.pressure` and
+  `memory.pressure` of the ten containers and the root. Each compared counter rose between the two
+  readings, and none reset. The rises, in seconds:
+  - CPU time, `cpu.stat`'s `usage_usec`: `prometheus` 676.6, `loki` 389.4, `tempo` 178.9,
+    `alloy` 216.0, `docker-socket-proxy` 506.4, `grafana` 920.5, `backend-nimuairy` 732.4,
+    `postgres-nimuairy` 1103.0, `frontend-nimuairy` 0.2, `cloudflared-nimuairy` 207.6;
+  - the root's stall time, the pressure files' `total=`: `cpu.pressure` `some` 10545.5 and `full`
+    6330.0; `memory.pressure` `some` 9.0 and `full` 5.6.
+
+  The containers' pressure totals were compared too, but their rises are not given to this
+  revision, and none is recorded. The counters of `memory.events` and `memory.events.local` that
+  were read were 0, `pids.events` read `max 0`, and `cpu.stat` read `nr_throttled` 0 and
+  `throttled_usec` 0; for which of the ten containers and the root these were read is not stated,
+  so this contract records them for none in particular. R1's values themselves, of both readings,
+  and R1 again's other lines stay in the operator's output (above, R1 in this S6);
+- **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
+  01:52:49 UTC on 2026-12-10. That is not the operator's evaluation. No evaluation of the
+  operator's is recorded for any of R3's steps, and R3 has not been evaluated as a whole;
+- **open, for the operator:** R3's evaluation; whether V14 in R3 passes and the order goes on to R4
+  (below, R3's step 4 in this S6); how R4 evaluates M7. These steps decide none of them, and
+  change no criterion of R3 or R4.
+
 **R3's step 4 in this S6** (revision 59) [VPS, USER-REPORTED]. The operator reports R3's step 4 on
 2026-12-10, as `deploy` unless named, each check's time by its `date -u`. Step 7's block, V10's
 two lines, V14's first four lines and P3's block each ran from a base64 copy, with `eval` only
@@ -10502,9 +10647,9 @@ after its SHA-256 matched the contract's block, and each printed its expected ha
   it printed two entries, `Dumped /var/nimuairy/backups/nimuairy-20261209T033001Z-daily.dump (8.0K)`
   at 03:30:02 UTC on 2026-12-09 and `Uploaded to r2crypt:` at 03:30:04 UTC, and exited 0. The same
   command as `root`, at 02:05:12 UTC, printed the same two entries and no other;
-- **not recorded here:** R3's steps 1 to 3; whether the SSH session was started under C5 by a
-  statement, and where its `root` commands stand in it; any evaluation of these readings, of R3's
-  step 4 or of R3;
+- **not recorded here:** R3's steps 1 to 3 (their state at revision 59; revision 60 records them,
+  above); whether the SSH session was started under C5 by a statement, and where its `root`
+  commands stand in it; any evaluation of these readings, of R3's step 4 or of R3;
 - **open, for the operator:** whether V14 in R3 passes, with its line for the volumes empty again,
   which no exception covers, and whether the order goes on to R4 (§4.1). Revision 58's acceptance
   after V14 covered that one event only, and is no precedent. The evaluation of the other readings
@@ -11887,7 +12032,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Open (revision 59): the replacement failed on the VPS.** Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again, each compared cumulative counter risen and none reset (§10.3, R3's steps 1 to 3 in this S6). R3 has not been evaluated as a whole, and R4 has not run |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
@@ -12068,14 +12213,24 @@ V6 ran once, passed, and its one failed login, `admin:admin`, HTTP 401, is recor
 run of 07:35:55 to 07:35:59 UTC (§10.2), which meets the condition of S6.5's second item; its box
 stays unticked until the close-out. R1 read all `ok` (§10.3), the first part of S6.5's third item,
 but R3 has not been evaluated as a whole and R4 has not been evaluated, so that item is not met.
-At revision 58, R3's wrapper had not run. Of R3, revision 59 records only its step 4, as the
-operator reports, with no evaluation; R3's steps 1 to 3, its wrapper among them, are not recorded
-here (§10.3). R1 ran once, as V13, before V14 to V16, and
+At revision 58, R3's wrapper had not run, and at revision 59 R3's steps 1 to 3 were not recorded.
+Revision 60 records them, as the operator reports (§10.3, R3's steps 1 to 3 in this S6): the
+wrapper printed `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002
+still runs`, its `COVERAGE PASS` covering all eleven expected entities, as the operator reports
+the wrapper's result, whose full original output is not available (§10.3). That meets the
+condition of the item's part on R3's wrapper, "R3's wrapper `PASS` for exactly the eleven
+entities, with the sampler running before and after the readout". That part met is no evaluation
+of R3 or of R4, and the item stays not met. The PASS that an earlier review by ChatGPT gave R3's
+step 3 is not the operator's evaluation, and meets no item. Revision 59 records R3's step 4, with
+no evaluation.
+R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
 pre-start sampler 1833775 is stopped, and the window's sampler 3264002 started at 20:54:37 UTC on
-2026-12-08, each with the operator's own consent (§4); its start meets no item. S6.5 is not
-complete, the close-out (S6.7) has not started, and S7 has not started.
+2026-12-08, each with the operator's own consent (§4); its start meets no item. 3264002 was
+stopped in R3's step 2, its stop line at 01:43:43 UTC on 2026-12-10, with the operator's own
+consent (§4, the stop of 3264002). S6.5 is not complete, the close-out (S6.7) has not started,
+and S7 has not started.
 The stack was started on 2026-12-07, at 22:31:31 UTC. P9's PASS, G9's PASS, the verdicts and the
 accepted exceptions stand as recorded; they are steps toward the items below, not items of this
 checklist. Apart from G6's, the first item's, S6.2's, S6.3's, with its three sub-items, S6.4's,
