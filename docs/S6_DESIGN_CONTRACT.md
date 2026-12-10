@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-10: draft for review (revision 61). The current stage is S6.5, the post-start
+**Status, 2026-12-10: draft for review (revision 62). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60, and R3 has not been evaluated as a whole; R4 has not run
 (revisions 59 and 60). On 2026-12-08 the
@@ -35,13 +35,20 @@ its own for any volume, and how R4 evaluates M7 stays the operator's decision (r
 The operator reports R3's steps 1 to 3, of 2026-12-10, which ran before its step 4: the readout
 wrapper printed `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002
 still runs`; with the operator's consent of 01:41:49 UTC, the sampler 3264002 was stopped, its
-log's stop line at 01:43:43 UTC; and R1 ran again at 01:48:00 UTC, each cumulative counter
-compared with R1 of 2026-12-08 having risen, none reset. An earlier review by ChatGPT, an AI
+log's stop line at 01:43:43 UTC; and R1 ran again at 01:48:00 UTC, its comparison with R1 of
+2026-12-08 as revision 62 gives it, below. An earlier review by ChatGPT, an AI
 assistant, gave R3's step 3 a PASS at 01:52:49 UTC; that is not the operator's evaluation, and R3
 has not been evaluated as a whole (revision 60). On 2026-12-10 the operator confirmed that every
 operation after R3's step 1, R3's steps 2 to 4 and the readings after step 4 included, ran within
 the proper S6 session under C5. No record of that session is available, so this rests on the
-operator's confirmation; it is no consent and no evaluation (revision 61).
+operator's confirmation; it is no consent and no evaluation (revision 61). The operator then
+gave the two outputs that R3's step 3 compares, R1's of 2026-12-08 and R1 again's, in full: for
+each of the ten containers and the root, every event counter is the same in both, and they give
+the window's CPU time and stall time per container. Between the two, `usage_usec`, `user_usec`
+and `system_usec` of each of the ten and each `cpu.pressure` total rose; so did each
+`memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of
+`cloudflared-nimuairy`, which stayed the same; and none was lower in the second reading. That
+corrects revision 60's record of a rise in each. None of it is evaluated (revision 62).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -1078,9 +1085,15 @@ started.**
   - **step 2, the stop:** 3264002 was stopped; a first `ps` still read it in state `S`, and later
     checks printed `PROCESS EXITED`; its log ends with `# s6-sampler stopped at 1796867023`,
     01:43:43 UTC by that epoch;
-  - **step 3, R1 again:** at 01:48:00 UTC. Against R1 of 2026-12-08, each compared cumulative
-    counter rose, and none reset; the event counters read were 0, and so were `nr_throttled` and
-    `throttled_usec`;
+  - **step 3, R1 again:** at 01:48:00 UTC. By the two original outputs (revision 62; §10.3, R3's
+    step 3 from the original outputs), against R1 of 2026-12-08: `usage_usec`, `user_usec` and
+    `system_usec` of each of the ten, and each `cpu.pressure` total of the ten and the root, rose;
+    so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of
+    `cloudflared-nimuairy`, which stayed the same; and none was lower in the second reading. Each
+    event counter is the same in both, for each of the ten and the root, and `nr_throttled` and
+    `throttled_usec` are 0 in both for the ten, R1's block reading no `cpu.stat` for the root.
+    That corrects revision 60's record, from the operator's report, of a rise in each compared
+    value and of event counters read as 0 for no entity named;
   - **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
     01:52:49 UTC. That is not the operator's evaluation, and none of the operator's is recorded;
   - **what it is not:** no evaluation of R3 as a whole or of R4, no PASS of V14 or of M7, and no
@@ -3018,6 +3031,50 @@ Revisions:
     up, C5's scope, the consent of 01:41:49 UTC with its scope, and D4's freeze; every VPS
     procedure. This revision records no VPS operation, gives no consent, and records no PASS. R4
     has not run, and S6.5 is not complete.
+- **62** (2026-12-10), R3's step 3 from the two original outputs of R1 [VPS, USER-REPORTED]. No
+  gate criterion, threshold, decision of §13.3, procedure, command or block changes; no entry of
+  G6's exception register changes, and none is added:
+  - **the source:** the operator's two kept outputs of R1's block, given to this revision in full:
+    R1's at 20:28:46 UTC on 2026-12-08 and R1 again's at 01:48:00 UTC on 2026-12-10, each by its
+    `date -u`, each as `deploy` by its prompt, and each echoing the text of R1's block, line for
+    line. They are the operator's copies; no record of either SSH session shows them independently
+    of the operator;
+  - **what it records:** for each of the ten containers and the root, the event counters of both
+    readings, each the same in both, and, for the ten, `nr_periods`, `nr_throttled` and
+    `throttled_usec`, 0 in both; R1 again's checks, each `ok`, with `restarts=0` and
+    `oomkilled=false`; the values of `cpu.stat` and the pressure totals that step 3 compares, as
+    printed; and their rises, computed for this revision, the later reading minus the earlier, over
+    105554 s from one `date -u` to the other, with each container's CPU time as a share of one
+    CPU. The rises of `usage_usec` and the root's stall rises agree with revision 60's, to its
+    0.1 s; the containers' stall rises are given for the first time;
+  - **an inconsistency:** revision 60 recorded, from the operator's report, a rise in each compared
+    value. By the outputs, `memory.pressure`'s `some` and `full` totals of `frontend-nimuairy` and
+    of `cloudflared-nimuairy` are the same in both readings, so those four did not rise; none is
+    lower in the second reading;
+  - **revision 57's and 60's records:** revision 60's statement of a rise in each compared value,
+    with none reset, in the status, its bullet on R3's steps 1 to 3, §10.3 and §14, is replaced by
+    what the outputs show: `usage_usec`, `user_usec` and `system_usec` of each of the ten and each
+    `cpu.pressure` total rose, each `memory.pressure` total but those four rose, and none is lower
+    in the second reading; each place names the correction. Otherwise the records keep their
+    wording; where they say that R1's values stay in the operator's output, that the event
+    counters are recorded for no entity in particular, or that the containers' pressure rises are
+    not recorded, a note gives the original outputs' reading. Revision 60's entry in this history
+    keeps its wording;
+  - **not decided:** whether R3's step 3 passes; R3's evaluation as a whole; whether V14 in R3
+    passes and the order goes on to R4; the command of V14's line for the volumes; how R4
+    evaluates M7; and how the revisit item's "baseline" for an application container's
+    `cpu.pressure` is read. Each stays the operator's;
+  - **where:** the status (its opening sentence, a sentence of revision 60's, a sentence, and step
+    3 in revision 60's bullet); §5's run list (a sentence); §10.3 (a note in R1 in this S6; a
+    sentence and notes in R3's steps 1 to 3 in this S6; and a paragraph with three tables); §14 (a
+    row). The entries of this history are not annotated;
+  - **unchanged:** R3's steps, their criteria and their order; the records of R3's steps 1, 2 and
+    4, and R3 not evaluated as a whole; R4, not run, and its criteria, M7's included; V14's block,
+    its evaluation, PASS WITH RECORDED EXCEPTION, and revision 56's exception with its history;
+    revision 58's two deviations; revision 61's confirmation, with its scope; C4 used up, C5's
+    scope, the consent of 01:41:49 UTC with its scope, and D4's freeze; every VPS procedure. This
+    revision records no VPS operation beyond the two runs of R1's block already recorded, gives
+    no consent, and records no PASS. R4 has not run, and S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -4044,7 +4101,9 @@ and each step's needs are unchanged.
   and checks of the process, read-only, outside the contract's blocks, recorded only by their
   results; then R1's block again, at 01:48:00 UTC. The accounts, and whether a block ran from a
   base64 copy whose SHA-256 was checked, are not recorded (revision 60; §4, the stop of 3264002;
-  §10.3, R3's steps 1 to 3 in this S6).
+  §10.3, R3's steps 1 to 3 in this S6). By its original output, R1's block again ran as `deploy`,
+  by its prompt, and its echo is the block's own text, line for line, so it ran with no base64
+  copy [inference: from its echo] (revision 62; §10.3, R3's step 3 from the original outputs).
   On 2026-12-10, as the operator reports, R3's step 4, as `deploy`: step 7's block (V1 and V2),
   V10's two lines, V14's first four lines, as revision 58 gave them, without its loop, and P3's
   block (V16), each from a base64 copy whose SHA-256 was checked before it ran, with `eval`; then
@@ -10065,7 +10124,9 @@ every line read `ok`: `HostConfig.Memory`, `HostConfig.MemorySwap`, `HostConfig.
 every `pids.events` `max 0`, and every `cpu.stat` read `nr_throttled` and `throttled_usec` 0. The
 `cpu.stat` values, the pressure totals, `memory.current` and `pids.current` were read: they are
 the baseline that R3, step 3, compares with. They stay in the operator's output; this contract
-does not give them. The root's `cpu.pressure` read `avg10` 24.06 for `some` and 13.30 for `full`
+does not give them (their state at revision 57: revision 62 gives the `cpu.stat` values and the
+pressure totals of this reading and of R1 again; below, R3's step 3 from the original outputs).
+The root's `cpu.pressure` read `avg10` 24.06 for `some` and 13.30 for `full`
 at that moment: that is no criterion of V13, and no reading of R4's. The operator evaluated V13,
 R1, as PASS. The window's 24 h count from this reading (below).
 
@@ -10644,8 +10705,12 @@ stop, beyond their results, are not recorded:
 - **step 3, R1 again:** R1's block ran again at 01:48:00 UTC on 2026-12-10. The operator kept its
   output and that of R1 at 20:28:46 UTC on 2026-12-08, and reports their comparison: `cpu.stat`'s
   `usage_usec` of the ten containers, and the `some` and `full` totals of `cpu.pressure` and
-  `memory.pressure` of the ten containers and the root. Each compared counter rose between the two
-  readings, and none reset. The rises, in seconds:
+  `memory.pressure` of the ten containers and the root. By the original outputs (revision 62,
+  below), each `usage_usec` and each `cpu.pressure` total rose between the two readings; so did
+  each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of
+  `cloudflared-nimuairy`, which stayed the same; and none was lower in the second reading. That
+  corrects revision 60's record, from the operator's report, of a rise in each. The rises, in
+  seconds:
   - CPU time, `cpu.stat`'s `usage_usec`: `prometheus` 676.6, `loki` 389.4, `tempo` 178.9,
     `alloy` 216.0, `docker-socket-proxy` 506.4, `grafana` 920.5, `backend-nimuairy` 732.4,
     `postgres-nimuairy` 1103.0, `frontend-nimuairy` 0.2, `cloudflared-nimuairy` 207.6;
@@ -10653,17 +10718,117 @@ stop, beyond their results, are not recorded:
     6330.0; `memory.pressure` `some` 9.0 and `full` 5.6.
 
   The containers' pressure totals were compared too, but their rises are not given to this
-  revision, and none is recorded. The counters of `memory.events` and `memory.events.local` that
+  revision, and none is recorded (their state at revision 60; revision 62 gives them, below). The
+  counters of `memory.events` and `memory.events.local` that
   were read were 0, `pids.events` read `max 0`, and `cpu.stat` read `nr_throttled` 0 and
   `throttled_usec` 0; for which of the ten containers and the root these were read is not stated,
   so this contract records them for none in particular. R1's values themselves, of both readings,
-  and R1 again's other lines stay in the operator's output (above, R1 in this S6);
+  and R1 again's other lines stay in the operator's output (above, R1 in this S6) (their state at
+  revision 60: revision 62 records the event counters for each entity, the values that step 3
+  compares, and R1 again's checks; below, R3's step 3 from the original outputs);
 - **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
   01:52:49 UTC on 2026-12-10. That is not the operator's evaluation. No evaluation of the
   operator's is recorded for any of R3's steps, and R3 has not been evaluated as a whole;
 - **open, for the operator:** R3's evaluation; whether V14 in R3 passes and the order goes on to R4
   (below, R3's step 4 in this S6); how R4 evaluates M7. These steps decide none of them, and
   change no criterion of R3 or R4.
+
+**R3's step 3 from the original outputs** (revision 62) [VPS, USER-REPORTED]. The operator kept
+both outputs of R1's block that step 3 compares, and gave them to this revision in full: R1's of
+2026-12-08 (above, R1 in this S6) and R1 again's of 2026-12-10. They are the operator's copies; no
+record of either SSH session shows them independently of the operator. The first line that each
+prints is its `date -u`, `Tue Dec  8 20:28:46 UTC 2026` and `Thu Dec 10 01:48:00 UTC 2026`, and
+its prompt shows `deploy`. In each, the echo of the command is the text of R1's block above, line
+for line, as compared for this revision. Each prints the ten containers, in the block's order, and
+the root's five lines, and no line that either prints reads `MISMATCH`:
+- **R1 again's checks:** for each of the ten, each of its twelve lines `ok`, and `restarts=0` and
+  `oomkilled=false`, as R1 read them;
+- **the period:** 105554 s, 29 h 19 min 14 s, from one `date -u` to the other. Each run reads its
+  files after its `date -u`, within a run whose length the outputs do not show, so a rise's own
+  period may differ from it by that much [inference: from the block's order];
+- **the values and the rises:** `cpu.stat`'s `usage_usec`, `user_usec` and `system_usec`, and the
+  pressure files' `total=`, are cumulative, in µs. The first table gives them as printed; the
+  second gives their rises, computed for this revision from the outputs, the later reading minus
+  the earlier, in seconds to the µs, and each container's CPU time as a share of one CPU over the
+  period. A `full` total is part of its `some` total, so the two are not added. The root's lines
+  have no `cpu.stat`: R1's block reads none for it;
+- **CPU time:** each container's `usage_usec`, `user_usec` and `system_usec` rose. The ten rises of
+  `usage_usec` add up to 4931.110278 s, 4.6716 % of one CPU over the period. In each reading,
+  `user_usec` plus `system_usec` is within 1 µs of `usage_usec`;
+- **stall time:** every `cpu.pressure` total of the ten and the root rose, and so did every
+  `memory.pressure` total but four: `frontend-nimuairy`'s, `some` 20 and `full` 20, and
+  `cloudflared-nimuairy`'s, `some` 17346 and `full` 15781, are the same in both readings, so those
+  four did not rise (above, the correction in step 3). No total fell, so none reset [inference:
+  from no total falling; a counter that reset and grew back past its earlier value would not
+  show]. In each reading, each `full` total is at most its `some`;
+- **the event counters:** for each of the ten containers and the root, `memory.events` and
+  `memory.events.local` read `low 0 high 0 max 0 oom 0 oom_kill 0`, and `pids.events` `max 0`, in
+  both readings; for each of the ten, `cpu.stat` read `nr_periods`, `nr_throttled` and
+  `throttled_usec` 0 in both. Each is the same in both readings (the third table);
+- **what it is not:** no evaluation of R3's step 3, of R3 or of any of R4's M1 to M7, and no
+  consent. Whether step 3 passes is the operator's evaluation. R4's revisit item on an application
+  container's `cpu.pressure` weighs its rise against "its baseline", which this contract does not
+  quantify; the rises below are given for it, not weighed.
+
+The values as printed in the operator's two outputs, in µs [VPS, USER-REPORTED]:
+
+| Entity | Reading | `usage_usec` | `user_usec` | `system_usec` | `cpu.pressure` `some` | `cpu.pressure` `full` | `memory.pressure` `some` | `memory.pressure` `full` |
+|---|---|---|---|---|---|---|---|---|
+| `prometheus` | R1, 2026-12-08 | 427740403 | 314306484 | 113433919 | 1467127226 | 1363946457 | 2254 | 2194 |
+| `prometheus` | R1 again, 2026-12-10 | 1104308525 | 810739656 | 293568869 | 3900597791 | 3643993215 | 24156 | 19478 |
+| `loki` | R1, 2026-12-08 | 245764189 | 173377963 | 72386226 | 1230930532 | 1220559430 | 4863 | 4805 |
+| `loki` | R1 again, 2026-12-10 | 635146672 | 456789146 | 178357526 | 3351510258 | 3322889777 | 4867 | 4809 |
+| `tempo` | R1, 2026-12-08 | 113670679 | 82376053 | 31294626 | 613138277 | 606993767 | 1660 | 1377 |
+| `tempo` | R1 again, 2026-12-10 | 292562355 | 213853533 | 78708821 | 1649909003 | 1632388826 | 1872 | 1589 |
+| `alloy` | R1, 2026-12-08 | 142156505 | 89258896 | 52897609 | 836386439 | 819262381 | 7375 | 7375 |
+| `alloy` | R1 again, 2026-12-10 | 358160355 | 227384022 | 130776333 | 2195512667 | 2151480703 | 22948 | 22147 |
+| `docker-socket-proxy` | R1, 2026-12-08 | 315045611 | 213941827 | 101103784 | 474121701 | 349528143 | 0 | 0 |
+| `docker-socket-proxy` | R1 again, 2026-12-10 | 821442140 | 554341298 | 267100841 | 1185458718 | 874047277 | 227 | 227 |
+| `grafana` | R1, 2026-12-08 | 597157368 | 450280853 | 146876514 | 2180932372 | 2061503874 | 33823 | 31838 |
+| `grafana` | R1 again, 2026-12-10 | 1517700294 | 1143591662 | 374108632 | 5794086807 | 5498891018 | 113285 | 110556 |
+| `backend-nimuairy` | R1, 2026-12-08 | 13081972755 | 10602369059 | 2479603695 | 20932733460 | 15072204609 | 64009046 | 60969635 |
+| `backend-nimuairy` | R1 again, 2026-12-10 | 13814400051 | 11198744217 | 2615655833 | 22418631835 | 16249302911 | 70855488 | 67704759 |
+| `postgres-nimuairy` | R1, 2026-12-08 | 20542792920 | 13994425816 | 6548367104 | 25346856610 | 19271349393 | 5129871 | 5069075 |
+| `postgres-nimuairy` | R1 again, 2026-12-10 | 21645841797 | 14740950630 | 6904891167 | 26912796165 | 20555857292 | 5612431 | 5548827 |
+| `frontend-nimuairy` | R1, 2026-12-08 | 5328826 | 1956946 | 3371880 | 5613112 | 5593153 | 20 | 20 |
+| `frontend-nimuairy` | R1 again, 2026-12-10 | 5560464 | 2056688 | 3503776 | 6014931 | 5994971 | 20 | 20 |
+| `cloudflared-nimuairy` | R1, 2026-12-08 | 3949130500 | 1887035226 | 2062095274 | 9427391575 | 8260217724 | 17346 | 15781 |
+| `cloudflared-nimuairy` | R1 again, 2026-12-10 | 4156747381 | 1986487378 | 2170260003 | 10233768597 | 8993635277 | 17346 | 15781 |
+| the root | R1, 2026-12-08 | not read | not read | not read | 80633086306 | 41635912009 | 78831971 | 62438266 |
+| the root | R1 again, 2026-12-10 | not read | not read | not read | 91178577333 | 47965893840 | 87828240 | 68054198 |
+
+The rises, R1 again minus R1, in seconds to the µs, and the CPU time's share of one CPU over
+105554 s, computed for this revision:
+
+| Entity | `usage_usec` rise, s | `user_usec` rise, s | `system_usec` rise, s | Share of one CPU | `cpu.pressure` `some` rise, s | `cpu.pressure` `full` rise, s | `memory.pressure` `some` rise, s | `memory.pressure` `full` rise, s |
+|---|---|---|---|---|---|---|---|---|
+| `prometheus` | 676.568122 | 496.433172 | 180.134950 | 0.6410 % | 2433.470565 | 2280.046758 | 0.021902 | 0.017284 |
+| `loki` | 389.382483 | 283.411183 | 105.971300 | 0.3689 % | 2120.579726 | 2102.330347 | 0.000004 | 0.000004 |
+| `tempo` | 178.891676 | 131.477480 | 47.414195 | 0.1695 % | 1036.770726 | 1025.395059 | 0.000212 | 0.000212 |
+| `alloy` | 216.003850 | 138.125126 | 77.878724 | 0.2046 % | 1359.126228 | 1332.218322 | 0.015573 | 0.014772 |
+| `docker-socket-proxy` | 506.396529 | 340.399471 | 165.997057 | 0.4798 % | 711.337017 | 524.519134 | 0.000227 | 0.000227 |
+| `grafana` | 920.542926 | 693.310809 | 227.232118 | 0.8721 % | 3613.154435 | 3437.387144 | 0.079462 | 0.078718 |
+| `backend-nimuairy` | 732.427296 | 596.375158 | 136.052138 | 0.6939 % | 1485.898375 | 1177.098302 | 6.846442 | 6.735124 |
+| `postgres-nimuairy` | 1103.048877 | 746.524814 | 356.524063 | 1.0450 % | 1565.939555 | 1284.507899 | 0.482560 | 0.479752 |
+| `frontend-nimuairy` | 0.231638 | 0.099742 | 0.131896 | 0.0002 % | 0.401819 | 0.401818 | 0.000000 | 0.000000 |
+| `cloudflared-nimuairy` | 207.616881 | 99.452152 | 108.164729 | 0.1967 % | 806.377022 | 733.417553 | 0.000000 | 0.000000 |
+| the root | not read | not read | not read | not read | 10545.491027 | 6329.981831 | 8.996269 | 5.615932 |
+
+The event counters, compared for this revision:
+
+| Entity | `memory.events` | `memory.events.local` | `pids.events` | `cpu.stat`: `nr_periods`, `nr_throttled`, `throttled_usec` | Between the readings |
+|---|---|---|---|---|---|
+| `prometheus` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `loki` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `tempo` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `alloy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `docker-socket-proxy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `grafana` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `backend-nimuairy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `postgres-nimuairy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `frontend-nimuairy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| `cloudflared-nimuairy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
+| the root | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | not read | the same |
 
 **R3's step 4 in this S6** (revision 59) [VPS, USER-REPORTED]. The operator reports R3's step 4 on
 2026-12-10, as `deploy` unless named, each check's time by its `date -u`. Step 7's block, V10's
@@ -12089,7 +12254,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Open (revision 59): the replacement failed on the VPS.** Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again, each compared cumulative counter risen and none reset (§10.3, R3's steps 1 to 3 in this S6). R3 has not been evaluated as a whole, and R4 has not run |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). R3 has not been evaluated as a whole, and R4 has not run |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
