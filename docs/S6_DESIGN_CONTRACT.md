@@ -154,12 +154,13 @@ that V7 to V16 ran in the order of their numbers, so R1, V13, ran once, before V
 again after V16, where step 11 gives R1 after V16. On 2026-12-09 the operator accepted that as a
 second, separate one-time procedural deviation, for that event only: it is no change of step 11's
 order, no second run of R1 and no consent (revision 58). The stack was started on the VPS, from
-`/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. The window has not ended: R3 may not
-run before 20:28:46 UTC on 2026-12-09, 24 h from R1, and its wrapper needs 86400 s of the window
-sampler's samples, which cannot come before 20:54:37 UTC that day. R3 and R4 have not run, S6.5 is
-not complete, S6.7 has not started, and S7 has not started (revisions 57 and 58) (their state at
-revision 58; revision 59 records, of R3, only its step 4, as the operator reports; R4 has not
-run, and S6.5 is not complete).**
+`/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. At revision 58, the window had not
+ended: R3 could not run before 20:28:46 UTC on 2026-12-09, 24 h from R1, and its wrapper needed
+86400 s of the window sampler's samples, which could not come before 20:54:37 UTC that day; R3 and
+R4 had not run (revisions 57 and 58). Of R3, revision 59 records only its step 4, as the operator
+reports: R3's steps 1 to 3, its wrapper among them, are not recorded here (§10.3), and R3 has not
+been evaluated as a whole. R4 has not run, S6.5 is not complete, S6.7 has not started, and S7 has
+not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -12066,9 +12067,10 @@ after R3's step 4 (§10.3, readings after R3's step 4).
 V6 ran once, passed, and its one failed login, `admin:admin`, HTTP 401, is recorded within the
 run of 07:35:55 to 07:35:59 UTC (§10.2), which meets the condition of S6.5's second item; its box
 stays unticked until the close-out. R1 read all `ok` (§10.3), the first part of S6.5's third item,
-but R3's wrapper has not run and R4 has not been evaluated, so that item is not met (their state
-at revision 58; revision 59 records, of R3, only its step 4, as the operator reports, with no
-evaluation, and no reading of R3's wrapper, §10.3). R1 ran once, as V13, before V14 to V16, and
+but R3 has not been evaluated as a whole and R4 has not been evaluated, so that item is not met.
+At revision 58, R3's wrapper had not run. Of R3, revision 59 records only its step 4, as the
+operator reports, with no evaluation; R3's steps 1 to 3, its wrapper among them, are not recorded
+here (§10.3). R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
 pre-start sampler 1833775 is stopped, and the window's sampler 3264002 started at 20:54:37 UTC on
