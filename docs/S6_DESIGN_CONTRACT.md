@@ -1,15 +1,26 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-08: draft for review (revision 56). The current stage is S6.5, the post-start
-verification. On 2026-12-08 the operator started a new S6 session for it under the existing C5
-(revision 55). In that session, V1 to V5 ran and the operator evaluated them as PASS; the operator
-then gave C4, for exactly one run of V6, which ran once, exited 0 with `All checks passed`, and
-which the operator evaluated as PASS, so C4 is used up. V7 to V16 and R1 have not run, and the
-window has not started (revision 56).
+**Status, 2026-12-09: draft for review (revision 58). The current stage is S6.5, the post-start
+verification: the window's sampler has started, and R3 and R4 have not run. On 2026-12-08 the
+operator started a new S6 session for it under the existing C5 (revision 55). In that session, V1
+to V5 ran and the operator evaluated them as PASS; the operator then gave C4, for exactly one run
+of V6, which ran once, exited 0 with `All checks passed`, and which the operator evaluated as PASS,
+so C4 is used up (revision 56).
 On 2026-12-08 the operator also accepted a limited exception for V14, for
 that session only: V14 runs without the containers' log sizes, which need `sudo`, and may be
 recorded as PASS WITH RECORDED EXCEPTION, never as PASS, so that the order may go on to V16 and
-R1; M7 and R3 lack those sizes too (revision 56).
+R1; M7 and R3 lack those sizes too (revision 56). Then the operator evaluated V7 to V13 and V16 as
+PASS, and V14 as PASS WITH RECORDED EXCEPTION, never PASS; V15, optional, was skipped, with no
+result. V13 is R1, read at 20:28:46 UTC on 2026-12-08, every line `ok` for the ten containers; the
+window's 24 h count from it. With the operator's separate consent for each, the pre-start sampler
+1833775 was then stopped, and the window's sampler started as PID 3264002, at 20:54:37 UTC by its
+log's name (revision 57). On 2026-12-09 the operator accepted, as a one-time, historical procedural
+deviation, that the order went on past V14 although its line for the volumes' summary printed
+nothing, which V14's exception does not cover; V14's evaluation, the exception and every criterion
+are unchanged (revision 58). The operator stated that V7 to V16 ran in the order of their numbers,
+so R1 ran once, as V13, before V14 to V16, and not again after V16, where step 11 gives R1 after
+V16; on 2026-12-09 the operator accepted that, too, as a second, separate one-time, historical
+procedural deviation, and step 11's order is unchanged (revision 58).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -117,11 +128,26 @@ operator then gave C4, for exactly one run of V6: V6 ran once, from 07:35:55 UTC
 and exited 0 at 07:35:59 UTC with `All checks passed`, and the operator evaluated it as PASS. C4
 is used up; a second run of V6 needs its own consent (revision 56). The operator then accepted a
 limited exception for V14, for that session; the exception records no result of S6.5
-(revision 56). The stack was started on the VPS, from
-`/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. Step 7 last read its six containers
-running, and after step 8 the readings recorded are the sampler's state and V1 to V6
-(revision 56). The pre-start sampler 1833775 was last confirmed running at 06:45:38 UTC on
-2026-12-08; its current state is unknown. No result of S6.5 after V6 is recorded.**
+(revision 56). After V6, V7 to V16 ran, and the operator evaluated V7 to V13 and V16 as PASS. V14
+ran without its loop over the log sizes, under its exception, and the operator evaluated it as PASS
+WITH RECORDED EXCEPTION, never PASS; its line for the volumes' summary printed nothing, which the
+exception does not cover. V15 was skipped: its tunnel to Alloy's UI ended with `Permission denied
+(publickey)`, for a cause not established, and no IPv6 probe ran. V13, R1, ran at 20:28:46 UTC.
+With the operator's separate consent, the pre-start sampler 1833775, which a precheck read
+running, was stopped with `kill`; its log ends with a complete round, at 20:53:06 UTC, and its stop
+line. With the operator's separate consent for a one-time start, R2, the window's sampler started
+as PID 3264002, for the root and the ten containers, at 20:54:37 UTC by its log's name, and `ps`
+read it running (revision 57). On 2026-12-09 the operator accepted that the order went on past V14
+despite that line, as a one-time procedural deviation for that event only: it is no resolution of
+the line, no widening of V14's exception, no PASS and no consent (revision 58). The operator stated
+that V7 to V16 ran in the order of their numbers, so R1, V13, ran once, before V14 to V16, and not
+again after V16, where step 11 gives R1 after V16. On 2026-12-09 the operator accepted that as a
+second, separate one-time procedural deviation, for that event only: it is no change of step 11's
+order, no second run of R1 and no consent (revision 58). The stack was started on the VPS, from
+`/var/nimuairy-observability`, at 22:31:31 UTC on 2026-12-07. The window has not ended: R3 may not
+run before 20:28:46 UTC on 2026-12-09, 24 h from R1, and its wrapper needs 86400 s of the window
+sampler's samples, which cannot come before 20:54:37 UTC that day. R3 and R4 have not run, S6.5 is
+not complete, S6.7 has not started, and S7 has not started (revisions 57 and 58).**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -913,7 +939,8 @@ running, and after step 8 the readings recorded are the sampler's state and V1 t
     (§10.2);
   - **as of revision 56:** V7 to V16 and R1 have not run, and the window has not started. No stop
     operation for sampler 1833775 is recorded; its current state is unknown. D4's freeze goes on,
-    and S6 does not close.
+    and S6 does not close (its state at revision 56; the bullets of revision 57, below, record V7
+    to V16, R1, the stop of 1833775 and the window's sampler).
 - **V14's limited exception, 2026-12-08** [USER-REPORTED] (revision 56; §4.1, V14 in step 11;
   §10.1, V14's exception):
   - **the decision:** on 2026-12-08 the operator accepted a formal, limited exception that lets
@@ -924,7 +951,64 @@ running, and after step 8 the readings recorded are the sampler's state and V1 t
   - **what it is not:** no PASS of V14, and no reading of the log sizes; no change of V14's block
     or expected values, or of §4.1's rule for any other step; no consent, and no change of C4, C5
     or D4's freeze;
-  - **as of revision 56:** V14 has not run, and no result of S6.5 after V6 is recorded.
+  - **as of revision 56:** V14 has not run, and no result of S6.5 after V6 is recorded (its state
+    at revision 56; the next bullet records V14's run and its outcome).
+- **V7 to V16 and R1, 2026-12-08** [VPS, USER-REPORTED] (revision 57; §10.1, V1 to V16 in this S6;
+  §10.3, R1 in this S6):
+  - **the operator's evaluations:** PASS for V7 to V13 and V16; PASS WITH RECORDED EXCEPTION for
+    V14, under revision 56's exception, never PASS; V15, optional, skipped, with no result and no
+    evaluation;
+  - **V13, R1:** at 20:28:46 UTC, every line `ok` for the ten containers, every `oom` and
+    `oom_kill` 0, every `pids.events` `max 0`, `restarts=0` and `oomkilled=false`. Its cumulative
+    values are the baseline that R3 compares with (revision 58's second bullet, below, records that
+    it ran before V14 to V16, as an accepted deviation);
+  - **V14's gaps:** the log sizes not read, as the exception gives; the line for the volumes'
+    summary printed nothing, which the exception does not cover, and no separate resolution of it
+    is recorded (§10.1, V1 to V16 in this S6) (revision 58's first bullet, below, records the
+    order's going on past it as an accepted deviation, which is no resolution of the line);
+  - **what it is not:** no R3, no R4 and no acceptance of S6.5; no PASS of V14 or of V15.
+- **The stop of 1833775 and the window's sampler, 2026-12-08** [VPS, USER-REPORTED] (revision 57;
+  §4, the stop of 1833775 and the window's sampler; §10.3, the window's sampler in this S6):
+  - **the stop:** with the operator's separate, explicit consent to a one-time stop of PID 1833775,
+    and of that PID only. A precheck read it running `s6-sampler.sh`; then `kill 1833775`; `pgrep`
+    then listed no sampler, and its log ends with a complete round, at 20:53:06 UTC, and
+    `# s6-sampler stopped at 1796763196`;
+  - **R2:** with the operator's separate, explicit consent to a one-time start of the window's
+    sampler, as §10.3's R2 gives, within C5. A precheck read no sampler running and the script's
+    SHA-256 as this contract's block's; the start command ran once: PID 3264002, its log
+    `~/s6-sample-20261208T205437Z.log`, 20:54:37 UTC by its name, for the root and the ten
+    containers; `ps` then read it in state `S`;
+  - **what it is not:** no coverage, no R3 and no window passed. Whether 3264002 runs after that
+    `ps` is not recorded. Neither consent covers any other operation. D4's freeze goes on, and S6
+    does not close.
+- **The order's deviation after V14, 2026-12-09** [USER-REPORTED] (revision 58; §4 and §4.1, the
+  order's deviation after V14):
+  - **the deviation:** step 11 went on past V14 although its line for the volumes' summary printed
+    nothing, which revision 56's exception does not cover, with no resolution of it recorded;
+  - **the decision:** on 2026-12-09 the operator explicitly accepted it, as a one-time, historical
+    procedural deviation, for that event only, and no precedent;
+  - **what it is not:** no widening of V14's exception, no PASS, and no change of V14's
+    evaluation, PASS WITH RECORDED EXCEPTION, or of its criteria. The volumes are not verified and
+    have no starting values of their own. It is no consent, and authorizes no VPS operation;
+  - **as of revision 58:** R3 and R4 have not run, and S6.5 is not complete. Whether R3's V14
+    again may be recorded without the log sizes, how R4 evaluates M7, whether the line's command
+    changes, and whether the session of the stop and the start was started under C5, stay open.
+- **The order of R1, 2026-12-09** [USER-REPORTED] (revision 58; §4 and §4.1, the order of R1):
+  - **the order:** the operator stated that V7 to V16 ran in the order of their numbers: V13, R1's
+    one run, at 20:28:46 UTC; then V14; V15, optional, skipped; then V16. R1 did not run again after
+    V16. The stop of 1833775 and the start of the window's sampler came later, after R1. The SSH
+    session of these operations ended with a forced restart of the operator's laptop, and no more
+    of its history can be recovered;
+  - **the deviation:** step 11 gives R1 after V7 to V16 (§4.1), so R1's run before V14 to V16,
+    with no run after V16, deviated from it;
+  - **the decision:** on 2026-12-09 the operator explicitly accepted it, as a separate one-time,
+    historical procedural deviation, for that event only, and no precedent. The acceptance came
+    after the event. It is not the deviation after V14, above, and neither is the other's ground;
+  - **what it is not:** no change of step 11's order or of R1's block; no second run of R1; no
+    change of R1's readings or of V13's evaluation, PASS. It is no consent, and authorizes no VPS
+    operation;
+  - **as of revision 58:** R3 and R4 have not run, and S6.5 is not complete. It settles none of the
+    questions that the bullet above leaves open.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -2582,6 +2666,117 @@ Revisions:
     §4 as given beyond C5, C3a, C3b and C4, which V6 used: not C1. Of the session, it records the
     sampler's state before V1, and V1 to V6, only: V7 to V16 and R1 have not run, and the window
     has not started.
+- **57** (2026-12-08), V7 to V16 and R1, the stop of the pre-start sampler 1833775, and the start
+  of the window's sampler [VPS, USER-REPORTED]. No gate criterion, threshold, decision of §13.3,
+  procedure, command or block changes, V14's and §10.3's included, no entry of G6's exception
+  register changes, and none is added:
+  - **V7 to V16:** the operator evaluated V7 to V13 and V16 as PASS. V7 ran through a PuTTY tunnel
+    as `root`, its three data sources' tests positive, and `"status":"OK"` for each from the VPS;
+    `appUrl` read `http://localhost:3000/`, and no share link was created. V8 read `alloy` `up` and
+    `nimuairy-api` `down`, its `lastError` cut short. V14 ran without its loop, under revision 56's
+    exception, and the operator evaluated it as PASS WITH RECORDED EXCEPTION, never PASS; its line
+    for the volumes' summary printed nothing, which the exception does not cover, and no separate
+    resolution of it is recorded. V15, optional, was skipped: its tunnel attempt ended with
+    `Permission denied (publickey)`, for a cause not established, and no IPv6 probe ran; it has no
+    result and is no PASS. V16 read the four application containers as before, and the smoke URL
+    below 400;
+  - **R1:** V13, at 20:28:46 UTC, every line `ok` for the ten containers, every `oom` and
+    `oom_kill` 0, and every `pids.events` `max 0`; the root's `cpu.pressure` `avg10` read 24.06 for
+    `some` and 13.30 for `full` at that moment, no criterion of V13. The operator evaluated it as
+    PASS. Its cumulative values are R3's baseline;
+  - **the stop of 1833775:** with the operator's separate consent, for that PID only: read running,
+    `kill`, no sampler listed after it, and its log ending with a complete round, at 20:53:06 UTC,
+    and its stop line, at epoch 1796763196;
+  - **R2:** with the operator's separate consent, translated: "yes, I give consent to a one-time
+    start of the measurement window's sampler as §10.3, R2, gives", within C5: the script's SHA-256
+    checked, the start command once, PID 3264002, its log `~/s6-sample-20261208T205437Z.log`,
+    20:54:37 UTC by its name, and `ps` reading it in state `S`. That is the start, not the window;
+  - **V6's output:** its lines, which revision 56 did not give, as the operator reported them
+    (§10.2);
+  - **not recorded:** the times of V7 to V12 and V14 to V16; the smoke URL's exact status; the full
+    `lastError`; the `prometheus` target's health in V8, and the `NoNewPrivs` lines in V11; the
+    stop's consent's wording and time, and the start's consent's time; whether the SSH session of
+    the stop and the start was started as an S6 session under C5 by a statement; R1's baseline
+    values, which stay in the operator's output; any reading of 3264002 after its `ps`; Alloy's
+    address on `docker-api`, which V9 read and §5 keeps out of this contract;
+  - **where:** the status (its opening and closing sentences, two bullets, and a note in each of
+    revision 56's two bullets); §4 (a note in the session of revision 55, a note after V1 to V6,
+    and a paragraph); §4.1 (a note in V14's exception, and a paragraph); §5's run list; §10.1 (V1
+    to V16 in this S6); §10.2 (V6 in this S6); §10.3 (R1 in this S6, the window's sampler in this
+    S6, and a note to M7); §10's sampling record (a note in revision 54's block, and a block); §12
+    (a sentence in V14's bullet, and a bullet); §14 (notes in nine rows, and a row); §15 (a note);
+    §17 (its introduction). The entries of this history are not annotated;
+  - **unchanged:** V14's block and expected values, and revision 56's exception with its scope;
+    every other check, block and criterion of §10; the window's requirements, R3's steps and their
+    order, and R4's criteria, M7's included; §4.1's rule for every step; C4's and C5's scopes and
+    requirements, C4 used up, and D4's freeze; D1 to D7; every VPS procedure, command and block;
+    the earlier records. This revision gives no consent itself, and records no consent of §4 as
+    given beyond C5, C3a, C3b and C4, which V6 used: not C1. The stop's and the start's consents
+    are the operator's own consents for those two actions (§11's rules). Whether R3's V14 again may
+    be recorded without the log sizes, and how R4 evaluates M7 with its gaps, stay the operator's
+    separate decisions. R3 and R4 have not run, and S6.5 is not complete.
+- **58** (2026-12-09), the operator's acceptance of two one-time, historical procedural
+  deviations, each on its own: the order's going on past V14, and R1's run, as V13, before V14 to
+  V16 [USER-REPORTED]. No gate criterion, threshold, decision of §13.3, procedure, command or block
+  changes, V14's and R1's included, nor step 11's order; no entry of G6's exception register
+  changes, and none is added:
+  - **the deviation after V14:** revision 56's exception lets the order go on past V14 only with
+    V14's other readings as it expects, the volumes' values recorded among them. V14's line for
+    the volumes' summary printed nothing, which the exception does not cover, and the order went
+    on, with no resolution of it recorded, where §4.1's rule stops it;
+  - **the decision:** on 2026-12-09 the operator explicitly accepted that deviation, translated:
+    "The operator accepts the historical procedural deviation concerning the continuation of the
+    order after this result." Its time is not recorded;
+  - **its scope:** that one event only, the order's going on past V14's reading of 2026-12-08,
+    which ran in the session of revision 55. The acceptance came after it, and is no precedent for
+    any later run or any other step;
+  - **what it is not:** no widening of revision 56's exception, which keeps its scope; no statement
+    that the empty output is as expected, or that the volumes are verified; no change of V14's
+    criteria, and no PASS for the missing reading: V14's evaluation stays PASS WITH RECORDED
+    EXCEPTION, never PASS; no consent to repeat V14, and no consent to any VPS operation;
+  - **the order of R1:** the operator stated that V7 to V16 ran in the order of their numbers:
+    V13, R1's one run, at 20:28:46 UTC; then V14; V15, optional, skipped; then V16. R1 did not run
+    again after V16, and the stop of 1833775 and the start of the window's sampler came later,
+    after R1. The SSH session of these operations ended with a forced restart of the operator's
+    laptop, and no more of its history can be recovered;
+  - **the deviation of R1's order:** step 11 gives V7 to V16, then R1 (§4.1). R1 ran before V14 to
+    V16, and not again after V16, so the order deviated from step 11's. Revision 57 did not record
+    that as a deviation;
+  - **the decision on it:** on 2026-12-09 the operator explicitly accepted it, as a separate,
+    one-time, historical procedural deviation. Its time is not recorded. The order was not
+    accepted when R1 ran: the acceptance came after it;
+  - **its scope:** that one event only, R1's one run, as V13, at 20:28:46 UTC on 2026-12-08, before
+    V14 to V16, with no run after V16. It is no precedent for any later run, R3's R1 again
+    included, or for any other step;
+  - **what it is not:** no change of step 11's order or of R1's block; no second run of R1; no
+    change of R1's readings, of V13's evaluation, PASS, or of the window's requirements; no consent
+    to run R1 again, and no consent to any VPS operation;
+  - **each on its own:** the two deviations are separate. Neither is the other's ground, neither
+    changes the other's scope, and neither widens revision 56's exception;
+  - **revision 57's records corrected:** §5's run list gave V14's lines before R1's block; it now
+    gives V7 to V16's commands in the order of their numbers. Revision 57's other records of the
+    order keep their wording, with a note of revision 58 in the status's bullet and in §4.1;
+  - **not decided:** whether the SSH session of the stop and the start was started as an S6
+    session under C5; whether R3's V14 again may be recorded without the log sizes; how R4
+    evaluates M7 without the logs' and the volumes' starting values; whether the line's command
+    changes; whether the log of 1833775, not read out from G13b's last readout to its stop, is read
+    out. Each stays open, for the operator's separate decision;
+  - **where:** the status (its opening and closing sentences, two bullets, and two notes in
+    revision 57's first bullet); §4 (two paragraphs); §4.1 (two notes in revision 57's paragraph,
+    and two paragraphs); §5's run list; §10.1 (a sentence in V1 to V16 in this S6, and a paragraph
+    after V14's readings); §10.3 (a sentence in R1 in this S6, and one in M7's note on the
+    volumes); §12 (a sentence in V14's bullet, and a bullet); §14 (a note in the row of V14's line
+    for the volumes' summary); §17 (its introduction). The status's date is 2026-12-09, the day of
+    the decisions. The entries of this history are not annotated;
+  - **unchanged:** V14's block, expected values and criteria, and revision 56's exception with its
+    scope and conditions; V14's evaluation; R1's block, its readings and V13's evaluation; every
+    other check, block and criterion of §10; the window's requirements, R3's steps and their order,
+    and R4's criteria, M7's included; §4.1's rule for every step, and step 11's row and its order;
+    C4's and C5's scopes and requirements, C4 used up, and D4's freeze; D1 to D7; every VPS
+    procedure, command and block; the earlier records, apart from §5's run list, above. This
+    revision records no VPS operation, gives no consent itself, and records no consent of §4 as
+    given beyond C5, C3a, C3b and C4, which V6 used: not C1. R3 and R4 have not run, and S6.5 is
+    not complete.
 
 ## 1. Purpose and scope
 
@@ -2896,7 +3091,8 @@ V6).
 - **the transition to the window:** the statement names its preparation. §10.3's steps that change
   the VPS's state, the stop of the pre-start sampler with `kill` and the start of the window's
   sampler after R1, are not recorded as run. The stop of 1833775 needs the operator's own consent
-  (§11's rules; §10, the sampling record), and none is recorded.
+  (§11's rules; §10, the sampling record), and none is recorded (its state at revision 55;
+  revision 57, below, records both, each with the operator's own consent).
 
 The rule above, and the deviations of revisions 51 and 54 with their scopes, are unchanged.
 
@@ -2923,7 +3119,64 @@ session that the operator started under C5 (above), in this order:
 As of revision 56, V7 to V16 and R1 have not run, and the window has not started. No stop
 operation for sampler 1833775 is recorded; its current state is unknown. D4's freeze goes on, and
 S6 does not close. C4 and C5 keep the scopes that the table above gives them, and the rule above
-is unchanged.
+is unchanged (their state at revision 56; revision 57 records V7 to V16 and R1 in §10.1 and §10.3,
+and, below, the stop of 1833775 and the window's sampler).
+
+**The stop of 1833775 and the window's sampler, 2026-12-08** (revision 57) [VPS, USER-REPORTED].
+After V7 to V16 and R1 (§10.1; §10.3, R1 in this S6), in a new SSH session, as `deploy`, in this
+order (§10, the sampling record):
+1. **the stop's consent:** the operator gave a separate, explicit consent to a one-time stop of the
+   pre-start sampler, PID 1833775, the operator's own consent that §11's rules require. Its
+   wording and its time are not recorded;
+2. **the stop:** a precheck, read-only, read 1833775 running `s6-sampler.sh`; then
+   `kill 1833775`, once;
+3. **the start's consent:** the operator gave a separate, explicit consent, translated: "yes, I
+   give consent to a one-time start of the measurement window's sampler as §10.3, R2, gives". The
+   window's sampler is within C5's scope (the table above); this is the operator's own consent for
+   the action, as §11's rules require. Its time is not recorded;
+4. **the start:** after a precheck, read-only, §10.3's start command for the window ran once: PID
+   3264002 (§10.3, the window's sampler in this S6).
+
+- **their scope:** each consent covered its one operation. Neither covers a second stop or start,
+  a stop of 3264002, R3, a recovery action of §11, or any other operation that changes the VPS's
+  state;
+- **the session:** whether the operator started that SSH session as an S6 session under C5, by a
+  statement, as the sessions of revisions 53 to 55 were started, is not recorded. Its reads were
+  read-only; how they stand against the rule above is not recorded either;
+- **unchanged:** C4 stays used up; C5's scope, the rule above, and the deviations of revisions 51
+  and 54 with their scopes; D4's freeze goes on, and S6 does not close.
+
+**The order's deviation after V14, 2026-12-09** (revision 58) [USER-REPORTED]. On 2026-12-09 the
+operator explicitly accepted a one-time, historical procedural deviation: step 11 went on past V14
+although V14's line for the volumes' summary printed nothing, which revision 56's exception does
+not cover (§4.1, the order's deviation after V14). As to this section's boundaries:
+- **apart from V14's exception:** the acceptance is procedural, about the order's going on.
+  Revision 56's exception is technical, about V14's reading without the containers' log sizes.
+  Each stands on its own: the acceptance does not widen the exception, and the exception does not
+  cover the volumes' line;
+- **as no consent:** it gives no C1, C2, C5, C3a, C3b or C4, and widens none. It is no consent to
+  repeat V14, to a stop or start of a sampler, to a recovery action of §11, or to any other VPS
+  operation, and it authorizes none: the operator still runs every VPS command, and the agent
+  never connects to the VPS;
+- **not the session:** it does not settle whether the SSH session of the stop and the start was
+  started as an S6 session under C5 (above, the stop of 1833775 and the window's sampler); that
+  stays not recorded.
+
+**The order of R1, 2026-12-09** (revision 58) [USER-REPORTED]. On 2026-12-09 the operator
+explicitly accepted a second, separate one-time, historical procedural deviation: R1 ran once, as
+V13, at 20:28:46 UTC on 2026-12-08, before V14 to V16, and not again after V16, where step 11 gives
+R1 after V7 to V16 (§4.1, the order of R1). As to this section's boundaries:
+- **apart from the deviation after V14:** each acceptance stands on its own. Neither is the
+  other's ground, neither changes the other's scope, and neither widens revision 56's exception;
+- **as no consent:** it gives no C1, C2, C5, C3a, C3b or C4, and widens none. It is no consent to
+  run R1 again, to R3, to a stop or start of a sampler, to a recovery action of §11, or to any
+  other VPS operation, and it authorizes none: the operator still runs every VPS command, and the
+  agent never connects to the VPS;
+- **not the session:** it does not settle whether the SSH session of the stop and the start was
+  started as an S6 session under C5 (above, the stop of 1833775 and the window's sampler); that
+  stays not recorded.
+
+The rule above, and the deviations of revisions 51 and 54 with their scopes, are unchanged.
 
 ### 4.1 The order of S6
 
@@ -3280,10 +3533,101 @@ decision:
   Whether R3's V14 again may be recorded without the sizes, and how R4 evaluates M7 with the gap,
   are the operator's separate decisions; this revision makes neither;
 - **as of revision 56:** V14 has not run, and no result of S6.5 after V6 is recorded (§4, V1 to
-  V6 in the session of revision 55).
+  V6 in the session of revision 55) (its state at revision 56; revision 57, below, records V14's
+  run).
 
 The decision is no consent and changes no state on the VPS. Apart from V14's admission of the new
 outcome in that session, the order, the rule above and each step's needs are unchanged.
+
+**Step 11 on 2026-12-08: V7 to V16, R1 and the window's sampler** (revision 57) [VPS,
+USER-REPORTED]. After V6, V7 to V16 ran (§10.1, V1 to V16 in this S6):
+- **V7 to V13 and V16:** the operator evaluated each as PASS. V13 is R1, read at 20:28:46 UTC
+  (§10.3, R1 in this S6) (it ran before V14 to V16, and not again after V16: revision 58, below,
+  records that as a procedural deviation, which the operator accepted on 2026-12-09);
+- **V14:** under revision 56's exception, the operator evaluated it as PASS WITH RECORDED
+  EXCEPTION, never PASS. That exception covers only V14's run without the containers' log sizes,
+  not an empty output of V14's line for the volumes' summary, so it did not authorize the order to
+  go on past V14. Its line for the volumes' summary printed nothing; the exception does not cover
+  that line, and no separate resolution of it is recorded (§10.1; §14) (as to that line, revision
+  58, below, records the order's going on as a procedural deviation, which the operator accepted
+  on 2026-12-09);
+- **V15:** optional and skipped, with no result; not required for acceptance (§10.1);
+- **the window's sampler:** after R1, 1833775 was stopped and the window's sampler, 3264002,
+  started, each with the operator's own consent (§4, the stop of 1833775 and the window's sampler;
+  §10.3, the window's sampler in this S6);
+- **as of revision 57:** R3 and R4 have not run. Step 11 is not complete, and step 12, the
+  close-out, is not reached.
+
+This revision is no consent and changes no state on the VPS. The order, the rule above and each
+step's needs are unchanged.
+
+**The order's deviation after V14** (revision 58) [USER-REPORTED]. Revision 56's exception lets
+V14 be recorded as PASS WITH RECORDED EXCEPTION, and the order go on, only with V14's other
+readings as it expects, the volumes' values recorded as the window's starting values among them;
+any other outcome stops the order there, as the rule above gives (above, V14 in step 11; §10.1,
+V14's exception). V14's line for the volumes' summary printed nothing, so no volume has a starting
+value of its own, and the exception does not cover that. No resolution of it was recorded, and the
+order went on: V15, optional, was skipped, V16 ran, and the window's sampler followed (revision 57,
+above); R1, V13, had run before V14 (below, the order of R1). So the order deviated from the rule
+above: a procedural deviation. On 2026-12-09 the operator explicitly accepted it. The operator's
+record of the decision gives, translated: "The operator accepts the historical procedural
+deviation concerning the continuation of the order after this result." Its time is not recorded.
+Its scope, as the operator gave it:
+- **one-time and historical:** only this event, the order's going on past V14's reading of
+  2026-12-08, which ran in the session of revision 55. The acceptance came after the order went
+  on, and does not place a resolution before it. It is no precedent for any later run, R3's V14
+  again included, or for any other step;
+- **apart from V14's outcome:** V14 stays as revision 57 records it, the operator's evaluation
+  under revision 56's exception, PASS WITH RECORDED EXCEPTION, never PASS. The acceptance does not
+  widen that exception or meet its condition on the volumes' values. It does not record the empty
+  output as expected, the volumes as verified or as having starting values, or the missing reading
+  as passed;
+- **nothing changed:** V14's block, its expected values and its criteria; R3's steps and R4's
+  criteria, M7's included; the rule above, for every step;
+- **not decided by it:** whether R3's V14 again may be recorded without the containers' log sizes;
+  how R4 evaluates M7 without the logs' and the volumes' starting values; whether the line's
+  command changes; whether the SSH session of the stop and the start was started as an S6 session
+  under C5 (§4). Each stays open, for the operator's separate decision;
+- **as of revision 58:** R3 and R4 have not run. Step 11 is not complete, and step 12, the
+  close-out, is not reached.
+
+The decision is no consent, authorizes no VPS operation and changes no state on the VPS (§4, the
+order's deviation after V14). Apart from the order's going on past V14 in that one event, the
+order, the rule above and each step's needs are unchanged.
+
+**The order of R1** (revision 58) [USER-REPORTED]. Step 11 gives V7 to V16, then R1, then the
+window's sampler (the table above), and revision 56's exception lets the order go on "to V16 and
+R1, as step 11 gives" (above, V14 in step 11). That is the order required. The order in which the
+checks ran is the operator's statement: V7 to V16 ran in the order of their numbers. V13 was R1's
+block, its one run, at 20:28:46 UTC on 2026-12-08 (§10.3, R1 in this S6); then V14; V15, optional,
+was skipped; then V16. R1 did not run again after V16. The stop of 1833775 and the start of the
+window's sampler came later, after R1 (§4, the stop of 1833775 and the window's sampler). The
+operator reported that the SSH session of these operations ended with a forced restart of the
+operator's laptop, and that no more of its history can be recovered. So R1 ran before V14 to V16,
+not after V16 as step 11 gives: a procedural deviation, which revision 57 did not record as one.
+On 2026-12-09 the operator explicitly accepted it, as a separate, one-time, historical procedural
+deviation. Its time is not recorded. Its scope:
+- **one-time and historical:** only this event, R1's one run, as V13, at 20:28:46 UTC on
+  2026-12-08, before V14 to V16, with no run of R1 after V16. The order was not accepted when R1
+  ran: the acceptance came after it, and does not place a decision before it. It is no precedent
+  for any later run, R3's R1 again included, or for any other step;
+- **apart from the deviation after V14:** the two deviations are separate (above, the order's
+  deviation after V14). Neither is the other's ground, neither changes the other's scope or its
+  acceptance, and neither widens revision 56's exception;
+- **apart from R1's reading:** R1's readings and the operator's evaluation of V13, R1, as PASS
+  stay as revision 57 records them (§10.3, R1 in this S6); the window still counts from that
+  reading;
+- **nothing changed:** step 11's row and its order; R1's block; the window's requirements, R3's
+  steps and their order, and R4's criteria; the rule above, for every step;
+- **not decided by it:** none of the questions that the deviation after V14 leaves open (above),
+  and not whether the log of 1833775, not read out from G13b's last readout to its stop (§10, the
+  sampling record), is read out. Each stays open, for the operator's separate decision;
+- **as of revision 58:** R3 and R4 have not run. Step 11 is not complete, and step 12, the
+  close-out, is not reached.
+
+The decision is no consent, authorizes no VPS operation and changes no state on the VPS (§4, the
+order of R1). Apart from R1's run before V14 to V16 in that one event, the order, the rule above
+and each step's needs are unchanged.
 
 ## 5. Conventions
 
@@ -3406,6 +3750,17 @@ outcome in that session, the order, the rule above and each step's needs are unc
   and the root's `memory.events` and `MemAvailable`. Then step 7's block once; then, outside the
   contract's blocks, a loop that repeated step 7's line for Loki, up to 12 times 10 s apart, which
   ended at its first attempt; then step 8's block once (revision 54; §10, the sampling record).
+  On 2026-12-08, as `deploy` unless named: in the session of revision 55, a read of the sampler's
+  state, read-only, outside the contract's blocks; V1 to V5's commands; under C4, §10.2's block
+  once (revision 56). Then V7 to V16's commands, in the order of their numbers (revision 58): V7
+  through a tunnel from the operator's computer, as `root` (D2), and its data sources' block on the
+  VPS; R1's block, once, as V13; V14's first four lines, without its loop; V15's tunnel attempted
+  from the operator's computer, which failed with `Permission denied (publickey)`; P3's block and
+  the smoke URL for V16, with no run of R1's block after it. Then, in a new SSH session: a
+  precheck, read-only; `kill 1833775` once, with the operator's own consent; `pgrep` and `tail` of
+  its log, read-only; a precheck with `pgrep` and `sha256sum`, read-only; with the operator's own
+  consent, within C5, §10.3's start command for the window once; then `ps`, the `.out` file and a
+  listing of the new log, read-only (revision 57; §4; §10.1; §10.3; §10, the sampling record).
   Each block passes `bash -n` once its placeholders are filled in. The sampler, the
   readout and a few helpers also ran against simulated input, locally (§10.3); P7a and P9
   against the real `getent`, and P7a to P7c and P10 against fixture files, a fixture dpkg
@@ -9068,6 +9423,102 @@ step 11):
   - An IPv4 probe proves nothing here: the provider maps only SSH to the VPS
     ([VPS_FIREWALL.md](VPS_FIREWALL.md)).
 
+**V1 to V16 in this S6** (revisions 56 and 57) [VPS, USER-REPORTED]. On 2026-12-08, after the
+first `up` (§9), in the order of the table, the operator running every command, as `deploy` on the
+VPS unless named. Each outcome is the operator's evaluation. A reading that this record does not
+give is not recorded; the times of V7 to V12 and V14 to V16 are not recorded. The order is the
+operator's statement (revision 58): V13, R1's one run, came before V14 to V16, and R1 did not run
+again after V16, where step 11 gives R1 after V16; the operator accepted that on 2026-12-09 as a
+one-time procedural deviation (§4.1, the order of R1).
+
+| # | Reading | The operator's evaluation |
+|---|---|---|
+| V1 to V5 | Read-only, in the session of revision 55 (§4, V1 to V6 in the session of revision 55) | PASS (revision 56) |
+| V6 | Once, under C4, from 07:35:55 UTC: `All checks passed`, exit 0 at 07:35:59 UTC (§10.2, V6 in this S6) | PASS (revision 56) |
+| V7 | Below | PASS |
+| V8 | `alloy` `up`; `nimuairy-api` `down`, as expected until S7: the backend is on no network of the stack. Its `lastError` was cut short by `grep`, so its full value is not known. The `prometheus` target's health is not in the reading reported | PASS |
+| V9 | Alloy started at `2026-12-07T22:31:46.498014835Z`, `restarts=0`; its address on `docker-api` read, and used for the proxy's count (§5 keeps it out of this contract); 36 log lines, 0 discovery errors; the proxy's blocked requests 0, from Alloy 0. It shows nothing of log collection, which is S7's | PASS |
+| V10 | `docker-socket-proxy` running, healthy, `restarts=0`; in the logs read, no `socket not available`, no `permission denied` and no `blocked request` | PASS |
+| V11 | Every UID and GID as expected; the socket's GID 988, and only the proxy in its group; Grafana's GID 0, its image's. The `NoNewPrivs` lines are not in the reading reported | PASS |
+| V12 | The mounts as expected, the configuration in read-only bind mounts; the owners below | PASS |
+| V13 | R1's block, at 20:28:46 UTC (§10.3, R1 in this S6) | PASS |
+| V14 | Below: the first four lines, without the loop over the log sizes | PASS WITH RECORDED EXCEPTION, never PASS (§4.1, V14 in step 11) |
+| V15 | Skipped, below | None: no result, and no PASS. Not required for acceptance |
+| V16 | P3's two commands and the smoke URL, below | PASS |
+
+- **V7:** a PuTTY tunnel from the operator's computer, local port 13000 to the VPS's
+  `127.0.0.1:3000`, as `root`, the account D2 chose. The operator logged in with the saved
+  credentials, ran the test of Prometheus, Loki and Tempo, each positive, and changed nothing in
+  Grafana's configuration. `grafanaBootData.settings.appUrl` read `http://localhost:3000/`, the
+  default that step 4 names. No share link was created, so how such a link behaves through the
+  tunnel is not verified. The data sources' block, on the VPS, as `deploy`, printed
+  `"status":"OK"` for each of the three.
+- **V12's owners**, per volume of `nimuairy-observability_`: `tempo-data` and `alloy-data` as
+  expected, and the others recorded:
+
+  | Volume | Entries | Owners |
+  |---|---:|---|
+  | `prom-data` | 42 | all `65534:65534` |
+  | `loki-data` | 30 | all `10001:10001` |
+  | `tempo-data` | 9 | all `10001:10001` |
+  | `grafana-data` | 660 | all `472:0` |
+  | `alloy-data` | 5 | all `473:473` |
+
+- **V14**, under revision 56's exception (above):
+  - `df -hT /`: ext4, 45G, 5.8G used, 37G available, 14 %;
+  - `docker system df`: images 11, 10 active, 4.327GB, 59.41MB reclaimable; containers 10, 10
+    active, 221.2kB, 0B reclaimable; local volumes 6, 6 active, 130.2MB, 0B reclaimable; build
+    cache 0;
+  - the volumes' summary, `docker system df -v` through `sed` and `grep`: no output. The
+    per-volume sizes were not read; the only reading of the volumes is the total of the six local
+    volumes above, one more than the stack's five (§2.4);
+  - `LogConfig`: `json-file {}` for each of the six, as expected (D5);
+  - the loop over the log sizes: not run, as the exception gives. The log sizes are not read: they
+    have no starting value, and are neither verified nor assumed correct.
+
+  The operator evaluated V14 as PASS WITH RECORDED EXCEPTION, never PASS. The exception covers only
+  the loop over the log sizes; this revision does not widen it to the volumes' line, and records no
+  separate resolution of that line's empty output (§14). The readings above are the window's
+  starting values for the disk and for Docker's totals (§10.3, M7).
+
+  On 2026-12-09 the operator accepted, as a one-time procedural deviation, that the order went on
+  past V14 despite the volumes' line (revision 58; §4.1, the order's deviation after V14). It
+  changes nothing above: the line printed nothing, no volume has a starting value of its own, the
+  volumes are not verified, V14's evaluation stays PASS WITH RECORDED EXCEPTION, never PASS, and
+  revision 56's exception keeps its scope.
+- **V15**, optional: skipped. An attempt at the tunnel to Alloy's UI, from PowerShell's OpenSSH
+  on the operator's computer, ended with `Permission denied (publickey)`; the operator decided to
+  go on to V16 without repeating it. Its cause is not established: that PowerShell's OpenSSH used
+  another key than PuTTY is a hypothesis, not shown. The external IPv6 probe did not run. V15 is
+  not required for acceptance, so its skip does not stop the order; U12 and the Alloy UI's tunnel
+  stay as §14 gives them.
+- **V16:** P3's two commands, then the smoke URL, `<smoke-url>` (§5). `docker ps -a`:
+
+  | Container | Status |
+  |---|---|
+  | `alloy` | Up 22 hours |
+  | `grafana` | Up 22 hours (healthy) |
+  | `docker-socket-proxy` | Up 22 hours (healthy) |
+  | `loki` | Up 22 hours |
+  | `tempo` | Up 22 hours |
+  | `prometheus` | Up 22 hours (healthy) |
+  | `cloudflared-nimuairy` | Up 3 weeks |
+  | `frontend-nimuairy` | Up 3 weeks |
+  | `backend-nimuairy` | Up 3 weeks (healthy) |
+  | `postgres-nimuairy` | Up 3 weeks (healthy) |
+
+  `docker inspect` of the four application containers:
+
+  | Container | `StartedAt` | `RestartCount` | `OOMKilled` | Memory | PIDs |
+  |---|---|---:|---|---:|---:|
+  | `postgres-nimuairy` | `2026-11-12T21:17:09.518537713Z` | 0 | false | 536870912 | 256 |
+  | `backend-nimuairy` | `2026-11-12T21:17:15.678002285Z` | 0 | false | 1879048192 | 1024 |
+  | `frontend-nimuairy` | `2026-11-12T21:18:30.210056571Z` | 0 | false | 134217728 | 128 |
+  | `cloudflared-nimuairy` | `2026-11-12T21:18:31.47853757Z` | 0 | false | 268435456 | 128 |
+
+  The smoke URL answered with a status below 400; its exact code is not in the reading reported.
+  V16 is no measure of the application's performance, and says nothing of the URL after it.
+
 ### 10.2 The production check (V6)
 
 **Consent:** C4, for **one** run.
@@ -9108,6 +9559,17 @@ env -u GRAFANA_AUTH -u OBSERVABILITY_COMPOSE_FILES -u SHELLOPTS -u BASH_ENV bash
   A second run needs its own consent.
 - **What P-R4 shows here:** the database holds the file's password. That is evidence only because V3
   showed that `grafana-data` is new.
+
+**V6 in this S6** (revisions 56 and 57) [VPS, USER-REPORTED]. Once, under C4, on 2026-12-08, after
+the operator confirmed that nobody had logged in to Grafana since `t_up` (§4, V1 to V6 in the
+session of revision 55): start 07:35:55 UTC, `All checks passed`, exit 0 at 07:35:59 UTC. The
+operator evaluated it as PASS (revision 56). Its output, as the operator reported it (revision 57),
+included: the six containers; only Grafana with a host port, `127.0.0.1:3000`, and no other
+service's port published; the checks of the internal ports; Grafana's `/api/health` HTTP 200;
+P-R3's check of the secret file and of no password in the environment; and P-R4: the configured
+login succeeding, one failed `admin:admin` login, HTTP 401, and the anonymous requests HTTP 401.
+So the run's one failed login lies between 07:35:55 and 07:35:59 UTC. C4 is used up; a second run
+needs its own consent.
 
 ### 10.3 Resources
 
@@ -9226,6 +9688,21 @@ done
 - `cpu.stat`'s `usage_usec` and the pressure files' `total=` are cumulative: R3 subtracts R1's values,
   with no sampling. They feed the CPU weights' "Reconsider when"
   ([DEFERRED_WORK, CPU weights](DEFERRED_WORK.md#s44--cpu-weights)).
+
+**R1 in this S6** (revision 57) [VPS, USER-REPORTED]. R1's block ran as V13 at 20:28:46 UTC on
+2026-12-08, after the first `up`. It ran once, in V13's place, so before V14 to V16, and not again
+after V16, where step 11 gives R1 after V16; the operator accepted that on 2026-12-09 as a
+one-time procedural deviation (revision 58; §4.1, the order of R1). For each of the ten containers
+every line read `ok`: `HostConfig.Memory`, `HostConfig.MemorySwap`, `HostConfig.PidsLimit`,
+`HostConfig.OomScoreAdj`, `memory.max`, `memory.swap.max`, `memory.oom.group`, `pids.max`,
+`cpu.max`, `oom_score_adj`, `Delegate=yes` and `OOMPolicy=continue`; each read `restarts=0` and
+`oomkilled=false`. Every `memory.events` and `memory.events.local` read had `oom` and `oom_kill` 0,
+every `pids.events` `max 0`, and every `cpu.stat` read `nr_throttled` and `throttled_usec` 0. The
+`cpu.stat` values, the pressure totals, `memory.current` and `pids.current` were read: they are
+the baseline that R3, step 3, compares with. They stay in the operator's output; this contract
+does not give them. The root's `cpu.pressure` read `avg10` 24.06 for `some` and 13.30 for `full`
+at that moment: that is no criterion of V13, and no reading of R4's. The operator evaluated V13,
+R1, as PASS. The window's 24 h count from this reading (below).
 
 **R2, sampling (C5).** Two files in `deploy`'s home: the sampler and its readout. **VPS, changes
 files** (the two files and the sampler's logs). Both only read the system.
@@ -9733,6 +10210,27 @@ window=lxc-root,prometheus,loki,tempo,alloy,docker-socket-proxy,grafana,postgres
   earlier leaves an incomplete window.
 - **Size** [ESTIMATE]: eleven lines of about 450 bytes every 10 s, about 45 MB a day.
 
+**The window's sampler in this S6** (revision 57) [VPS, USER-REPORTED]. After R1, as the second
+item above gives, each with the operator's own consent (§4, the stop of 1833775 and the window's
+sampler):
+- **the pre-start sampler 1833775:** read running, then stopped with `kill 1833775`. Its log,
+  `~/s6-sample-20261206T120309Z.log`, ends with a complete round, at 20:53:06 UTC, and
+  `# s6-sampler stopped at 1796763196`, 20:53:16 UTC by that epoch (§10, the sampling record);
+- **R2, the window's sampler:** the start command above ran once: PID 3264002, for `lxc-root` and
+  the ten containers, in the command's order, with its log `~/s6-sample-20261208T205437Z.log`. It
+  started at 20:54:37 UTC by the log's name; `ps` read the process's start as 20:54:36. `ps` read
+  it in state `S` once, after the start. That shows the start, not the window: neither its
+  coverage nor that it runs after that reading is shown;
+- **the window's requirements, unchanged:** R3 may not run before 20:28:46 UTC on 2026-12-09, 24 h
+  from R1, and its readout counts only with the wrapper's `PASS` for 86400 s and exactly the eleven
+  entities of `$window`. The readout measures the span between a log's first and last samples, and
+  the first sample of 3264002's log is no earlier than its name's time, so that `PASS` cannot come
+  before 20:54:37 UTC on 2026-12-09 [inference: from the readout's span and the log's name]. The
+  window must include the backup of 03:30 UTC on 2026-12-09, and no release, manual restart,
+  recreate, reboot or daemon restart (M2). D4's freeze goes on;
+- **as of revision 57:** R3 and R4 have not run, and the window has not ended. Whether 3264002
+  still runs, and whether the backup ran, is not read.
+
 **R3, at the end of the window.** **VPS, read-only:**
 1. **The readout, while the sampler still runs**, through the wrapper:
 
@@ -9805,6 +10303,14 @@ With the coverage passed, the idle measurement succeeds when all of these hold:
     with that reason. It is never presented as recorded in full, or as passed, and R4's evaluation
     names the gap and its effect: the window gives no measure of the containers' log growth. How
     R4 evaluates M7 with the gap is the operator's separate decision, at R4.
+  - **The volumes, in this S6** (revision 57): V14's line for the volumes' summary printed
+    nothing, so no volume has a starting value of its own. The only reading of the volumes is
+    `docker system df`'s total of the six local volumes, 130.2MB, which includes at least one
+    volume that is not the stack's (§10.1, V1 to V16 in this S6). From these readings M7 cannot
+    give the growth of each of the stack's volumes; how R4 evaluates M7 with this gap is the
+    operator's separate decision too, at R4. Revision 58: the operator's acceptance of the order's
+    going on past V14 (§4.1, the order's deviation after V14) changes neither: the volumes still
+    have no starting values of their own, and how R4 evaluates M7 stays open.
 
 **STOP, act now.** The stack is stopped with
 `docker compose -f observability/compose.yaml -f observability/compose.prod.yaml stop` (consent
@@ -10834,9 +11340,52 @@ an explicit statement made before any command in it (§4, the session of revisio
   check for Loki; and anything on the VPS after step 8.
 - **The sampler 1833775** is to run on, through the start and R1, as §10.3 gives; it was last read
   running at the readout's end. Its stop needs the operator's own consent (§11's rules); none is
-  recorded. The release check, `gh run list --workflow release.yml --limit 5`, read by the agent
+  recorded (its state at revision 54; revision 57, below, records its stop, with that consent).
+  The release check, `gh run list --workflow release.yml --limit 5`, read by the agent
   at 22:11:58 UTC [LOCAL], found the last run on 2026-10-19, before the sampler's start; D4's
   freeze goes on.
+
+**The stop of 1833775, and the window's sampler 3264002** (revision 57) [VPS, USER-REPORTED]. On
+2026-12-08, after R1 (§10.3, R1 in this S6), in a new SSH session, as `deploy` (§4, the stop of
+1833775 and the window's sampler):
+- **1833775 before:** read running at 06:45:38 UTC (§4, V1 to V6 in the session of revision 55);
+  no reading of it is recorded between that one and this precheck;
+- **the precheck,** read-only: `kill -0 1833775` found the process; `/proc/1833775/cmdline` named
+  `s6-sampler.sh`; it printed `CONFIRMED: sampler PID 1833775 is running`;
+- **the stop,** with the operator's own consent: `kill 1833775`, once;
+- **after it,** read-only: `pgrep -af s6-sampler.sh || true` listed no sampler. The last three
+  lines of `~/s6-sample-20261206T120309Z.log` were the end of a complete round of samples, its
+  last at 20:53:06 UTC, and `# s6-sampler stopped at 1796763196`, 20:53:16 UTC by that epoch;
+- **what it shows:** 1833775 stopped by TERM, with its stop line. Two reads, at 06:45:38 UTC and
+  at the precheck, found it running; they show nothing of it in between. No readout of its log
+  after G13b's of 22:24:05 UTC on 2026-12-07 is recorded, so what it sampled during the start, and
+  up to its stop, has not been read out. Its log stays as it is;
+- **the precheck for the window's sampler,** read-only: `pgrep -af s6-sampler.sh` listed no
+  sampler; `sha256sum ~/s6-sampler.sh` read
+  `fb54bc2fda59c68b9900ca50e7e5f639b0b71bce535dbdd422c0564c6b484425`, this contract's block's
+  (§10.3, R2), and the precheck printed `PASS: sampler script SHA-256 matches`;
+- **the start,** with the operator's own consent, within C5: §10.3's start command for the
+  window, once:
+
+  ```bash
+  nohup bash ~/s6-sampler.sh prometheus loki tempo alloy docker-socket-proxy grafana \
+    postgres-nimuairy backend-nimuairy frontend-nimuairy cloudflared-nimuairy > ~/s6-sampler.out 2>&1 &
+  ```
+
+  The shell printed `[1] 3264002`: PID 3264002;
+- **after it,** read-only:
+  - `ps`: `3264002 S Tue Dec 8 20:54:36 2026`, then `bash /home/deploy/s6-sampler.sh prometheus
+    loki tempo alloy docker-socket-proxy grafana postgres-nimuairy backend-nimuairy
+    frontend-nimuairy cloudflared-nimuairy`;
+  - `~/s6-sampler.out`: `nohup: ignoring input`, then `s6-sampler: sampling lxc-root prometheus
+    loki tempo alloy docker-socket-proxy grafana postgres-nimuairy backend-nimuairy
+    frontend-nimuairy cloudflared-nimuairy into /home/deploy/s6-sample-20261208T205437Z.log`;
+  - the new log, `~/s6-sample-20261208T205437Z.log`: about 7.0K, modified Dec 8 20:54;
+- **what it shows:** the window's sampler started, for the eleven entities of `$window`, and ran at
+  that `ps`. It shows no coverage, no window and nothing after that reading. The log's header and
+  samples were not read;
+- **not read:** the SHA-256 of `~/s6-readout.awk` in this session; the sampler after that listing;
+  the backup.
 
 ## 11. S6.6 — Recovery and STOP conditions
 
@@ -10905,7 +11454,18 @@ before the deployment has succeeded.
   the containers' log sizes not read and why, and the logs' growth over the window as not
   measured, with its effect on M7. No document presents a V14 PASS WITH RECORDED EXCEPTION as a
   plain PASS, or the logs' growth as measured. The guide's open items for `sudo` for the log-size
-  check and for the logs' disk growth are not settled by V14.
+  check and for the logs' disk growth are not settled by V14. Revision 57: it records V14's line
+  for the volumes' summary as printing nothing, too, with its effect on M7 (§10.1, V1 to V16 in
+  this S6; §10.3, M7). Revision 58: it also records the operator's one-time acceptance of the
+  order's going on past that line, as a procedural deviation, never as a resolution of the line, a
+  widening of the exception or a PASS (§4.1, the order's deviation after V14).
+- **R1's order** (revision 58): the close-out records R1 as run once, as V13, at 20:28:46 UTC on
+  2026-12-08, before V14 to V16, and not again after V16, with the operator's acceptance of that as
+  a separate one-time procedural deviation from step 11's order (§4.1, the order of R1). No
+  document presents R1 as run after V16, or the two deviations of revision 58 as one.
+- **V15** (revision 57): skipped, with no result. The close-out records it so; no external IPv6
+  probe ran, so `docs/VPS_FIREWALL.md`'s U12 result, whose sources above name V15, has no V15
+  result to draw on, and the Alloy UI's tunnel stays unconfirmed (§10.1).
 
 ## 13. Decisions
 
@@ -10986,28 +11546,29 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | `varlinkctl` runs on the VPS, and PID 1's `io.systemd.DynamicUser` answers NoRecordFound for a missing name | This contract | P7 (`userdb_none`), G6 | Open. Ubuntu 24.04's `systemd` package ships `varlinkctl`; the local systemd 259 answered so. Without either, every missing account or group is `UNREAD` |
 | U9: the LXC maps UIDs 10001, 472 and 473 | S4b §12.1 | G7, V11, V12 | Open |
 | U10: the extraction leaves the files readable | S4b §12.1 | G8 | Open |
-| U12: a public IPv6 address | S4b §12.1 | G9, V15 | Open: V15, optional, comes after the start (§10.1). A global IPv6 address exists (P8). D7 = fix the firewall first (revision 35). G9 PASS (revision 36): after the operator's correction of the firewall outside S6, on 2026-11-22, P8 shows UFW active with `IPV6=yes`, default deny incoming and only the SSH rule (§8, G9) |
+| U12: a public IPv6 address | S4b §12.1 | G9, V15 | Open: V15, optional, comes after the start (§10.1). A global IPv6 address exists (P8). D7 = fix the firewall first (revision 35). G9 PASS (revision 36): after the operator's correction of the firewall outside S6, on 2026-11-22, P8 shows UFW active with `IPV6=yes`, default deny incoming and only the SSH rule (§8, G9). Revision 57: V15 skipped; no external IPv6 probe ran (§10.1) |
 | Compose reads `observability/.env` | Guide | G4 | Open |
 | `deploy`'s ownership, Docker access, shell, umask | Guide | P10, §7.2, G8 | Open for §7.2 and G8. Read by P10 on 2026-11-19 (§6, the preflight record): `deploy` in `docker`, `/bin/bash`, umask `0002`, `/var/nimuairy` `deploy:deploy` |
 | How the archive reaches `deploy` | Guide | D2, §7.3 | Decided, D2 = (b) (revision 33): copied first to `root`, the existing administrative SSH account, then §7.3's hand-over to `deploy`. The delivery is open (§7.3, under C2) |
-| `sudo` for the log-size check | Guide | P10, V14 | Open for V14. Read by P10 on 2026-11-19: `deploy` has no passwordless sudo. The `deploy: passwordless sudo` of revision 27's run is root's reading, under the line's fixed text (§6, the preflight record). Revision 56: in the session of revision 55, V14 runs without the loop that needs it, so the log sizes stay unread (§10.1, V14's exception). How R3's V14 again and M7 are evaluated without them is the operator's separate decision (§10.3) |
+| `sudo` for the log-size check | Guide | P10, V14 | Open for V14. Read by P10 on 2026-11-19: `deploy` has no passwordless sudo. The `deploy: passwordless sudo` of revision 27's run is root's reading, under the line's fixed text (§6, the preflight record). Revision 56: in the session of revision 55, V14 runs without the loop that needs it, so the log sizes stay unread (§10.1, V14's exception). How R3's V14 again and M7 are evaluated without them is the operator's separate decision (§10.3). Revision 57: V14 ran so, and the operator evaluated it as PASS WITH RECORDED EXCEPTION; the log sizes are not read (§10.1) |
 | The secret's owner and mode; 472's read access; the production check's access | Guide, S4b §6.5 | D1, G5, G7, V1, V6 | The owner and mode decided, D1 = A (revision 33). 472's read access and the production check's access open (G5, G7, V1, V6) |
 | No existing volumes, no listeners | Guide, S4b §12.3 | G1, G3 | Open |
-| SSH forwarding for the tunnel account | Guide | P9, V7 | Open for V7. P9 PASS, as the operator reported on 2026-11-21 (§6, the preflight record): `root` may forward to `127.0.0.1:3000` with the selected existing key, in the context of the session that ran P9 |
-| The Alloy UI tunnel to a container address | Guide | V15, optional | Open; may stay open |
+| SSH forwarding for the tunnel account | Guide | P9, V7 | Open for V7. P9 PASS, as the operator reported on 2026-11-21 (§6, the preflight record): `root` may forward to `127.0.0.1:3000` with the selected existing key, in the context of the session that ran P9. Revision 57: V7's tunnel, as `root`, local port 13000 to `127.0.0.1:3000`, carried V7's login, and the operator evaluated V7 as PASS (§10.1) |
+| The Alloy UI tunnel to a container address | Guide | V15, optional | Open; may stay open. Revision 57: V15 skipped; its tunnel attempt from PowerShell's OpenSSH ended with `Permission denied (publickey)`, for a cause not established, so the procedure stays unconfirmed (§10.1) |
 | A restart picks up a replaced file | Guide | D6 | Stays open until the first update. D6 = at the first update that changes a configuration file (revision 35): deferred, not verified; the guide's restart instructions stay |
 | The production check's tools and its run | Guide, B8 | P10, V6 | Tools present (P10, 2026-11-19); the run is open (V6) (its state before revision 56). Revision 56: V6 ran once on 2026-12-08, under C4, exited 0 with `All checks passed`, and the operator evaluated it as PASS (§4, V1 to V6 in the session of revision 55) |
 | `grafana cli admin reset-admin-password --password-from-stdin` | Guide | Not needed with a new `grafana-data` (G1, V3) | **Not validated**; S6 does not validate it |
 | Grafana's failed-login threshold and lockout time | Guide | Not determined by S6; V6 and V7 keep failures to one | Unknown |
-| Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7) |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open |
-| §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open |
+| Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
+| V14's line for the volumes' summary | This contract | V14, R3, M7 | Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7 |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run |
+| §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
 | cgroup v2 with Docker's `systemd` driver, systemd scopes for the containers | S4.4 §10.4 [VPS] | G12 | Read for the application in S4.4.4; open for the stack |
 | How LXCFS computes `MemAvailable` inside the LXC | Budget | Not settled by S6 | Unknown; G13 and M5 use it only next to the cgroup counters |
-| The first start's memory and CPU peak on the VPS | Budget | The pre-start sampler runs through the start | Never measured |
-| The local port 13000's side effects on Grafana's links | Guide | V7 | Open |
+| The first start's memory and CPU peak on the VPS | Budget | The pre-start sampler runs through the start | Never measured. Revision 57: the log of 1833775 covers the start, but no readout of it after G13b's of 2026-12-07 is recorded, and 1833775 is stopped (§10, the sampling record) |
+| The local port 13000's side effects on Grafana's links | Guide | V7 | Open. Revision 57: `appUrl` read `http://localhost:3000/`; no share link was created, so a link's behaviour through the tunnel is not verified (§10.1) |
 | The address nginx logs behind the Cloudflare Tunnel; the application's telemetry | Guide | S7 | Not S6 |
 | S3, S3.3b, B7 | DEFERRED_WORK | None | Deferred. S3.3b is to be reconsidered before Alloy collects logs, so before S7; S6 collects none |
 
@@ -11047,7 +11608,8 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 - **Tempo's memory** grew through the whole local idle run, and its 168-h steady state is unknown
   ([Risks](VPS_RESOURCE_BUDGET.md#risks)).
 - **Disk:** container logs without rotation, telemetry limited by time only, old images never
-  pruned.
+  pruned. In this S6 the window measures neither the containers' log growth nor the growth of
+  each of the stack's volumes, which have no starting values (revisions 56 and 57; §10.3, M7).
 - **Grafana's lockout:** the production check's failed login plus typing mistakes at the tunnel
   count together. Threshold unknown.
 - **A wrong password in the file** would become the new database's password. The second entry of
@@ -11165,12 +11727,29 @@ is met in this S6's terms, on the operator's decision: its first sub-item is res
 revision 50's exception, with R-p not met, as above; its fourth, in part, only by the deviation
 for Loki's 2 minutes; and `up`'s exit status 1 and the three one-time deviations are recorded.
 Its box, and those of its sub-items, stay unticked until the close-out.
+In S6.5 (revisions 56 to 58; §10.1, V1 to V16 in this S6), the operator evaluated V1 to V13 and
+V16 as PASS, and V14, under revision 56's exception, as PASS WITH RECORDED EXCEPTION, never PASS,
+with the containers' log sizes not read; V15 was skipped, with no result. V14's line for the
+volumes' summary printed nothing, which the exception does not cover, and no separate resolution
+of it is recorded, so whether S6.5's first item is met stays open, for the operator. On 2026-12-09
+the operator accepted the order's going on past V14 despite that line, as a one-time procedural
+deviation (revision 58; §4.1, the order's deviation after V14): it meets no item, leaves that
+question open, and does not complete S6.5. V6 ran once, passed, and its one failed login,
+`admin:admin`, HTTP 401, is recorded within the run of 07:35:55 to 07:35:59 UTC (§10.2), which
+meets the condition of S6.5's second item; its box stays unticked until the close-out. R1 read
+all `ok` (§10.3), the first part of S6.5's third item, but R3's wrapper has not run and R4 has
+not been evaluated, so that item is not met. R1 ran once, as V13, before V14 to V16, and not again
+after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural deviation
+from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The pre-start
+sampler 1833775 is stopped, and the window's sampler 3264002 started at 20:54:37 UTC on
+2026-12-08, each with the operator's own consent (§4); its start meets no item. S6.5 is not
+complete, the close-out (S6.7) has not started, and S7 has not started.
 The stack was started on 2026-12-07, at 22:31:31 UTC. P9's PASS, G9's PASS, the verdicts and the
 accepted exceptions stand as recorded; they are steps toward the items below, not items of this
-checklist. Apart from G6's, the first item's, S6.2's, S6.3's, with its three sub-items, and
-S6.4's, with its four, as above, no item below is met yet. Every other one is still open. The
-precheck of 2026-12-07 and its procedural deviation (revision 51; §4) meet no item below. No box
-below is ticked before the close-out, which updates the acceptance checklist (§12).
+checklist. Apart from G6's, the first item's, S6.2's, S6.3's, with its three sub-items, S6.4's,
+with its four, and S6.5's second, as above, no item below is met yet. Every other one is still
+open. The precheck of 2026-12-07 and its procedural deviation (revision 51; §4) meet no item
+below. No box below is ticked before the close-out, which updates the acceptance checklist (§12).
 
 - [ ] D1 to D7 decided (§13.3).
 - [ ] S6.1: the preflight record complete, without an open STOP outside G6's exception register.
