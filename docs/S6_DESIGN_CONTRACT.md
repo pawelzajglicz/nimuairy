@@ -1,9 +1,9 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-10: draft for review (revision 62). The current stage is S6.5, the post-start
+**Status, 2026-12-10: draft for review (revision 63). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
-and its steps 1 to 3 in revision 60, and R3 has not been evaluated as a whole; R4 has not run
-(revisions 59 and 60). On 2026-12-08 the
+and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
+and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60). On 2026-12-08 the
 operator started a new S6 session for it under the existing C5 (revision 55). In that session, V1
 to V5 ran and the operator evaluated them as PASS; the operator then gave C4, for exactly one run
 of V6, which ran once, exited 0 with `All checks passed`, and which the operator evaluated as PASS,
@@ -48,7 +48,13 @@ the window's CPU time and stall time per container. Between the two, `usage_usec
 and `system_usec` of each of the ten and each `cpu.pressure` total rose; so did each
 `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of
 `cloudflared-nimuairy`, which stayed the same; and none was lower in the second reading. That
-corrects revision 60's record of a rise in each. None of it is evaluated (revision 62).
+corrects revision 60's record of a rise in each; revision 62 gave no evaluation (revision 62).
+On 2026-12-10 the operator evaluated R3's step 3 as PASS, on those two outputs: every event
+counter is the same in both readings, step 3's criterion. As the operator gives it, the rises of
+the cumulative values are step 3's measurement of the window's CPU time and stall time, not a
+condition that each value rise, and the four totals that stayed the same stay recorded. It is the
+operator's evaluation, not the earlier review's; it evaluates no other step of R3 and not R3 as
+a whole, and does not settle whether the order goes on to R4 (revision 63).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -177,9 +183,10 @@ ended: R3 could not run before 20:28:46 UTC on 2026-12-09, 24 h from R1, and its
 86400 s of the window sampler's samples, which could not come before 20:54:37 UTC that day; R3 and
 R4 had not run (revisions 57 and 58). Of R3, revision 59 records its step 4, and revision 60 its
 steps 1 to 3, each as the operator reports (§10.3); at revision 59, R3's steps 1 to 3 were not
-recorded. R3 has not been evaluated as a whole: the PASS of its step 3 is a review's, not the
-operator's. R4 has not run, S6.5 is not complete, S6.7 has not started, and S7 has not
-started.**
+recorded. R3 has not been evaluated as a whole: of its steps, the operator's evaluation is
+recorded for step 3 alone, PASS (revision 63), and the PASS that an earlier review gave step 3 is
+a review's, not the operator's. R4 has not run, S6.5 is not complete, S6.7 has not started, and
+S7 has not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1095,7 +1102,9 @@ started.**
     That corrects revision 60's record, from the operator's report, of a rise in each compared
     value and of event counters read as 0 for no entity named;
   - **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
-    01:52:49 UTC. That is not the operator's evaluation, and none of the operator's is recorded;
+    01:52:49 UTC. That is not the operator's evaluation. On 2026-12-10 the operator evaluated step
+    3 as PASS, on the two original outputs of R1 (revision 63; §10.3, the operator's evaluation of
+    R3's step 3);
   - **what it is not:** no evaluation of R3 as a whole or of R4, no PASS of V14 or of M7, and no
     consent beyond the stop and R3's steps 3 and 4. It leaves open whether V14 in R3 passes and
     the order goes on to R4, and how R4 evaluates M7. The wrapper's full output, its command, the
@@ -3075,6 +3084,33 @@ Revisions:
     scope, the consent of 01:41:49 UTC with its scope, and D4's freeze; every VPS procedure. This
     revision records no VPS operation beyond the two runs of R1's block already recorded, gives
     no consent, and records no PASS. R4 has not run, and S6.5 is not complete.
+- **63** (2026-12-10), the operator's evaluation of R3's step 3 [USER-REPORTED]. No gate
+  criterion, threshold, decision of §13.3, procedure, command or block changes; no entry of G6's
+  exception register changes, and none is added:
+  - **the decision:** on 2026-12-10, in a conversation, the operator evaluated R3's step 3 as PASS,
+    "R3.3: PASS". It is the operator's evaluation; the PASS that an earlier review by ChatGPT gave
+    step 3 at 01:52:49 UTC stays a review's, as revision 60 records it;
+  - **its basis:** the two original outputs of R1 that revision 62 records, by which every event
+    counter of the ten containers and the root is the same in both readings, step 3's criterion,
+    "Every event counter must equal R1's"; R1's block reads no `cpu.stat` for the root. As the
+    operator gives it, the rises of the cumulative values are step 3's measurement of the window's
+    CPU time and stall time, not a condition that each value rise; the four `memory.pressure`
+    totals that stayed the same stay recorded, and no value or computation of revision 62 changes;
+  - **where:** the status (its opening sentence; revision 62's sentence, its end, and a sentence
+    after it; step 3's evaluation in revision 60's bullet; and its closing sentence on R3); §10.3
+    (a sentence in R3's steps 1 to 3 in this S6; a sentence in R3's step 3 from the original
+    outputs; and a paragraph, the operator's evaluation of R3's step 3); §14 (a row); §17 (a
+    sentence). The entries of this history are not annotated;
+  - **unchanged:** R3's steps, their criteria and their order; R3's steps 1, 2 and 4, with no
+    evaluation of the operator's recorded, and R3 not evaluated as a whole; R4, not run, and its
+    criteria, M7's included; V14's block, its evaluation, PASS WITH RECORDED EXCEPTION, and
+    revision 56's exception with its history; revision 58's two deviations; revision 61's
+    confirmation, with its scope; revision 62's values, rises and caveats; C4 used up, C5's
+    scope, the consent of 01:41:49 UTC with its scope, and D4's freeze; every VPS procedure. This
+    revision records no VPS operation and gives no consent. Its one PASS is the operator's, of
+    step 3, and no PASS of R3, of V14 in R3 or of M7; whether V14 in R3 passes and the order goes
+    on to R4, and how R4 evaluates M7, stay the operator's. R4 has not run, and S6.5 is not
+    complete.
 
 ## 1. Purpose and scope
 
@@ -10727,8 +10763,10 @@ stop, beyond their results, are not recorded:
   revision 60: revision 62 records the event counters for each entity, the values that step 3
   compares, and R1 again's checks; below, R3's step 3 from the original outputs);
 - **its evaluation:** an earlier review by ChatGPT, an AI assistant, gave R3's step 3 a PASS at
-  01:52:49 UTC on 2026-12-10. That is not the operator's evaluation. No evaluation of the
-  operator's is recorded for any of R3's steps, and R3 has not been evaluated as a whole;
+  01:52:49 UTC on 2026-12-10. That is not the operator's evaluation. The operator evaluated step 3
+  as PASS on 2026-12-10 (revision 63; below, the operator's evaluation of R3's step 3); no
+  evaluation of the operator's is recorded for R3's other steps, and R3 has not been evaluated as
+  a whole;
 - **open, for the operator:** R3's evaluation; whether V14 in R3 passes and the order goes on to R4
   (below, R3's step 4 in this S6); how R4 evaluates M7. These steps decide none of them, and
   change no criterion of R3 or R4.
@@ -10766,9 +10804,10 @@ the root's five lines, and no line that either prints reads `MISMATCH`:
   both readings; for each of the ten, `cpu.stat` read `nr_periods`, `nr_throttled` and
   `throttled_usec` 0 in both. Each is the same in both readings (the third table);
 - **what it is not:** no evaluation of R3's step 3, of R3 or of any of R4's M1 to M7, and no
-  consent. Whether step 3 passes is the operator's evaluation. R4's revisit item on an application
-  container's `cpu.pressure` weighs its rise against "its baseline", which this contract does not
-  quantify; the rises below are given for it, not weighed.
+  consent. Step 3's evaluation is the operator's (below, the operator's evaluation of R3's step
+  3, revision 63). R4's revisit item on an application container's `cpu.pressure` weighs its
+  rise against "its baseline", which this contract does not quantify; the rises below are given
+  for it, not weighed.
 
 The values as printed in the operator's two outputs, in µs [VPS, USER-REPORTED]:
 
@@ -10829,6 +10868,27 @@ The event counters, compared for this revision:
 | `frontend-nimuairy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
 | `cloudflared-nimuairy` | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | 0, 0, 0 in both | the same |
 | the root | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `low 0 high 0 max 0 oom 0 oom_kill 0` in both | `max 0` in both | not read | the same |
+
+**The operator's evaluation of R3's step 3** (revision 63) [USER-REPORTED]. On 2026-12-10, in a
+conversation, the operator gave the formal decision "R3.3: PASS", R3.3 being R3's step 3, R1
+again. It is the operator's evaluation, and not the earlier review's (above, R3's steps 1 to 3 in
+this S6):
+- **its basis:** the two original outputs of R1, the operator's copies (above, R3's step 3 from
+  the original outputs), by which every event counter is the same in both readings, for each of
+  the ten containers and the root: `memory.events`, `memory.events.local` and `pids.events`, and,
+  for the ten, `cpu.stat`'s `nr_periods`, `nr_throttled` and `throttled_usec`. R1's block reads
+  no `cpu.stat` for the root. That meets step 3's criterion, "Every event counter must equal
+  R1's";
+- **the cumulative values:** as the operator gives it, the rises of `cpu.stat`'s `usage_usec`,
+  `user_usec` and `system_usec` and of the pressure totals are step 3's measurement, the window's
+  CPU time and stall time per container, and not a condition that each value rise. The four
+  `memory.pressure` totals that stayed the same, `some` and `full` of `frontend-nimuairy`, 20 and
+  20, and of `cloudflared-nimuairy`, 17346 and 15781, stay recorded as they are (the tables
+  above);
+- **what it is not:** no evaluation of R3's steps 1, 2 or 4, or of R3 as a whole, which has not
+  been evaluated; no PASS of V14 in R3 or of M7; and no consent. It does not settle whether V14
+  in R3 passes and the order goes on to R4, which has not run, or how R4 evaluates M7, and it
+  weighs none of the rises for R4's revisit item. It changes no criterion of R3 or R4.
 
 **R3's step 4 in this S6** (revision 59) [VPS, USER-REPORTED]. The operator reports R3's step 4 on
 2026-12-10, as `deploy` unless named, each check's time by its `date -u`. Step 7's block, V10's
@@ -12254,7 +12314,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Open (revision 59): the replacement failed on the VPS.** Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). R3 has not been evaluated as a whole, and R4 has not run |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
@@ -12443,8 +12503,9 @@ the wrapper's result, whose full original output is not available (§10.3). That
 condition of the item's part on R3's wrapper, "R3's wrapper `PASS` for exactly the eleven
 entities, with the sampler running before and after the readout". That part met is no evaluation
 of R3 or of R4, and the item stays not met. The PASS that an earlier review by ChatGPT gave R3's
-step 3 is not the operator's evaluation, and meets no item. Revision 59 records R3's step 4, with
-no evaluation.
+step 3 is not the operator's evaluation, and meets no item. The operator evaluated R3's step 3 as
+PASS (revision 63; §10.3), which is no evaluation of R3 as a whole or of R4, and meets no item.
+Revision 59 records R3's step 4, with no evaluation.
 R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
