@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-10: draft for review (revision 60). The current stage is S6.5, the post-start
+**Status, 2026-12-10: draft for review (revision 61). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60, and R3 has not been evaluated as a whole; R4 has not run
 (revisions 59 and 60). On 2026-12-08 the
@@ -38,7 +38,10 @@ still runs`; with the operator's consent of 01:41:49 UTC, the sampler 3264002 wa
 log's stop line at 01:43:43 UTC; and R1 ran again at 01:48:00 UTC, each cumulative counter
 compared with R1 of 2026-12-08 having risen, none reset. An earlier review by ChatGPT, an AI
 assistant, gave R3's step 3 a PASS at 01:52:49 UTC; that is not the operator's evaluation, and R3
-has not been evaluated as a whole (revision 60).
+has not been evaluated as a whole (revision 60). On 2026-12-10 the operator confirmed that every
+operation after R3's step 1, R3's steps 2 to 4 and the readings after step 4 included, ran within
+the proper S6 session under C5. No record of that session is available, so this rests on the
+operator's confirmation; it is no consent and no evaluation (revision 61).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -2987,6 +2990,34 @@ Revisions:
     and D4; every exception and deviation, with its scope; every VPS procedure. This revision
     records no VPS operation but R3's steps 1 to 3, as the operator reports, gives no consent
     itself, and records no PASS of the operator's. R4 has not run, and S6.5 is not complete.
+- **61** (2026-12-10), the session of the operations after R3's step 1 [USER-REPORTED]. No gate
+  criterion, threshold, decision of §13.3, procedure, command or block changes; no entry of G6's
+  exception register changes, and none is added:
+  - **the source:** the operator's confirmation, in a conversation of 2026-12-10, in Polish:
+    "Wszystkie operacje po R3.1 były wykonane w ramach właściwej sesji C5.", translated: "All
+    operations after R3.1 were carried out within the proper C5 session". No record of that SSH
+    session is available, so it is the operator's confirmation, not a fact verified independently
+    of it;
+  - **its scope:** R3's step 2, the stop of 3264002; R3's step 3, R1 again; R3's step 4; and the
+    later diagnostic readings as `root`, after R3's step 4. On the confirmation, each ran within
+    the proper S6 session under C5, which settles the question that revisions 59 and 60 left open
+    for them;
+  - **apart from the consent:** the consent of 01:41:49 UTC keeps its scope, and stays the
+    operator's own consent for the stop that §11's rules require; the session stands in for no
+    consent, and the consent covers none of the readings after R3's step 4;
+  - **not settled by it:** the session of R3's step 1 itself; when and how the session was
+    started, and any statement made at its start; the session of the stop of 1833775 and the start
+    of 3264002 on 2026-12-08 (revisions 57 and 58);
+  - **where:** the status (its opening sentence, and a sentence); §4 (a bullet of the stop of
+    3264002, and a paragraph); §10.3 (a bullet each in R3's step 4 in this S6 and in the readings
+    after it, which replaces their earlier wording on the session). The entries of this history are
+    not annotated;
+  - **unchanged:** R3's steps, their records and their order, and R3 not evaluated as a whole; R4,
+    not run, and its criteria, M7's included; V14's block, its evaluation, PASS WITH RECORDED
+    EXCEPTION, and revision 56's exception with its history; revision 58's two deviations; C4 used
+    up, C5's scope, the consent of 01:41:49 UTC with its scope, and D4's freeze; every VPS
+    procedure. This revision records no VPS operation, gives no consent, and records no PASS. R4
+    has not run, and S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -3398,9 +3429,30 @@ zgodę", translated: "Yes, I give my consent", at 01:41:49 UTC on 2026-12-10:
   none. It is not the exception that the operator reports for R3's V14 again, whose wording, time
   and scope stay not recorded (§10.3, R3's step 4 in this S6);
 - **not the session:** read-only checks need no consent of their own, but run only inside an S6
-  session that the operator has started under a consent (the rule above). Whether R3's steps ran
-  in an SSH session that the operator started as an S6 session under C5, by a statement, is not
-  recorded, and the consent does not settle it.
+  session that the operator has started under a consent (the rule above). The consent does not
+  settle in which session R3's steps ran; for the operations after R3's step 1, the operator's
+  confirmation of revision 61 does (below, the session after R3's step 1).
+
+**The session after R3's step 1, 2026-12-10** (revision 61) [USER-REPORTED]. On 2026-12-10, in a
+conversation, the operator confirmed, in Polish, "Wszystkie operacje po R3.1 były wykonane w
+ramach właściwej sesji C5.", translated: "All operations after R3.1 were carried out within the
+proper C5 session", R3.1 being R3's step 1, the readout. No record of that SSH session is
+available, so this is the operator's confirmation, not a fact verified independently of it:
+- **its scope:** R3's step 2, the stop of 3264002; R3's step 3, R1 again; R3's step 4, its `root`
+  commands included (§10.3, R3's steps 1 to 3 and R3's step 4 in this S6); and the later
+  diagnostic readings as `root` (§10.3, readings after R3's step 4). On the confirmation, each ran
+  within the proper S6 session under C5, as the rule above requires, so the question that
+  revisions 59 and 60 left open for them is settled;
+- **apart from the consent:** the session is the context, under C5; the consent of 01:41:49 UTC
+  (above) stays the operator's own consent for the stop, which §11's rules require, with its scope
+  unchanged. Neither stands in for the other: the session gives no consent to a stop, and the
+  consent still covers none of the readings after R3's step 4;
+- **not settled by it:** the session of R3's step 1 itself, which ran before the operations that
+  the confirmation names; when and how the session was started, and any statement made at its
+  start, which are not recorded; and the session of the stop of 1833775 and the start of 3264002
+  on 2026-12-08 (above), which stays not recorded;
+- **as no consent and no evaluation:** it gives no C1, C2, C5, C3a, C3b or C4, and widens none;
+  C5's scope is unchanged. It evaluates none of R3's steps, R3, V14 or M7, and records no PASS.
 
 The rule above, and the deviations of revisions 51 and 54 with their scopes, are unchanged.
 
@@ -10647,9 +10699,11 @@ after its SHA-256 matched the contract's block, and each printed its expected ha
   it printed two entries, `Dumped /var/nimuairy/backups/nimuairy-20261209T033001Z-daily.dump (8.0K)`
   at 03:30:02 UTC on 2026-12-09 and `Uploaded to r2crypt:` at 03:30:04 UTC, and exited 0. The same
   command as `root`, at 02:05:12 UTC, printed the same two entries and no other;
+- **the session** (revision 61) [USER-REPORTED]: the operator confirms that R3's step 4, its
+  `root` commands included, ran within the proper S6 session under C5; no record of that session
+  is available (§4, the session after R3's step 1);
 - **not recorded here:** R3's steps 1 to 3 (their state at revision 59; revision 60 records them,
-  above); whether the SSH session was started under C5 by a statement, and where its `root`
-  commands stand in it; any evaluation of these readings, of R3's step 4 or of R3;
+  above); any evaluation of these readings, of R3's step 4 or of R3;
 - **open, for the operator:** whether V14 in R3 passes, with its line for the volumes empty again,
   which no exception covers, and whether the order goes on to R4 (§4.1). Revision 58's acceptance
   after V14 covered that one event only, and is no precedent. The evaluation of the other readings
@@ -10695,8 +10749,11 @@ SHA-256 check recorded; then `docker system df -v`, alone:
   V14's exception). The log sizes read here fill no gap of V14 of 2026-12-08 or of R3's V14 again,
   and widen neither revision 56's exception nor the one reported for R3 (above); the volumes'
   missing values in the window come under no exception. The failed read is no reading of the five;
-- **not recorded here:** the runs' times; whether the session was an S6 session under C5 (§4), and
-  where its `root` commands stand in it; any evaluation of these readings;
+- **the session** (revision 61) [USER-REPORTED]: the operator's confirmation that every operation
+  after R3's step 1 ran within the proper S6 session under C5 covers these two runs as `root` too;
+  no record of that session is available (§4, the session after R3's step 1). They stay diagnostic
+  readings outside the order, as above;
+- **not recorded here:** the runs' times; any evaluation of these readings;
 - **open, for the operator:** the line's command, since revision 59's replacement does not run on
   the VPS's CLI (§14); and, as before, whether V14 in R3 passes and the order goes on to R4, and
   how R4 evaluates M7. These readings decide none of them.
