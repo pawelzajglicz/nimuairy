@@ -1,9 +1,12 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-10: draft for review (revision 63). The current stage is S6.5, the post-start
+**Status, 2026-12-10: draft for review (revision 64). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
-and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60). On 2026-12-08 the
+and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60). Revision 64 records
+the operator's choice of a fix for V14's line for the volumes, tested locally only (§10.1, V14's
+volumes): the line's command is no longer open, but a reading with it on the VPS, in a proper
+session, is not yet confirmed, and the fix is no evidence that V14 in R3 passes. On 2026-12-08 the
 operator started a new S6 session for it under the existing C5 (revision 55). In that session, V1
 to V5 ran and the operator evaluated them as PASS; the operator then gave C4, for exactly one run
 of V6, which ran once, exited 0 with `All checks passed`, and which the operator evaluated as PASS,
@@ -29,9 +32,11 @@ the volumes printed nothing again. Its cause, found in the Docker CLI's source a
 on the VPS, is the line's `sed` range; on the operator's acceptance, the line is replaced, for
 later runs, by a read through `docker system df -v --format` with a check of each of the stack's
 five volumes. On its first run on the VPS, after R3's step 4, that read failed with a template
-parsing error, so the line's command is open; a direct `docker system df -v` after it read each of
-the five volumes once, at a time not given, as a diagnostic reading. The window has no value of
-its own for any volume, and how R4 evaluates M7 stays the operator's decision (revision 59).
+parsing error, so the line's command is open (its state at revision 63; revision 64 records the
+operator's choice of its fix, and a reading with it on the VPS, in a proper session, is not yet
+confirmed; §10.1, V14's volumes); a direct `docker system df -v` after it read each of the five
+volumes once, at a time not given, as a diagnostic reading. The window has no value of its own for
+any volume, and how R4 evaluates M7 stays the operator's decision (revision 59).
 The operator reports R3's steps 1 to 3, of 2026-12-10, which ran before its step 4: the readout
 wrapper printed `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the sampler 3264002
 still runs`; with the operator's consent of 01:41:49 UTC, the sampler 3264002 was stopped, its
@@ -1070,7 +1075,9 @@ S7 has not started.**
     given, V14's block as revision 59 gives it: `docker system df -v --format` failed with
     `template parsing error: template: :1: unterminated quoted string`, and the block printed
     `STOP: docker system df -v failed`. The cause is the template's `{{"\n"}}`, whose `\n` the CLI
-    turns into a newline before parsing [S; LOCAL]. The line's command is open (§14);
+    turns into a newline before parsing [S; LOCAL]. The line's command is open (§14) (its state at
+    revision 63; revision 64 records the operator's choice of its fix, and a reading with it on the
+    VPS, in a proper session, is not yet confirmed; §10.1, V14's volumes);
   - **a direct read after it** [VPS, USER-REPORTED]: `docker system df -v`, alone, as `root`, at a
     time not given, listed each of the five once, with one link: `prom-data` 27.08MB, `loki-data`
     49.32kB, `tempo-data` 3.084kB, `grafana-data` 50.58MB, `alloy-data` 126B; and the
@@ -1078,8 +1085,10 @@ S7 has not started.**
     too. All are diagnostic readings at their own time, neither the window's start nor its end;
   - **what it is not:** no PASS of V14 or of M7, no evaluation of R3 or of any reading, and no
     consent. The window has no value of its own for any volume; a reading after it is
-    informational. Open, for the operator: the line's command; whether V14 in R3 passes and the
-    order goes on to R4; and how R4 evaluates M7.
+    informational. Open, for the operator: the line's command (its state at revision 63; revision 64
+    records the operator's choice of its fix, and a reading with it on the VPS, in a proper session,
+    is not yet confirmed; §10.1, V14's volumes); whether V14 in R3 passes and the order goes on to
+    R4; and how R4 evaluates M7.
 - **R3's steps 1 to 3, 2026-12-10** [VPS, USER-REPORTED] (revision 60; §4, the stop of 3264002;
   §10.3, R3's steps 1 to 3 in this S6), as the operator reports them from an earlier
   conversation; they ran before R3's step 4:
@@ -3111,6 +3120,38 @@ Revisions:
     step 3, and no PASS of R3, of V14 in R3 or of M7; whether V14 in R3 passes and the order goes
     on to R4, and how R4 evaluates M7, stay the operator's. R4 has not run, and S6.5 is not
     complete.
+- **64** (2026-12-10), the fix of V14's lines for the volumes [S; LOCAL; USER-REPORTED]. Only V14's
+  lines for the volumes change; no gate criterion, threshold, decision of §13.3, other procedure,
+  command or block changes, and no entry of G6's exception register changes, and none is added:
+  - **the cause:** revision 59's template ended each volume's line with `{{"\n"}}`; the CLI turns
+    each `\n` of a format into a newline before parsing it, which breaks the quoted string [S,
+    docker/cli v29.8.2, `cli/command/formatter/formatter.go`];
+  - **the fix,** the operator's choice of 2026-12-10 [USER-REPORTED]: `{{println}}` in its place;
+    each name matched as a whole first field, with `awk`; `links` and `size` checked against what
+    the CLI prints for a reading, so `N/A`, `-1`, `-1B` and any other form give `STOP`; and a last
+    line, `V14 volumes: OK` or `V14 volumes: STOP`, the lines' one result. The lines still print
+    `STOP` and go on, without `exit`, and their exit status stays 0 (§10.1, V14's volumes);
+  - **what shows it** [LOCAL; S]: a real Docker CLI, 29.9.2, against a stand-in API on the local
+    machine, its parsing, formatting and rendering real and the daemon's data the stand-in's; 33
+    runs, eleven cases each with no shell option, with `set -e` and with `set -euo pipefail`. No
+    Docker Engine ran, and the VPS's CLI, 29.8.2, did not run: its equivalence rests on comparing
+    the two versions' sources. A reading on the VPS, in a proper session, has still to confirm the
+    lines;
+  - **where:** the status (the revision's number in its opening sentence, a sentence after it, a
+    note in revision 59's sentence, and two notes in revision 59's bullet); §10.1 (V14's block, its
+    expected values, and V14's volumes); §10.3 (the readings after R3's step 4, whose open points
+    no longer list the line's command); §14 (the rows of V14's line for the volumes' summary and of
+    the volumes' values in this S6's window). Where the status says that the line's command is open,
+    a note gives that as its state at revision 63 and records the operator's choice of its fix and
+    the reading on the VPS still to confirm. The entries of this history are not annotated;
+  - **unchanged:** the rest of V14's block, the loop over the log sizes with its `sudo`, and V14's
+    other expected values; V14's evaluation of 2026-12-08, PASS WITH RECORDED EXCEPTION, and
+    revision 56's exception with its scope; the readings of R3's V14 again and after R3's step 4,
+    as recorded; R3's step 4 with no evaluation, whether V14 in R3 passes, and R3 not evaluated as
+    a whole; R4, not run, and its criteria, M7's included; the window's rules, §4.1's order and
+    revision 58's two deviations; C5's scope, D4's freeze and the operator's consents. This
+    revision records no VPS operation, gives no consent, and records no PASS. R4 has not run, and
+    S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -9769,36 +9810,37 @@ done
 ```bash
 df -hT /
 docker system df
-if out=$(docker system df -v --format '{{range .Volumes}}{{.Name}} links={{.Links}} size={{.Size}}{{"\n"}}{{end}}'); then
+v14_volumes=OK
+if out=$(docker system df -v --format '{{range .Volumes}}{{.Name}} links={{.Links}} size={{.Size}}{{println}}{{end}}'); then
   for v in prom-data loki-data tempo-data grafana-data alloy-data; do
     n=nimuairy-observability_$v
-    l=$(grep "^$n " <<<"$out" || true)
+    l=$(awk -v n="$n" '$1 == n' <<<"$out")
     k=$(grep -c . <<<"$l" || true)
     if [ "$k" = 0 ]; then
-      echo "STOP: $n missing"
+      echo "STOP: $n missing"; v14_volumes=STOP
     elif [ "$k" != 1 ]; then
-      echo "STOP: $n listed $k times"
+      echo "STOP: $n listed $k times"; v14_volumes=STOP
+    elif [[ $l =~ ^"$n"\ links=[0-9]+\ size=[0-9]+(\.[0-9]+)?(B|kB|MB|GB|TB|PB)$ ]]; then
+      echo "$l"
     else
-      case $l in
-        *" links=N/A "* | *" links=-"* | *" size=N/A" | *" size=-"*) echo "STOP: no usage data for $n: $l" ;;
-        *) echo "$l" ;;
-      esac
+      echo "STOP: no usage data for $n: $l"; v14_volumes=STOP
     fi
   done
 else
-  echo "STOP: docker system df -v failed"
+  echo "STOP: docker system df -v failed"; v14_volumes=STOP
 fi
+echo "V14 volumes: $v14_volumes"
 docker inspect -f '{{.Name}} {{.HostConfig.LogConfig.Type}} {{json .HostConfig.LogConfig.Config}}' prometheus loki tempo alloy docker-socket-proxy grafana
 for c in prometheus loki tempo alloy docker-socket-proxy grafana; do
   p=$(docker inspect -f '{{.LogPath}}' "$c") && echo "$c log bytes: $(sudo du -b "$p" | cut -f1)"
 done
 ```
 
-Expected: one line for each of the stack's five volumes, `<name> links=<n> size=<size>`, and no
-`STOP` line; `json-file {}`, no rotation, as recorded before (D5).
+Expected: one line for each of the stack's five volumes, `<name> links=<n> size=<size>`, no `STOP`
+line, and `V14 volumes: OK`; `json-file {}`, no rotation, as recorded before (D5).
 
-**V14's volumes** (revision 59). Until revision 58, the block read the volumes from the table that
-`docker system df -v` prints, in its third line:
+**V14's volumes** (revisions 59 and 64). Until revision 58, the block read the volumes from the
+table that `docker system df -v` prints, in its third line:
 `docker system df -v | sed -n '/^Local Volumes space usage:/,/^$/p' | grep -E 'VOLUME NAME|nimuairy-observability'`.
 That line prints nothing, whatever the volumes: the CLI writes `"\nLocal Volumes space usage:\n\n"`,
 so a blank line follows the heading at once, `sed`'s range ends on it, and `grep` gets only the
@@ -9808,30 +9850,66 @@ v25.0.0 and v28.0.0]. The VPS's Docker client and engine were read as 29.8.2, la
 (§2.3; §6, P2 and P10). That accounts for the line's empty output in V14 of 2026-12-08 (below, V1
 to V16 in this S6) and in R3's V14 again (§10.3), neither of which reports an error [inference:
 from the source; not reproduced on the VPS]. On 2026-12-10 the operator accepted its replacement
-[USER-REPORTED]: the lines between `docker system df` and `docker inspect` above. Their first run
-on the VPS, after R3's step 4, failed with a template parsing error, so as written they read no
-volume there (below, What is shown of the lines).
+[USER-REPORTED], revision 59's lines. Their first run on the VPS, after R3's step 4, failed with a
+template parsing error, so they read no volume there (below, what is shown of revision 59's
+lines). On 2026-12-10 the operator chose their fix, the lines now between `docker system df` and
+`docker inspect` above (revision 64) [USER-REPORTED]:
 - **What they read:** the CLI's own fields for each volume, through a `--format` template, so no
   layout of the table is parsed. `docker system df -v` only reads; the daemon computes the sizes,
   which takes longer ([Routine, read-only](OBSERVABILITY_PRODUCTION.md#routine-read-only)).
   `docker volume inspect` gives no size: the API returns a volume's usage data only from
   `GET /system/df` [S, Docker Engine API, `UsageData`].
-- **What gives `STOP`:** a failed `docker system df -v`; any of the five names missing, or listed
-  more than once; a volume without usage data, `N/A`, or with a value of `-1`, which the API uses
-  for "not available" [S, Docker Engine API, `UsageData`]. A line counts only if it starts with
-  the whole name and a space. Volumes outside the five are not printed. The lines print `STOP` and
-  go on, as the contract's other blocks do, without `exit`, which would end the operator's
-  interactive shell; `STOP` means what §5 gives. `grep` exits 1 when it finds nothing, so each of
-  its two calls ends in `|| true`: under `set -e`, a missing name would otherwise end the shell
-  before its `STOP` line.
+- **The fix** (revision 64): the template ends each volume's line with `{{println}}`, one of Go's
+  built-in template functions, which the CLI's own functions do not replace, where revision 59's
+  had `{{"\n"}}`. The CLI turns each `\n` and `\t` of a format into a newline or a tab before it
+  parses the template, so any template that holds them breaks; `{{println}}` holds neither [S,
+  docker/cli v29.8.2, `cli/command/formatter/formatter.go` and `templates/templates.go`].
+- **What gives `STOP`** (revision 64): a failed `docker system df -v`; any of the five names
+  missing, or listed more than once, a line counting for a name only when its first field is the
+  whole name (`awk '$1 == n'`), so a longer name that shares its prefix does not count; and any
+  line whose values are not `links=` a whole number and `size=` a number with one of the units
+  `B`, `kB`, `MB`, `GB`, `TB` or `PB`, as the CLI prints a reading. The CLI prints `N/A` for a
+  volume without usage data, and `-1` or `-1B` for the API's "not available" [S, docker/cli
+  v29.8.2, `cli/command/formatter/volume.go`; Docker Engine API, `UsageData`], so each of them, and
+  any other form, gives `STOP`. Volumes outside the five are not printed. The lines print `STOP`
+  and go on, as the contract's other blocks do, without `exit`, which would end the operator's
+  interactive shell; `STOP` means what §5 gives. `grep -c` exits 1 when it counts nothing, so it
+  ends in `|| true`: under `set -e`, a missing name would otherwise end the shell before its
+  `STOP` line. (Revision 59's lines counted a line when it started with the whole name and a
+  space, and gave `STOP` only for `N/A` and `-1` among the values.)
+- **The verdict line** (revision 64): the lines end with `V14 volumes: OK` when none of the five
+  printed `STOP`, and with `V14 volumes: STOP` when any did. It is the lines' one result, and it
+  covers the volumes only: it is no verdict on V14, whose other readings, the log sizes among them,
+  are read as above. Their exit status is 0 either way, by the convention above, so it says
+  nothing; only the verdict line does.
 - **The sizes' precision:** the CLI's `units.HumanSize`, four significant digits in decimal units,
-  such as `40.12MB` [S, docker/cli v29.8.2 and go-units v0.5.0]. A change between two readings
-  below that precision is not measured.
-- **What is shown of the lines:** the template's fields, and that `docker system df -v` executes a
-  custom format over `.Volumes`, read in docker/cli v29.8.2's source [S]; their logic, in Bash, with
-  a stand-in `docker`: the five and another volume; one name missing, with a longer name that
-  shares its prefix; one listed twice; a failed command; an empty output; `N/A`, `-1B` and
-  `links=-1`; each case with no shell option, with `set -e` and with `set -euo pipefail`, each
+  such as `40.12MB` [S, docker/cli v29.8.2 and go-units v0.5.0]; 999950 bytes print as `1000kB`
+  (below) [LOCAL]. A change between two readings below that precision is not measured.
+- **What is shown of revision 64's lines** [LOCAL; S]: a real Docker CLI, 29.9.2, on the local
+  machine, against a stand-in API on `127.0.0.1` that served only `/_ping` and `GET /system/df`,
+  in API 1.52's response, and for the first case in 1.51's too. The CLI's parsing of the template,
+  its formatting and its rendering of `.Links` and `.Size` were real; the daemon's data were the
+  stand-in's. The cases: the five with `nimuairy_postgres` and
+  `nimuairy-observability_prom-data-old`; `prom-data` missing, with that longer name present;
+  `loki-data` listed twice; one volume without usage data, `N/A`; `-1` and `-1B` together, `-1B`
+  alone and `links=-1` alone; no volumes; an API error; and sizes of 0, 999, 999950, 40123456 and
+  1234567890 bytes, which printed `0B`, `999B`, `1000kB`, `40.12MB` and `1.235GB`. Each case ran
+  with no shell option, with `set -e` and with `set -euo pipefail`, 33 runs: each printed the
+  expected lines, `STOP` lines and verdict, the same in the three modes, reached the block's end,
+  and exited 0; and `bash -n` passed [LOCAL, Bash 5.3, GNU Awk 5.4.1]. Revision 59's lines, run
+  the same way, failed with the VPS's template error in each case but the API error, whose request
+  failed first; a template with `{{printf "\n"}}` failed with the same error. Not shown: no Docker
+  Engine ran, so the daemon's own computation of the sizes is not tested; and the VPS's CLI,
+  29.8.2, did not run. Its equivalence rests on the two versions' sources: from docker/cli v29.8.2
+  to v29.9.2, `cli/command/formatter/`, `templates/` and `cli/command/system/df.go` are unchanged,
+  and the vendored client's code for `/system/df` is the same, its volume type differing in a
+  comment only [S]. A reading on the VPS, in a proper session, has still to confirm the lines;
+  until it does, they are not shown to read a volume there.
+- **What is shown of revision 59's lines:** the template's fields, and that `docker system df -v`
+  executes a custom format over `.Volumes`, read in docker/cli v29.8.2's source [S]; their logic,
+  in Bash, with a stand-in `docker`: the five and another volume; one name missing, with a longer
+  name that shares its prefix; one listed twice; a failed command; an empty output; `N/A`, `-1B`
+  and `links=-1`; each case with no shell option, with `set -e` and with `set -euo pipefail`, each
   printing its `STOP` lines and reaching the block's end; and `bash -n` [LOCAL, Bash 5.3]. Without
   `|| true`, under `set -e`, a missing name ended the shell with no `STOP` line [LOCAL]. The
   stand-in parsed no template, and the lines had not run against a Docker engine. On their first
@@ -9841,10 +9919,13 @@ volume there (below, What is shown of the lines).
   [S, docker/cli v29.8.2, `cli/command/formatter/formatter.go`], and a real Docker CLI, 29.9.2,
   gives the same error locally [LOCAL] (§10.3, readings after R3's step 4). The lines printed
   their `STOP` line for a failed command and went on, as written; the command for the volumes is
-  the operator's decision (§14).
+  the operator's decision (§14) (its state at revision 63; revision 64 records the operator's
+  choice of its fix, above).
 - **What it does not change:** the earlier line's readings, which stay as recorded (below; §10.3);
   revision 56's exception and its scope; V14's evaluation of 2026-12-08; the loop over the log
-  sizes and its `sudo`.
+  sizes and its `sudo`. Revision 64 changes none of them either, nor any reading of R3's V14 again
+  or after R3's step 4, which stay as recorded (§10.3), nor V14's evaluation in R3, which stays
+  open.
 
 **V14's exception in this S6** (revision 56) [USER-REPORTED]. The block above and its expected
 values stand as written: V14 reads the disk (`df -hT /`), `docker system df`, the volumes'
@@ -10979,8 +11060,11 @@ SHA-256 check recorded; then `docker system df -v`, alone:
   no record of that session is available (§4, the session after R3's step 1). They stay diagnostic
   readings outside the order, as above;
 - **not recorded here:** the runs' times; any evaluation of these readings;
-- **open, for the operator:** the line's command, since revision 59's replacement does not run on
-  the VPS's CLI (§14); and, as before, whether V14 in R3 passes and the order goes on to R4, and
+- **the line's command** (revision 64): no longer open. Revision 59's replacement does not run on
+  the VPS's CLI, and the command was open, for the operator, at revision 63; revision 64 records the
+  operator's choice of its fix (§10.1, V14's volumes; §14). Not yet confirmed: a reading with the
+  fixed lines on the VPS, in a proper session; neither run above is one;
+- **open, for the operator:** as before, whether V14 in R3 passes and the order goes on to R4, and
   how R4 evaluates M7. These readings decide none of them.
 
 What follows for the window, which counts from R1 at 20:28:46 UTC on 2026-12-08 (above, R1 in this
@@ -12312,8 +12396,8 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | `grafana cli admin reset-admin-password --password-from-stdin` | Guide | Not needed with a new `grafana-data` (G1, V3) | **Not validated**; S6 does not validate it |
 | Grafana's failed-login threshold and lockout time | Guide | Not determined by S6; V6 and V7 keep failures to one | Unknown |
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
-| V14's line for the volumes' summary | This contract | V14, R3, M7 | **Open (revision 59): the replacement failed on the VPS.** Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
-| The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded |
+| V14's line for the volumes' summary | This contract | V14, R3, M7 | **Open (revision 64): the line's command is decided; its reading on the VPS, in a proper session, is not yet confirmed.** On 2026-12-10 the operator chose the fix of revision 59's lines: `{{println}}` in place of `{{"\n"}}`, each name matched as a whole first field, the values checked against what the CLI prints for a reading, and a verdict line, `V14 volumes: OK` or `V14 volumes: STOP` (§10.1, V14's volumes). It is tested with a real Docker CLI, 29.9.2, against a stand-in API only: no Docker Engine ran, and the VPS's CLI, 29.8.2, did not run, its equivalence resting on the two versions' sources. A reading on the VPS, in a proper session, has still to confirm it. It changes no reading of this window and evaluates none. Until revision 64: Open (revision 59), the replacement failed on the VPS. Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
+| The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). Revision 64: the operator chose the line's fix (the previous row), which supplies no value: this window still has none of its own, at its start or at its end. How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded |
 | The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
