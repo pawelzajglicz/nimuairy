@@ -11198,10 +11198,10 @@ SHA-256 check recorded; then `docker system df -v`, alone:
 - **not recorded here:** the runs' times; any evaluation of these readings;
 - **the line's command** (revision 64): no longer open. Revision 59's replacement does not run on
   the VPS's CLI, and the command was open, for the operator, at revision 63; revision 64 records the
-  operator's choice of its fix (§10.1, V14's volumes; §14). Not yet confirmed: a reading with the
-  fixed lines on the VPS, in a proper session; neither run above is one (its state at revision 64;
-  revision 65 records such a reading, of 2026-12-11, and the operator's confirmation of the lines on
-  it: §10.1, V14's volumes);
+  operator's choice of its fix (§10.1, V14's volumes; §14). At revision 64, a reading with the
+  fixed lines on the VPS, in a proper session, was not yet confirmed, and neither run above is one;
+  revision 65 records that reading, of 2026-12-11, and the operator's confirmation of the lines on
+  it (§10.1, V14's volumes);
 - **open, for the operator:** as before, whether V14 in R3 passes and the order goes on to R4, and
   how R4 evaluates M7. These readings decide none of them.
 
