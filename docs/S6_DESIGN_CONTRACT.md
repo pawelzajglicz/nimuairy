@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-12: draft for review (revision 66). The current stage is S6.5, the post-start
+**Status, 2026-12-13: draft for review (revision 67). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
 and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60). V14 in R3's step 4
@@ -81,6 +81,17 @@ WITH RECORDED EXCEPTION, never PASS, a label that this revision's review propose
 that it covers both gaps, each on its own exception. R3 has not been evaluated as a whole and is
 no PASS; R4 has not run, and M7, whose volumes' and logs' growth cannot be measured over the
 window, is to be evaluated at R4 on the readings available (revision 66).
+Revision 67 admits, in this S6 only, an offline diagnostic readout of the window's stopped log,
+`~/s6-sample-20261208T205437Z.log`: the contract's readout over its first 35413240 bytes, the
+snapshot that R3's step 1 reports, from a block whose SHA-256 is `cbc21f19…`, in at most one
+attempt in an S6 session that the operator starts under C5. It has not run. On the operator's
+decisions, it is an additional source of evidence for the evaluation of M4 and M5 at R4, and not
+R3's step 1's wrapper result: it replaces none of that output, whose `COVERAGE PASS` stays the
+operator's report, and changes neither step 1's status nor R3's. If it cannot run, fails a check
+or gives `INCONCLUSIVE`, R4 may use the values of R3's step 1 that the operator relayed, as
+[USER-REPORTED]; neither is a PASS of M4 or M5. A STOP value that it finds is a historical finding
+of R4 about the window's samples, not an instruction to stop the running stack, and a failed check
+compares nothing (revision 67).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -215,8 +226,8 @@ accepted one for V14 alone, PASS WITH RECORDED EXCEPTION, never PASS, a label th
 review proposed, on two separate exceptions, revision 66's for the five volumes' values and the
 earlier one for the log sizes (revisions 59 and 66); the PASS that an earlier review gave step 3
 is a review's, not the operator's. The operator allowed the order to go on to R4. R4 has not run,
-and M7 is to be evaluated at R4, by the operator. S6.5 is not complete, S6.7 has not started, and
-S7 has not started.**
+nor has revision 67's offline diagnostic readout, and M7 is to be evaluated at R4, by the
+operator. S6.5 is not complete, S6.7 has not started, and S7 has not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1208,6 +1219,26 @@ S7 has not started.**
     pass no part of it, and the five volumes' and the logs' growth cannot be measured over the
     window, with no value of either at its start or at its end. R4 has not run, and S6.5 is not
     complete.
+- **The offline diagnostic readout of the window's log, admitted on 2026-12-12, not run**
+  [LOCAL, USER-REPORTED] (revision 67; §4.1, step 11; §10.3, the offline diagnostic readout of the
+  window's log):
+  - **the set** [USER-REPORTED]: on 2026-12-12 the operator accepted the set `r4-final2` as the
+    final material for S6.5: the block, SHA-256 `cbc21f19…`, which §10.3 gives; its delivery,
+    `bad3ab5f…`; and the self-test's delivery, `9e36a3ba…`;
+  - **the operator's decisions** [USER-REPORTED], of 2026-12-12 and 2026-12-13: the readout is an
+    additional source of evidence for M4 and M5 at R4, never R3's step 1's wrapper result; if it
+    cannot run, fails a check or gives `INCONCLUSIVE`, the values of R3's step 1 that the operator
+    relayed may be used, as [USER-REPORTED], and neither is a PASS of M4 or M5; a STOP value found
+    in the window's samples is a historical finding of R4, in this S6 and for this log only, not
+    an instruction to stop the running stack, and any current action needs the operator's
+    separate assessment of the current state and a separate decision; a failed check of the
+    snapshot's identity, the prefix's integrity, the coverage or any other required gate gives
+    `INCONCLUSIVE, nothing compared`; a value printed at its threshold stays unclassified, and is
+    no evidence that its criterion was met or not met, under `FAIL` too; of the block's messages
+    only `REACHED` changed against its earlier version; and the readout has at most one attempt in
+    a session, with no repeat in it after a `STOP`. Their times are not recorded;
+  - **what it is not:** it has not run; it is no R3 and no PASS of R3, no evaluation of R4 or of
+    any of M1 to M7, and no consent.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -3336,6 +3367,86 @@ Revisions:
     records no VPS operation and gives no consent. Its one new evaluation is V14's in R3's step 4,
     PASS WITH RECORDED EXCEPTION, which the operator accepted, its label the review's. R3 is no
     PASS, R4 has not run, and S6.5 is not complete.
+- **67** (2026-12-13), the offline diagnostic readout of the window's log, admitted for R4 in this
+  S6 [LOCAL, USER-REPORTED]. One read-only procedure and its block are added; no gate criterion,
+  threshold, §13.3 decision, other procedure, command or block changes, R3's and R4's criteria,
+  M1 to M7, the STOP list, the revisit list and §11 included; step 11's row in §4.1 admits the
+  readout in this S6 alone; no entry of G6's exception register changes, and none is added:
+  - **why:** R3's step 1 kept no copy of the wrapper's value lines, so the window has no recorded
+    value for M4 or M5 (§10.3, R3's steps 1 to 3 in this S6);
+  - **the set** [USER-REPORTED]: on 2026-12-12 the operator accepted the set `r4-final2` as the
+    final material for S6.5. Its block, SHA-256
+    `cbc21f19a4ba781cf883c66037508244a3c257688356344c837ff68ca098cc29`, is §10.3's; its delivery,
+    `bad3ab5f30cea53b7d194b2e27b843352c05f3eba87f28c9f5ef8c459eb81e0a`, and the self-test's
+    delivery, `9e36a3ba5f3ee388115304558fcc25b831c068d71ce431c00038c8921359bc48`, are to be kept
+    outside the repository, identified by their SHA-256, and each can be rebuilt from its block,
+    as §10.3 gives. The acceptance is no run of the readout;
+  - **the operator's decisions** [USER-REPORTED], on 2026-12-12, save the two marked 2026-12-13:
+    - **its role:** an additional source of evidence for the evaluation of M4 and M5 at R4; not
+      R3's step 1's wrapper result, no replacement of its output, and no basis for changing step
+      1's status or for a PASS of R3 as a whole. Step 1's original output was not retained, and
+      its `COVERAGE PASS` stays the operator's report;
+    - **the fallback:** if the readout cannot run, fails a check or gives `INCONCLUSIVE`, the
+      values of R3's step 1 that the operator relayed may be used at R4, as [USER-REPORTED], with
+      no claim that they were verified independently. Neither the readout's result nor the
+      fallback is a PASS of M4 or M5, whose evaluation stays the operator's;
+    - **a STOP value:** one found in the window of 2026-12-08 to 2026-12-10 is a historical
+      finding of R4 about that window's samples, in this S6 and for this log only: it does not
+      mean that the running stack is stopped automatically, directs no operation and confirms no
+      current state, and any current action needs the operator's separate assessment of the
+      current state and a separate decision. The STOP list, its thresholds, §11's table and D3,
+      and what they call for on a STOP value read in the current state, are unchanged;
+    - **a failed check:** if the snapshot's identity, the prefix's integrity, the coverage or any
+      other required gate fails, the result is `INCONCLUSIVE, nothing compared`: no STOP
+      threshold is compared, no STOP value is classified, raw value lines printed are no
+      comparison, and M4 and M5 are neither passed nor failed by it;
+    - **a value at its threshold:** if every check passes, the integrity and the coverage
+      included, but a value is printed at its threshold, every other value met, the result stays
+      `INCONCLUSIVE`, as the comparison's rule gives, since such a value cannot be classified
+      reliably, and the fallback applies. That run's values are no additional evidence, are not
+      presented as compared or classified, and classify no STOP value, and M4 and M5 are neither
+      passed nor failed by it;
+    - **a value at its threshold under `FAIL`** (2026-12-13): if the result is `FAIL`, at least
+      one value being unambiguously not met, and another value is printed at its threshold, `FAIL`
+      stays the diagnostic result; the value at its threshold stays unclassified, and is no
+      evidence that its criterion was met or not met;
+    - **the messages:** the block's `REACHED` message states the decision on a STOP value; its
+      `UNDECIDED` and `NOT REACHED` messages keep the earlier version's wording, the change being
+      limited to `REACHED`;
+    - **the run:** at most one attempt in one S6 session, after the operator's statement, the
+      precheck, the deliveries' SHA-256s and the self-test; no repeat in that session after an
+      error, an unexpected output, `NOT RUN` or a SHA-256 mismatch, each a `STOP`; and another
+      attempt only on the operator's separate decision, before a new session. The statement's
+      wording, which §10.3 gives, was accepted for future use in that session, and it has not yet
+      been made;
+    - **three details' wording** (2026-12-13): the operator accepted, as §10.3 gives them, the
+      precheck's rule for `type`, a file in `/usr/bin`, hashed or not, or, for `grep`, the alias
+      `grep --color=auto`; the reading of any other output of the block as
+      `INCONCLUSIVE, nothing compared`, and a `STOP`; and the statement's whole wording in the
+      contract, in Polish with its translation, marked as accepted for future use and not yet
+      made.
+
+    Their times are not recorded;
+  - **the earlier version:** the block differs from it, SHA-256
+    `54bc6371bdd74db8778e157c3e1d317eeb62a8d7cf18ece3c6bccd3eadd9f240`, only in that one line, as
+    compared for this revision [LOCAL];
+  - **what shows it** [LOCAL]: the readout's earlier validation, of 2026-12-12, before this
+    revision, none of it on the VPS and none of it repeated for this revision; and, for this
+    revision, the three SHA-256s, each delivery rebuilt from its block, and the block compared
+    with its earlier version (§10.3, the offline diagnostic readout of the window's log);
+  - **where:** the status (its date and revision; a sentence after revision 66's; a clause in its
+    closing sentence; and a bullet); §4.1 (step 11's row); §10.3 (a paragraph at the section's
+    end, with the block, the deliveries' six lines, the precheck and the statement's wording); §12
+    (a bullet); §14 (a sentence in a row); §17 (a sentence in its introduction). The entries of
+    this history are not annotated;
+  - **unchanged:** R3's steps, their criteria, their order and their records, step 1's reported
+    `COVERAGE PASS` and step 3's PASS included, and R3 not evaluated as a whole and no PASS; R4's
+    coverage rule, M1 to M7, the STOP list, its thresholds, the revisit list, §11 and D3; V14's
+    evaluations, the five volumes' missing values, and every recorded exception and deviation,
+    with its scope; §10.3's sampler, readout, self-test and wrapper; C4 used up, C5's scope, the
+    operator's consents and D4's freeze; every other VPS procedure. This revision records no VPS
+    operation, gives no consent, and records no PASS and no evaluation, of M1 to M7 or of R4. R4
+    has not run, and S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -3825,7 +3936,7 @@ Each step needs every step above it. No step needs a step below it, so the order
 | 8 | C3a, then the pull with its pressure readings (S6.4, step 4) | 7 |
 | 9 | G13b, on the samples that include the pull and on the pull's own stall (S6.4, step 5): PASS, or, in this S6 only, PASS WITH RECORDED EXCEPTION for R-p of 2026-12-06, with the six images' digests read again (revision 50) | 8 |
 | 10 | C3b, then the first `up` within 15 min of G13b, its readiness and its logs (S6.4, steps 6 to 8) | 9 |
-| 11 | V1 to V5; C4; V6; V7 to V16, V14 as expected or, in the session of revision 55 only, PASS WITH RECORDED EXCEPTION without the containers' log sizes (revision 56); R1; the window's sampler; R3, with V14 in its step 4, in this S6 only, PASS WITH RECORDED EXCEPTION without the five volumes' values (revision 66) or the containers' log sizes (on the separate earlier exception reported in revision 59); and R4 (S6.5) | 10 |
+| 11 | V1 to V5; C4; V6; V7 to V16, V14 as expected or, in the session of revision 55 only, PASS WITH RECORDED EXCEPTION without the containers' log sizes (revision 56); R1; the window's sampler; R3, with V14 in its step 4, in this S6 only, PASS WITH RECORDED EXCEPTION without the five volumes' values (revision 66) or the containers' log sizes (on the separate earlier exception reported in revision 59); and R4, with, in this S6 only, revision 67's offline diagnostic readout of the window's log, an additional source of evidence for the operator's evaluation of M4 and M5, never R3's wrapper result (S6.5) | 10 |
 | 12 | The close-out (S6.7), after S6.5's acceptance | 11 |
 
 A step that does not pass stops the order there. Its resolution is recorded before the order goes on,
@@ -11553,6 +11664,412 @@ under §11), never with `down`, and the finding is reported:
 
 A revisit is a repository change with its own review. S6 changes no limit.
 
+**The offline diagnostic readout of the window's log** (revision 67; method B in its review)
+[LOCAL, USER-REPORTED]. R3's step 1 kept no copy of the wrapper's value lines (above, R3's steps 1
+to 3 in this S6), so the window has no recorded value for M4 or M5. This readout reads the
+window's stopped log once more, **VPS, read-only**, as `deploy`: the readout, `~/s6-readout.awk`,
+over exactly the first 35413240 bytes of `~/s6-sample-20261208T205437Z.log`, the snapshot's size
+that R3's step 1 reports. On 2026-12-12 the operator accepted its set, `r4-final2`, as the final
+material for S6.5, and decided its role, its fallback, its reading and its run; on 2026-12-13 the
+operator decided how a value at its threshold is read under `FAIL`, and accepted this paragraph's
+wording of the precheck's rule for `type`, of the reading of the block's other output and of the
+statement [USER-REPORTED]. It applies in this S6 only, to this log only:
+- **its role:** an additional source of evidence for the operator's evaluation of M4 and M5 at R4,
+  from a retrospective analysis of the retained log. It is not R3's step 1's wrapper result, no
+  replacement of that output and no new R3: step 1's original output was not retained, and its
+  `PASS: COVERAGE PASS` stays what the operator reports. It changes neither step 1's status nor
+  R3's, which is not evaluated as a whole and is no PASS. It is no evaluation of R4 or of any of
+  M1 to M7, and no reading of the current state of the VPS or of the stack. It writes no file,
+  starts or stops nothing, needs no sampler running, and acts on no result;
+- **the fallback:** if the readout cannot run, fails a check or gives `INCONCLUSIVE`, the values
+  of R3's step 1 that the operator relayed on 2026-12-12 may be used at R4, as [USER-REPORTED],
+  with no claim that they were verified independently, and with that limit stated. They are
+  recorded with R4's evaluation, not here. Neither the readout's result nor the fallback is a PASS
+  of M4 or M5: their evaluation stays the operator's, at R4;
+- **its artifacts,** each by its SHA-256:
+  - the block below: `cbc21f19a4ba781cf883c66037508244a3c257688356344c837ff68ca098cc29`;
+  - its delivery: `bad3ab5f30cea53b7d194b2e27b843352c05f3eba87f28c9f5ef8c459eb81e0a`;
+  - the self-test's delivery, for the self-test above, `86bb71d8…`:
+    `9e36a3ba5f3ee388115304558fcc25b831c068d71ce431c00038c8921359bc48`.
+
+  Each delivery opens with `b='` and its block's base64, the block's final newline included, as
+  GNU `base64` writes it by default, in lines of 76 characters, closed by `'`; then the six lines
+  given after the block below, which check the block's SHA-256 before `eval`. The self-test's
+  have `86bb71d8c0d53ac9f467f64517d2597c6bdf5f0f29843eb32b80ad6a25a607d3` in its place. The
+  longest line of each is 82 characters. Rebuilt so from the block below and from the self-test
+  above, each gives its SHA-256 above, as compared for this revision [LOCAL]. The block's file,
+  the deliveries, their `SHA256SUMS` and the earlier validation's harness are to be kept outside
+  the repository; the contract identifies each delivery by its SHA-256 and the rule above, not by
+  a path;
+- **its gates,** each checked before any comparison; a failure prints
+  `DIAGNOSTIC STATUS: INCONCLUSIVE, nothing compared` with its reason, and returns 2:
+  `~/s6-readout.awk`'s SHA-256 `58c73a5d…`, the block above; the log longer than 35413240 bytes,
+  its byte 35413240 a newline; line 1 the header that the sampler writes for exactly `$window`, in
+  its order; the prefix ending with a whole round; the next record a complete `ok` record of
+  `lxc-root`, 1 to 30 s after the prefix's last, whose epoch is the readout's `end` and which awk
+  does not read; each of those epochs agreeing with its UTC time; one stop line,
+  `# s6-sampler stopped at 1796867023`, at the log's end, after that record; the log's mtime
+  within 60 s after it; the log unchanged during the readout; the readout exiting 0 with
+  `COVERAGE PASS` in its expected form; and the prefix reproducing revision 60's facts, 10291
+  samples per entity from 20:54:38 UTC on 2026-12-08 to 01:39:02 UTC on 2026-12-10, the largest
+  gap 13 s;
+- **what it compares,** only after every gate: the readout's printed values, to 0.1 MiB, with
+  M4's six thresholds and M5's two, which alone give its `DIAGNOSTIC STATUS`: `PASS`, 0; `FAIL`,
+  1, M4 or M5 not met, whatever the other values; or `INCONCLUSIVE`, 2, a value printed at its
+  threshold, every other met. Then, as a separate `STOP VALUES` line that changes no status, with
+  the two values of the STOP list above that the readout gives, a root
+  `anon + shmem + kernel + sock` sample above 3482 MiB and a `MemAvailable` sample below 870 MiB:
+  `NOT REACHED`, `REACHED` or `UNDECIDED`. A value printed at a whole threshold cannot be decided
+  at 0.1 MiB. The STOP list's other conditions are not read;
+- **reading it** [USER-REPORTED, the operator's decisions of 2026-12-12 and 2026-12-13]:
+  - `INCONCLUSIVE, nothing compared`, a failed check: no threshold was compared and no STOP value
+    is classified, the prefix being unverified or incomplete; value lines printed above it are no
+    comparison and are not read as one; the readout is not presented as having succeeded; M4 and
+    M5 are neither passed nor failed by it; and the fallback applies;
+  - `INCONCLUSIVE` with a value printed at its threshold, every other met, after every check
+    passed, the integrity and the coverage included: the result stays `INCONCLUSIVE`, as the
+    comparison's rule gives, since such a value cannot be classified reliably, and the fallback
+    applies. That run's values, its `STOP VALUES` line included, are not used as additional
+    evidence, are not presented as compared or classified, and classify no STOP value; M4 and M5
+    are neither passed nor failed by it;
+  - `DIAGNOSTIC STATUS` is a diagnostic, never M4's or M5's outcome: its `PASS` is no PASS of M4
+    or M5, and its `FAIL` no evaluation of them. On `PASS` or `FAIL`, its values are additional
+    evidence, which the operator evaluates at R4, save one printed at its threshold (the next
+    item);
+  - `FAIL` with a value printed at its threshold (2026-12-13): if at least one value is `NOT MET`,
+    unambiguously beyond its threshold, and another is printed at its threshold, the result stays
+    `FAIL`, a diagnostic, as above, whose line names only the values not met. The value printed
+    at its threshold, whose line reads that it cannot be decided at 0.1 MiB, stays unclassified:
+    it is no evidence that its criterion was met, nor that it was not met;
+  - `STOP VALUES: REACHED` is a historical finding of R4 about the window's samples, from 20:54:38
+    UTC on 2026-12-08 to 01:39:02 UTC on 2026-12-10, in this S6 and for this log only. Finding it
+    does not mean that the running stack is stopped, confirms no current state, and directs no
+    operation; any current action needs the operator's separate assessment of the current state
+    and a separate decision, and an operation that changes state its own consent (§11). The STOP
+    list above, its thresholds, §11's table and D3 (§13.3) are unchanged, and so is what they call
+    for on a STOP value read in the current state. `UNDECIDED` and `NOT REACHED` keep the earlier
+    version's wording; only `REACHED`'s message changed;
+  - any other output of the block, such as two status lines, no `function status:` line or an
+    error message, is read as `INCONCLUSIVE, nothing compared`, and is a `STOP`;
+- **its limits:** the snapshot's original SHA-256 was not recorded, so that these are the bytes
+  that R3's wrapper read is corroborated by revision 60's facts, not proven. Each maximum or
+  minimum is a 10-s sample, a bound of the peak, never the peak; `MemAvailable` comes from LXCFS,
+  whose computation in the LXC is [UNKNOWN]; kernel memory is an [ESTIMATE]. It reads no event
+  counter, restart, backup, URL, disk, volume or log size, so it gives nothing for M1 to M3, M6 or
+  M7, nor for the revisit items on refaults, major faults, Tempo's working set or `cpu.pressure`,
+  which stay not evaluated;
+- **its run:** at most one attempt, as `deploy`, without `sudo` or `root`, in one S6 session that
+  the operator starts under C5 with a statement made before any command in it, naming its purpose
+  and these reads and no other, as in revision 65's session (§4); its wording, which the operator
+  accepted on 2026-12-12 for future use in that session, is given after the precheck below, and it
+  has not yet been made. The readout needs no consent of its own: it only reads, as §4's rule for
+  read-only checks gives, and C5's scope and the consent that any other operation needs are
+  unchanged. Before the session, on the operator's computer, `sha256sum` of the two deliveries
+  gives their SHA-256s above; otherwise the session does not start. In the session, preferably in
+  a fresh shell:
+  1. the precheck, read-only, each line once, as given after the block below. It is a `STOP` if
+     the account is not `deploy`; if `type` reads, for any of the nine, anything but a file in
+     `/usr/bin`, hashed or not, or, for `grep`, the alias `grep --color=auto`; if
+     `awk -W version` and `readlink` do not read GNU Awk 5.2.1 at `/usr/bin/gawk`, as P10 read it;
+     if the readout's SHA-256 is not `58c73a5d…`; or if the log is not longer than 35413240 bytes,
+     its mtime not within 01:43:43 and 01:44:43 UTC on 2026-12-10, or its last line not
+     `# s6-sampler stopped at 1796867023`. `pgrep`'s line is informational: whatever it reads is
+     no `STOP`. The other lines are kept for the review;
+  2. the self-test, from its delivery: `sha256: 86bb71d8…, as expected`, then
+     `self-test pass: ok`, `self-test fail: ok` and `self-test set: ok`; anything else is a
+     `STOP`, as §11 gives for a failed self-test;
+  3. the block, from its delivery, only after steps 1 and 2 passed:
+     `sha256: cbc21f19…, as expected`, then its output, to `function status:`;
+  4. `date -u`.
+
+  An error, an unexpected output of a required check or of the block, `NOT RUN` or a SHA-256
+  mismatch, at any step, is a `STOP`: the procedure ends there, and nothing of it runs again in
+  that session, neither the block nor its delivery. Another attempt needs the operator's separate
+  decision, before a new session. The operator keeps the whole output for review, as §5 gives;
+- **its earlier validation** [LOCAL], of 2026-12-12, before this revision, as that validation's
+  review reports it. None of it was repeated for this revision, and none of it ran on the VPS. In
+  a throwaway `ubuntu:24.04` container, Ubuntu 24.04.5, with Bash 5.2.21, GNU Awk 5.2.1 as `awk`,
+  mawk 1.3.4 and coreutils 9.4, with no network and no mounts, on synthetic logs only:
+  - the self-test above, from its delivery: `ok` three times;
+  - 115 of 115 cases with no mismatch, three of them with mawk as `awk`;
+  - 19 of 19 cases with a failed check and a STOP value in the prefix: each
+    `INCONCLUSIVE, nothing compared`, with no comparison and no `STOP VALUES` line;
+  - 134 outputs, compared with those of the earlier version and of the version between them:
+    equal in everything that decides the result, and this block's differing from the earlier
+    version's only in their 11 `REACHED` lines;
+  - the threshold test: no mismatch at any of the eight thresholds, and, on true values printed
+    by GNU Awk and by mawk, eight of eight each, no unsound result;
+  - the deliveries: whole; truncated, at 1078 points, the block running only where no more than
+    the final newline was missing; damaged; with Ubuntu's default `.bashrc`; and pasted through a
+    simulated terminal, a pty with readline, with LF, CR and bracketed paste;
+  - run as `nobody` on a read-only copy: no file changed.
+
+  Not tested: PuTTY or any real terminal; the VPS; the real log, kernel and LXCFS; and `deploy`'s
+  own `.bashrc`. The VPS's awk, GNU Awk 5.2.1 (P10), ran none of these: the self-test on the VPS
+  is the evidence for it;
+- **at R4:** the operator evaluates M4 and M5, on the readout's values as additional evidence if
+  it gives `PASS` or `FAIL`, save one printed at its threshold, and on the fallback's if it
+  applies; this revision evaluates neither, and records no evaluation of M1 to M7. It changes no
+  criterion of R3 or R4: neither the coverage rule, M1 to M7, the STOP list, the revisit list nor
+  §11. R3 stays not evaluated as a whole and no PASS, and R4 has not run.
+
+```bash
+# OFFLINE DIAGNOSTIC READOUT — NOT R3 WRAPPER RESULT (method B). The contract's readout, ~/s6-readout.awk,
+# over exactly the first $2 bytes of the stopped sampler's log $1, for exactly the entities $3 in the
+# header's order, with min_span $4. Its reading time, end, is the epoch of the complete ok record of
+# lxc-root that follows those bytes; that record is checked here, and awk never reads it. The prefix must
+# reproduce the snapshot's facts as revision 60 reports them: $5 samples per entity, the first at $6 and
+# the last at $7, the largest gap $8 s; and the log must end with its one stop line, of epoch $9. The
+# readout's printed values, rounded to 0.1 MiB, are then compared with M4's and M5's thresholds, which
+# alone give the status; and, as a separate result that changes no status, with the two values of
+# section 10.3's STOP list, which are not M4 or M5. A value printed exactly at a threshold cannot be
+# decided. Reads only: it writes no file, starts or stops nothing, acts on no result, and needs no
+# sampler running. Returns 0 PASS, 1 FAIL (M4 or M5 not met), 2 INCONCLUSIVE.
+# Where the printed value $1, to 0.1 MiB, lies against the whole threshold $2 of a limit of kind $3, max
+# (at most $2) or min (at least $2): within, beyond, at, or none for no value. The printed value is within
+# 0.05 MiB of the value, so one printed at the threshold may lie on either side.
+s6_offline_side() {
+  local i
+  if ! [[ $1 =~ ^([0-9]+)\.([0-9])$ ]]; then echo none; return; fi
+  i=$((10#${BASH_REMATCH[1]} * 10 + BASH_REMATCH[2]))
+  if ((i == $2 * 10)); then echo at
+  elif [ "$3" = max ] && ((i < $2 * 10)); then echo within
+  elif [ "$3" = min ] && ((i > $2 * 10)); then echo within
+  else echo beyond
+  fi
+}
+s6_offline_readout() {
+  local -x LC_ALL=C
+  local log=$1 size=$2 expect=$3 min_span=$4 xn=$5 xfirst=$6 xlast=$7 xgap=$8 xstop=$9
+  local label='OFFLINE DIAGNOSTIC READOUT — NOT R3 WRAPPER RESULT' no
+  local n='[0-9]+' e='[1-9][0-9]*' d='[0-9]+\.[0-9]' ts='[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
+  local sha meta0 meta1 fsize mtime b hdr start kernel k re prev pe pts nxt end nts len stopl nstop out stl body
+  local psha fsha x i ent mav what p t want side fails= amb= reached= undecided= idbad= maxgap=0
+  local -a ents lines checks stops
+  local -A ns firsts lasts gaps wss nrs
+  no="$label: DIAGNOSTIC STATUS: INCONCLUSIVE, nothing compared:"
+  echo "$label"
+  echo "method B: the first $size bytes of $log; the record after them gives end, and awk does not read it"
+  for x in "$size" "$min_span" "$xn" "$xgap" "$xstop"; do
+    if ! [[ $x =~ ^$e$ ]]; then echo "$no the argument '$x' is not a positive whole number without a leading zero"; return 2; fi
+  done
+  if ! [[ $xfirst =~ ^$ts$ && $xlast =~ ^$ts$ ]]; then echo "$no the expected first or last sample time is no UTC time"; return 2; fi
+  read -r sha _ < <(sha256sum ~/s6-readout.awk)
+  if [ "$sha" != 58c73a5dfccf56522b3f81749bad774bd2a0684d5f4d387e97df7c3124797c07 ]; then
+    echo "$no ~/s6-readout.awk is not the contract's block: sha256 '${sha}'"; return 2
+  fi
+  if ! meta0=$(stat -c '%s %Y %y %z' "$log"); then echo "$no cannot stat $log"; return 2; fi
+  read -r fsize mtime _ <<<"$meta0"
+  if ! [[ $fsize =~ ^$e$ ]] || ((fsize <= size)); then
+    echo "$no $log has '${fsize}' bytes, not more than $size: the prefix, or the record after it, is missing"; return 2
+  fi
+  b=$(tail -c +"$size" "$log" | head -c 1 | od -An -tx1)
+  if [ "${b// /}" != 0a ]; then echo "$no byte $size is not a newline: the prefix ends inside a record"; return 2; fi
+  IFS= read -r hdr < "$log"
+  # kernel= as the contract's sampler writes it: the kernel field, or else its parts in its order.
+  re='^# s6-sampler 2 start=([0-9]+) kernel=(kernel|kernel_stack,pagetables(,percpu)?,slab_reclaimable,slab_unreclaimable(,vmalloc)?) entities=([a-z-]+(,[a-z-]+)*)$'
+  if ! [[ $hdr =~ $re ]] || [ "${BASH_REMATCH[5]}" != "$expect" ] || [ "${expect%%,*}" != lxc-root ]; then
+    echo "$no line 1 is not the header that the contract's sampler writes for exactly $expect, in that order, lxc-root first"; return 2
+  fi
+  start=${BASH_REMATCH[1]} kernel=${BASH_REMATCH[2]}
+  echo "header: start=$start, $(date -u -d "@$start" +%FT%TZ); kernel=$kernel"
+  prev=$(head -c "$size" "$log" | tail -n 1)
+  re="^($e) ($ts) ${expect##*,} ok "
+  if ! [[ $prev =~ $re ]]; then
+    echo "$no the prefix's last record is no ok sample of ${expect##*,}: the prefix does not end with a whole round"; return 2
+  fi
+  pe=${BASH_REMATCH[1]} pts=${BASH_REMATCH[2]}
+  re="^($e) ($ts) lxc-root ok memory\.current=$n pids\.current=$n anon=$n file=$n shmem=$n inactive_file=$n sock=$n workingset_refault_file=$n pgmajfault=$n"
+  for k in ${kernel//,/ }; do re+=" $k=$n"; done
+  re+=" MemAvailable_kB=$n memory_some_avg10=$n\.$n memory_full_avg10=$n\.$n memory_some_total=$n memory_full_total=$n\$"
+  nxt=$(tail -c +$((size + 1)) "$log" | head -n 1)
+  if ! [[ $nxt =~ $re ]]; then
+    echo "$no the record after byte $size is no complete ok sample of lxc-root in the sampler's format"; return 2
+  fi
+  end=${BASH_REMATCH[1]} nts=${BASH_REMATCH[2]} len=${#nxt}
+  b=$(tail -c +$((size + len + 1)) "$log" | head -c 1 | od -An -tx1)
+  if [ "${b// /}" != 0a ]; then echo "$no the record after byte $size has no newline at byte $((size + len + 1))"; return 2; fi
+  if [ "$(date -u -d "@$pe" +%FT%TZ)" != "$pts" ] || [ "$(date -u -d "@$end" +%FT%TZ)" != "$nts" ]; then
+    echo "$no an epoch and its UTC time disagree: $pe $pts; $end $nts"; return 2
+  fi
+  if ((end <= pe || end - pe > 30)); then
+    echo "$no the record after the prefix is $((end - pe)) s after its last record, not 1 to 30 s"; return 2
+  fi
+  stopl=$(tail -n 1 "$log")
+  b=$(tail -c 1 "$log" | od -An -tx1)
+  if [ "$stopl" != "# s6-sampler stopped at $xstop" ] || [ "${b// /}" != 0a ]; then
+    echo "$no the log does not end with the line '# s6-sampler stopped at $xstop'"; return 2
+  fi
+  nstop=$(grep -c '^# s6-sampler stopped at ' "$log")
+  if [ "$nstop" != 1 ]; then echo "$no the log has '${nstop}' stop lines, not one"; return 2; fi
+  if ((end >= xstop)); then echo "$no the record after the prefix, $end, is not before the stop line's $xstop"; return 2; fi
+  if ! [[ $mtime =~ ^$e$ ]] || ((mtime < xstop || mtime > xstop + 60)); then
+    echo "$no the log's mtime, '${mtime}', is not within 60 s after the stop line's $xstop: it may have been written after the stop"; return 2
+  fi
+  echo "the prefix's last record: $pe $pts ${expect##*,}; the record after it: $end $nts lxc-root; end=$end; the stop line: $xstop, $(date -u -d "@$xstop" +%FT%TZ)"
+  out=$(head -c "$size" "$log" | awk -v end="$end" -v min_span="$min_span" -v expect="$expect" -f ~/s6-readout.awk
+    printf 'exit statuses: head %s, awk %s' "${PIPESTATUS[0]-none}" "${PIPESTATUS[1]-none}")
+  psha=$(head -c "$size" "$log" | sha256sum; printf '%s %s' "${PIPESTATUS[0]-none}" "${PIPESTATUS[1]-none}")
+  if ! fsha=$(sha256sum < "$log"); then fsha='not read'; fi
+  meta1=$(stat -c '%s %Y %y %z' "$log")
+  if [[ $out == *$'\n'* ]]; then body=${out%$'\n'*}; else body=; fi
+  stl=${out##*$'\n'}
+  echo "--- the readout's output: s6-readout.awk on the first $size bytes ---"
+  if [ -n "$body" ]; then printf '%s\n' "$body"; fi
+  echo "--- end of the readout's output ---"
+  echo "$stl"
+  p=${psha%%$'\n'*}
+  echo "sha256 of the first $size bytes: ${p%% *}"
+  echo "sha256 of the whole log: ${fsha%% *}; stat: $meta0"
+  if [ "$meta1" != "$meta0" ]; then echo "$no the log changed during the readout: '$meta0', then '$meta1'"; return 2; fi
+  if [ "$stl" != 'exit statuses: head 0, awk 0' ]; then echo "$no the readout did not pass: $stl"; return 2; fi
+  re=$'^[0-9a-f]{64}  -\n0 0$'
+  if ! [[ $psha =~ $re ]]; then echo "$no the first $size bytes could not be read again for their sha256"; return 2; fi
+  mapfile -t lines <<<"$body"
+  IFS=, read -r -a ents <<<"$expect"
+  if [[ ${lines[0]-} != 'kernel memory: '* ]]; then echo "$no the readout's output does not start with its kernel-memory line"; return 2; fi
+  i=1
+  for ent in "${ents[@]}"; do
+    re="^$ent: ($n) samples ($ts)\.\.($ts) \(($d) h, largest gap ($n) s\); WS max ($d) MiB at $ts; anon\+shmem\+kernel\+sock max ($d) MiB at $ts; pids\.current max $n; refaults \+-?$n; major faults \+-?$n\$"
+    if ! [[ ${lines[i]-} =~ $re ]]; then echo "$no the readout's line for $ent is not in its expected form"; return 2; fi
+    ns[$ent]=${BASH_REMATCH[1]} firsts[$ent]=${BASH_REMATCH[2]} lasts[$ent]=${BASH_REMATCH[3]}
+    gaps[$ent]=${BASH_REMATCH[5]} wss[$ent]=${BASH_REMATCH[6]} nrs[$ent]=${BASH_REMATCH[7]}
+    i=$((i + 1))
+    if [ "$ent" = lxc-root ]; then
+      re="^lxc-root: MemAvailable min ($d) MiB at $ts; "
+      if ! [[ ${lines[i]-} =~ $re ]]; then echo "$no the readout's MemAvailable line is not in its expected form"; return 2; fi
+      mav=${BASH_REMATCH[1]}
+      i=$((i + 1))
+    fi
+  done
+  if [ "${lines[i]-}" != 'COVERAGE PASS' ] || [ "${#lines[@]}" != $((i + 1)) ]; then
+    echo "$no the readout's output does not end with its one COVERAGE PASS line"; return 2
+  fi
+  for ent in "${ents[@]}"; do
+    if [ "${ns[$ent]}" != "$xn" ] || [ "${firsts[$ent]}" != "$xfirst" ] || [ "${lasts[$ent]}" != "$xlast" ] || ((10#${gaps[$ent]} > xgap)); then
+      idbad+=" $ent"
+    fi
+    if ((10#${gaps[$ent]} > maxgap)); then maxgap=$((10#${gaps[$ent]})); fi
+  done
+  if [ -n "$idbad" ] || [ "$maxgap" != "$xgap" ] || [ "$pts" != "$xlast" ]; then
+    echo "$no the prefix does not reproduce the snapshot's reported facts, $xn samples per entity, $xfirst..$xlast, largest gap $xgap s: entities${idbad:- none}, largest gap $maxgap s"; return 2
+  fi
+  echo "the prefix reproduces the snapshot's facts as reported: $xn samples per entity, $xfirst..$xlast, largest gap $xgap s. That corroborates, and does not prove, that these are the bytes R3's wrapper read"
+  checks=(
+    "M4 prometheus, WS max|${wss[prometheus]-}|256|max"
+    "M4 loki, WS max|${wss[loki]-}|256|max"
+    "M4 tempo, WS max|${wss[tempo]-}|512|max"
+    "M4 alloy, WS max|${wss[alloy]-}|192|max"
+    "M4 docker-socket-proxy, WS max|${wss[docker-socket-proxy]-}|32|max"
+    "M4 grafana, WS max|${wss[grafana]-}|256|max"
+    "M5 lxc-root, anon+shmem+kernel+sock max|${nrs[lxc-root]-}|3264|max"
+    "M5 lxc-root, MemAvailable min|${mav-}|1088|min"
+  )
+  stops=(
+    "a root anon+shmem+kernel+sock sample above 3482 MiB: the readout's max|${nrs[lxc-root]-}|3482|max"
+    "a root MemAvailable sample below 870 MiB: the readout's min|${mav-}|870|min"
+  )
+  for x in "${checks[@]}" "${stops[@]}"; do
+    IFS='|' read -r what p t k <<<"$x"
+    if [ "$(s6_offline_side "$p" "$t" "$k")" = none ]; then echo "$no $what: no value in the readout's output"; return 2; fi
+  done
+  for x in "${checks[@]}"; do
+    IFS='|' read -r what p t k <<<"$x"
+    if [ "$k" = max ]; then want="at most"; else want="at least"; fi
+    side=$(s6_offline_side "$p" "$t" "$k")
+    if [ "$side" = within ]; then echo "$what $p MiB, $want $t MiB: met"
+    elif [ "$side" = beyond ]; then echo "$what $p MiB, $want $t MiB: NOT MET"; fails+=" $what $p MiB;"
+    else echo "$what $p MiB, $want $t MiB: printed at the threshold, cannot be decided at 0.1 MiB"; amb+=" $what $p MiB;"
+    fi
+  done
+  echo "section 10.3's STOP list, its two values that the readout gives: a separate result, not M4 or M5"
+  for x in "${stops[@]}"; do
+    IFS='|' read -r what p t k <<<"$x"
+    side=$(s6_offline_side "$p" "$t" "$k")
+    if [ "$side" = within ]; then echo "  $what $p MiB: not reached"
+    elif [ "$side" = beyond ]; then echo "  $what $p MiB: REACHED"; reached+=" $what $p MiB;"
+    else echo "  $what $p MiB: printed at $t MiB, cannot be decided at 0.1 MiB"; undecided+=" $what $p MiB;"
+    fi
+  done
+  echo "limits: each maximum or minimum is a 10-s sample, a bound of the peak and never the peak; MemAvailable comes from LXCFS, unverified inside the LXC; kernel memory as the readout's first line gives it"
+  x="a separate result: it changes no status, this readout acts on it in no way, and section 10.3's other STOP conditions are not read here"
+  if [ -n "$reached" ]; then
+    echo "$label: STOP VALUES: REACHED:$reached${undecided:+ undecided:$undecided} a historical finding for R4, not an instruction to stop the running stack: any current action needs the operator's separate assessment of the current state; a historical result about the window's samples, $xfirst..$xlast, in the retained log, and no reading of the current state; it changes no status, this readout acts on it in no way, and section 10.3's other STOP conditions are not read here"
+  elif [ -n "$undecided" ]; then
+    echo "$label: STOP VALUES: UNDECIDED:$undecided printed at the STOP value, so whether it was reached cannot be decided at 0.1 MiB; $x"
+  else
+    echo "$label: STOP VALUES: NOT REACHED: neither of the two; $x"
+  fi
+  if [ -n "$fails" ]; then
+    echo "$label: DIAGNOSTIC STATUS: FAIL:$fails M4 or M5 not met on the readout's printed values of the retained log's first $size bytes; the STOP values are the line above; not R3's wrapper result, and no evaluation of R3 or R4"
+    return 1
+  fi
+  if [ -n "$amb" ]; then
+    echo "$label: DIAGNOSTIC STATUS: INCONCLUSIVE:$amb printed at its threshold, every other M4 and M5 value met; the STOP values are the line above"
+    return 2
+  fi
+  echo "$label: DIAGNOSTIC STATUS: PASS: M4 and M5 met on the readout's printed values of the first $size bytes; the STOP values are the line above; this does not meet R3's wrapper requirement, and is no evaluation of R3, R4, M4 or M5"
+  return 0
+}
+window=lxc-root,prometheus,loki,tempo,alloy,docker-socket-proxy,grafana,postgres-nimuairy,backend-nimuairy,frontend-nimuairy,cloudflared-nimuairy
+# The log; the snapshot's size; the entities; min_span; the snapshot's facts as revision 60 reports them,
+# samples per entity, first and last sample, largest gap; the stop line's epoch.
+s6_offline_readout ~/s6-sample-20261208T205437Z.log 35413240 "$window" 86400 10291 2026-12-08T20:54:38Z 2026-12-10T01:39:02Z 13 1796867023
+echo "function status: $?"
+```
+
+The deliveries' six lines, after their base64; the self-test's have its SHA-256 in place of the
+block's:
+
+```bash
+if h=none && blk=$(printf '%s' "$b" | base64 -d) &&
+  h=$(printf '%s\n' "$blk" | sha256sum) &&
+  [ "$h" = "cbc21f19a4ba781cf883c66037508244a3c257688356344c837ff68ca098cc29  -" ]
+then echo "sha256: ${h%% *}, as expected"; eval "$blk"
+else echo "NOT RUN: base64 -d failed or checksum mismatch, sha256: ${h%% *}"
+fi
+```
+
+The precheck, step 1 of its run:
+
+```bash
+date -u
+id -un
+echo "bash $BASH_VERSION"
+
+type awk date grep head od sha256sum stat tail base64
+awk -W version 2>&1 | head -n 1
+readlink -f "$(command -v awk)"
+pgrep -af s6-sampler.sh || echo "no s6-sampler.sh runs"
+
+stat -c '%n | %s bytes | modify %y | change %z' \
+  ~/s6-sample-20261208T205437Z.log ~/s6-readout.awk
+
+sha256sum ~/s6-readout.awk
+tail -n 1 ~/s6-sample-20261208T205437Z.log
+```
+
+The session's statement, in Polish, in the wording that the operator accepted on 2026-12-12 for
+future use, at that session's start; it has not yet been made [USER-REPORTED]:
+
+> Rozpoczynam sesję S6 w ramach C5. Cel: jedna próba odczytu offline z rewizji 67 (method B) na
+> zachowanym logu okna `~/s6-sample-20261208T205437Z.log`, jako dodatkowego dowodu do oceny M4 i
+> M5 przy R4. Zakres: wyłącznie odczyty jako deploy, bez sudo i root: precheck z §10.3, self-test
+> i blok z ich wklejek oraz końcowe `date -u`, każde raz. Bez uruchamiania i zatrzymywania
+> samplera, bez operacji na stacku, Dockerze i plikach, bez oceny R3, R4 ani M1–M7 i bez
+> dodatkowej zgody na same odczyty, w granicach C5. Po błędzie, nieoczekiwanym wyniku, `NOT RUN`
+> lub niezgodności SHA kończę sesję bez ponawiania. Przed tym oświadczeniem nie wykonałem w tej
+> sesji żadnego polecenia na VPS.
+
+Translated: "I start an S6 session under C5. Purpose: one attempt of revision 67's offline readout
+(method B) on the window's retained log, `~/s6-sample-20261208T205437Z.log`, as additional
+evidence for the evaluation of M4 and M5 at R4. Scope: reads only, as deploy, without sudo and
+root: the precheck of §10.3, the self-test and the block from their deliveries, and a final
+`date -u`, each once. No start or stop of the sampler, no operation on the stack, Docker or files,
+no evaluation of R3, R4 or M1–M7, and no additional consent for the reads themselves, within C5.
+After an error, an unexpected result, `NOT RUN` or a SHA mismatch, I end the session with no
+repeat. Before this statement I ran no command on the VPS in this session."
+
 ### 10.4 What S6 does not establish
 
 - **Behaviour under S7's ingest.** Before S7 nothing sends traces, no log is collected, and
@@ -12696,6 +13213,16 @@ before the deployment has succeeded.
 - **V15** (revision 57): skipped, with no result. The close-out records it so; no external IPv6
   probe ran, so `docs/VPS_FIREWALL.md`'s U12 result, whose sources above name V15, has no V15
   result to draw on, and the Alloy UI's tunnel stays unconfirmed (§10.1).
+- **The offline diagnostic readout** (revision 67): if it runs and gives `PASS` or `FAIL`, the
+  close-out records its values as an offline diagnostic readout of the window's retained log, an
+  additional source of evidence for M4 and M5, never as R3's wrapper result or as R3's maxima; a
+  value printed at its threshold, under `FAIL`, as unclassified, no evidence that its criterion
+  was met or not met; a `REACHED` as a historical finding about the window's samples, never as a
+  stop of the stack; its `DIAGNOSTIC STATUS` as a diagnostic, never as M4's or M5's outcome, which
+  is the operator's evaluation at R4; and the prefix's identity as corroborated, not proven. If it
+  cannot run, fails a check or gives `INCONCLUSIVE`, the close-out records none of its values as
+  evidence, and the fallback's values as [USER-REPORTED], not verified independently (§10.3, the
+  offline diagnostic readout of the window's log).
 
 ## 13. Decisions
 
@@ -12792,7 +13319,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Confirmed on the VPS (revision 65): the line's command is decided, and on 2026-12-11 the operator evaluated the line as confirmed on the VPS.** In a session that the operator started under C5 for it, revision 64's lines ran once, as `deploy`, on the VPS's Docker client and engine, 29.8.2: they read each of the five volumes once, printed no `STOP` line and ended with `V14 volumes: OK` (§10.1, V14's volumes; §4, the session of revision 65). Their `STOP` paths are shown locally only. It gives no value of this window, and evaluates none of V14 in R3, R3 as a whole, R4 or M7; whether V14 in R3 passes stays the operator's decision (its state at revision 65; revision 66 records V14's evaluation in R3's step 4, which the operator accepted as PASS WITH RECORDED EXCEPTION on two separate exceptions, one for the five volumes' values, which the lines do not supply, and the earlier one for the log sizes; §10.1, V14's exception in R3's step 4). Until revision 65: Open (revision 64), the line's command decided, its reading on the VPS, in a proper session, not yet confirmed. On 2026-12-10 the operator chose the fix of revision 59's lines: `{{println}}` in place of `{{"\n"}}`, each name matched as a whole first field, the values checked against what the CLI prints for a reading, and a verdict line, `V14 volumes: OK` or `V14 volumes: STOP` (§10.1, V14's volumes). It is tested with a real Docker CLI, 29.9.2, against a stand-in API only: no Docker Engine ran, and the VPS's CLI, 29.8.2, did not run, its equivalence resting on the two versions' sources. A reading on the VPS, in a proper session, has still to confirm it. It changes no reading of this window and evaluates none. Until revision 64: Open (revision 59), the replacement failed on the VPS. Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). Revision 64: the operator chose the line's fix (the previous row), which supplies no value: this window still has none of its own, at its start or at its end. How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded. Revision 65: the fixed lines' reading of 2026-12-11, `prom-data` 37.32MB and the other four as after R3's step 4, is a reading at its own time, after the window, so informational: it supplies no value of this window either (§10.1, V14's volumes). Revision 66: on 2026-12-12 the operator accepted this gap, under a formal, limited exception for R3's step 4 of this S6 only, so that the order may go on to R4 without the window being repeated; the five volumes' growth over the window stays not measured, no value is supplied, and the row stays open for M7, which is to be evaluated at R4, by the operator, on the readings available (§10.3, the operator's exception for R3's step 4; M7) |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4) |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run; it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log) |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
@@ -12992,6 +13519,9 @@ evaluation there, which the operator accepted, as PASS WITH RECORDED EXCEPTION, 
 that exception and, for the log sizes, on the earlier one reported for R3's V14 again (§4.1, R3's
 step 4, the operator's exception): the operator allowed the order to go on to R4, but R3 has not
 been evaluated as a whole, R4 has not run, and that meets no item.
+Revision 67 admits an offline diagnostic readout of the window's log for R4, in this S6 only
+(§10.3): it has not run, and whatever it prints is no R3 wrapper result and no evaluation of R4,
+so it meets no item.
 R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
