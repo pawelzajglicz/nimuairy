@@ -1,6 +1,6 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-13: draft for review (revision 75). The current stage is S6.5, the post-start
+**Status, 2026-12-13: draft for review (revision 76). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
 and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60; revision 75 records
@@ -4065,7 +4065,9 @@ Revisions:
     and does not by itself require a repository change before S7;
   - **§17:** on the operator's statement, the acceptance meets the condition of S6.5's third
     item's part on R4, "R4 evaluated, with any revisit item reported". Whether the item as a whole
-    is met is not decided, and no box is ticked;
+    is met is not decided, and no box is ticked. This records the position at revision 75;
+    revision 76 records the operator's decision that the item is met in substance, its box still
+    unticked;
   - **where:** the status (its revision; a note in its opening sentence; a note in each of the two
     sentences that give M7 as to be evaluated at R4; a sentence after revision 73's; its closing
     sentence; two notes in revision 66's bullet; and a bullet); §10.3 (a paragraph under R4's
@@ -4082,6 +4084,35 @@ Revisions:
     This revision records no VPS operation and gives no consent. R4 is evaluated, as PASS WITH
     RECORDED EXCEPTION (M7), never PASS; no revisit item is closed, S6.5 is not complete, and
     S6.7 and S7 have not started.
+- **76** (2026-12-13), the operator's decision on S6.5's third item in §17 [USER-REPORTED]. No
+  gate criterion, threshold, decision of §13.3, procedure, command or block changes, the
+  acceptance checklist's items and their wording included; no entry of G6's exception register
+  changes, and none is added:
+  - **the decision** [USER-REPORTED]: on 2026-12-13, after revision 75, the operator decided that
+    S6.5's third item in §17 is met in substance. Its time is not recorded;
+  - **its basis:** each of the item's three parts is met: R1 all `ok`, at 20:28:46 UTC on
+    2026-12-08 (revision 57); R3's wrapper `PASS` for exactly the eleven entities, with the
+    sampler running before and after the readout, as the operator reports, the wrapper's full
+    original output not retained (revision 60) [USER-REPORTED]; and R4 evaluated, as
+    `R4: PASS WITH RECORDED EXCEPTION (M7)`, with each of the six revisit items reported
+    (revision 75). The item requires R3's wrapper's `PASS`, not an evaluation of R3 as a whole, so
+    R3's not being evaluated as a whole, and being no PASS, does not block it;
+  - **revision 75:** it left the item as a whole undecided (§17; its entry in this history). That
+    records its position at revision 75, which this revision decides;
+  - **the box:** unticked until the close-out (§12). The decision is no acceptance of S6.5, which
+    is not complete;
+  - **where:** the status (its revision); §17 (sentences in its introduction, and a clause in its
+    summary of the items met); and, on the operator's instruction, a sentence in revision 75's
+    entry in this history, its bullet on §17. The other entries of this history are not
+    annotated;
+  - **unchanged:** the acceptance checklist's items, their wording and their boxes, none ticked;
+    R4's outcome and its record (revision 75); M1 to M7 and the operator's evaluations of them;
+    R3's steps, their records, step 3's PASS (revision 63), and R3 not evaluated as a whole and no
+    PASS; the six revisit items and their classifications; the STOP list, its thresholds,
+    definitions and the reading of revision 73's rule; §4.1, §11, §12, §13 and D3; every recorded
+    exception and deviation, with its scope; C5's scope, D4's freeze and the operator's consents.
+    This revision records no VPS operation and gives no consent. S6.5 is not complete, and S6.7
+    and S7 have not started.
 
 ## 1. Purpose and scope
 
@@ -14997,6 +15028,18 @@ this introduction says above that R4 has not been evaluated or has not run, it g
 before revision 75. R3 has not been evaluated as a whole and is no PASS. Whether the third item
 as a whole is met is not decided by revision 75, and stays the operator's decision; its box stays
 unticked until the close-out.
+Revision 76 records the operator's decision, of 2026-12-13, that S6.5's third item is met in
+substance [USER-REPORTED]. Each of its three parts is met: R1 read all `ok`, at 20:28:46 UTC on
+2026-12-08 (revision 57; §10.3, R1 in this S6); R3's wrapper printed `PASS` for exactly the
+eleven entities, with the sampler 3264002 running before and after the readout, as the operator
+reports, the wrapper's full original output not retained (revision 60) [USER-REPORTED]; and R4 is
+evaluated, as `R4: PASS WITH RECORDED EXCEPTION (M7)`, with each of the six revisit items
+reported (revision 75). The item requires R3's wrapper's `PASS`, not an evaluation of R3 as a
+whole, so R3's not being evaluated as a whole, and being no PASS, does not block it; R3 stays not
+evaluated as a whole and no PASS. Where this introduction says above that the item is not met,
+gives R3's not being evaluated as a whole as a reason for that, or leaves the item as a whole
+undecided, it gives the position before revision 76. The item's box stays unticked until the
+close-out (§12). The decision is no acceptance of S6.5, which is not complete.
 R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
@@ -15008,8 +15051,8 @@ and S7 has not started.
 The stack was started on 2026-12-07, at 22:31:31 UTC. P9's PASS, G9's PASS, the verdicts and the
 accepted exceptions stand as recorded; they are steps toward the items below, not items of this
 checklist. Apart from G6's, the first item's, S6.2's, S6.3's, with its three sub-items, S6.4's,
-with its four, S6.5's first, with a recorded exception (revision 74), and S6.5's second, as above,
-no item below is met yet. Every other one is still
+with its four, S6.5's first, with a recorded exception (revision 74), S6.5's second, and S6.5's
+third, in substance (revision 76), as above, no item below is met yet. Every other one is still
 open. The precheck of 2026-12-07 and its procedural deviation (revision 51; §4) meet no item
 below. No box below is ticked before the close-out, which updates the acceptance checklist (§12).
 
