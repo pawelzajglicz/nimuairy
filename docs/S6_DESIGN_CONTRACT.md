@@ -1,9 +1,11 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-13: draft for review (revision 68). The current stage is S6.5, the post-start
+**Status, 2026-12-13: draft for review (revision 69). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
-and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60). V14 in R3's step 4
+and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60); of its criteria,
+the operator has since evaluated M4 and M5, each as PASS, which is no run of R4 as a whole
+(revision 69). V14 in R3's step 4
 read neither the five volumes' values nor the log sizes; on two separate exceptions, revision 66's
 for the volumes and an earlier one for the log sizes (revision 59), the operator accepted its
 evaluation as PASS WITH RECORDED EXCEPTION, never PASS, and allowed the order to go on to R4; R3 is
@@ -100,6 +102,11 @@ status 0, and `STOP VALUES: NOT REACHED`. That is a diagnostic: no PASS of M4 or
 evaluation stays the operator's at R4, and no R3 wrapper result. The operator evaluated the
 procedure as run without a `STOP`; the terminal's incomplete echo of the pasted deliveries is
 recorded with it (revision 68).
+Revision 69 records the operator's formal evaluation of M4 and M5, on 2026-12-13: each PASS, on the
+values that revision 68's run printed, the six working sets' maxima and the root's two values, each
+within its threshold, with the limits of that evidence recorded beside it. The evaluation is the
+operator's, not the readout's `DIAGNOSTIC STATUS`; it is no run or PASS of R4 as a whole, evaluates
+none of M1, M2, M3, M6 or M7, closes no revisit item, and leaves S6.5 not complete (revision 69).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -233,11 +240,12 @@ evaluation is recorded for step 3, PASS (revision 63), and, of step 4's checks, 
 accepted one for V14 alone, PASS WITH RECORDED EXCEPTION, never PASS, a label that this revision's
 review proposed, on two separate exceptions, revision 66's for the five volumes' values and the
 earlier one for the log sizes (revisions 59 and 66); the PASS that an earlier review gave step 3
-is a review's, not the operator's. The operator allowed the order to go on to R4. R4 has not run;
-revision 67's offline diagnostic readout ran once, on 2026-12-13, and gave a diagnostic `PASS`, an
-additional source of evidence for M4 and M5 and no evaluation of them (revision 68); and M7 is to
-be evaluated at R4, by the operator. S6.5 is not complete, S6.7 has not started, and S7 has not
-started.**
+is a review's, not the operator's. The operator allowed the order to go on to R4. R4 has not run as
+a whole; revision 67's offline diagnostic readout ran once, on 2026-12-13, and gave a diagnostic
+`PASS`, an additional source of evidence for M4 and M5 and no evaluation of them (revision 68); on
+its values the operator evaluated M4 and M5, each as PASS (revision 69); M1, M2, M3 and M6 are not
+evaluated, and M7 is to be evaluated at R4, by the operator. S6.5 is not complete, S6.7 has not
+started, and S7 has not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1276,6 +1284,26 @@ started.**
     which is not evaluated as a whole and is no PASS; no evaluation of R4 or of any of M1 to M7:
     its `PASS` is a diagnostic, no PASS of M4 or M5, whose evaluation stays the operator's at R4;
     no reading of the current state; and no consent.
+- **The operator's evaluation of M4 and M5, 2026-12-13** [USER-REPORTED] (revision 69; §10.3, R4's
+  M4 and M5, and the operator's evaluation of M4 and M5):
+  - **the decision:** on 2026-12-13, in a conversation, the operator evaluated M4 and M5 at R4,
+    "M4: PASS" and "M5: PASS": each a PASS, with the limits of its evidence recorded beside it;
+  - **its basis:** the values that revision 68's run of the offline diagnostic readout printed, to
+    0.1 MiB, against R4's thresholds: for M4, the working sets' maxima, Prometheus 82.6, Loki 67.7
+    and Grafana 152.7 MiB, each at most 256 MiB, Tempo 35.1 MiB, at most 512 MiB, Alloy 56.9 MiB,
+    at most 192 MiB, and the proxy 16.2 MiB, at most 32 MiB; for M5, the root's
+    `anon + shmem + kernel + sock` maximum, 1180.8 MiB, at most 3264 MiB, and its `MemAvailable`
+    minimum, 3188.9 MiB, at least 1088 MiB. The evaluation is the operator's decision, not the
+    readout's `DIAGNOSTIC STATUS`;
+  - **its limits:** each maximum or minimum is that of the 10-s samples, not a guaranteed extreme;
+    kernel memory is an [ESTIMATE]; `MemAvailable` comes from LXCFS, whose computation inside the
+    LXC is not verified [UNKNOWN]; and that the prefix read is the snapshot of R3's step 1 is
+    corroborated, by its reproducing the reported facts, and not proven, the snapshot's original
+    SHA-256 not having been kept. They limit the evidence, and do not change the evaluation;
+  - **what it is not:** no run or PASS of R4 as a whole; no evaluation of M1, M2, M3, M6 or M7,
+    which stay not evaluated, as before; no report or closing of any revisit item; no change to
+    R3, which is not evaluated as a whole and is no PASS; no reading of the current state; and no
+    consent. S6.5 is not complete.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -3530,6 +3558,31 @@ Revisions:
     freeze and the operator's consents. This revision records one session of reads, gives no
     consent, and records no PASS and no evaluation of M1 to M7 or of R4: its one evaluation is the
     operator's, of the procedure. R4 has not run, and S6.5 is not complete.
+- **69** (2026-12-13), the operator's evaluation of M4 and M5 [USER-REPORTED]. No gate criterion,
+  threshold, decision of §13.3, procedure, command or block changes, M4's and M5's definitions and
+  thresholds included; no entry of G6's exception register changes, and none is added:
+  - **the decision:** on 2026-12-13, in a conversation, the operator evaluated M4 and M5 at R4 as
+    PASS, "M4: PASS" and "M5: PASS". It is the operator's evaluation, not the readout's
+    `DIAGNOSTIC STATUS`, which stays a diagnostic;
+  - **its basis:** the values that revision 68's run of the offline diagnostic readout printed:
+    for M4, the six working sets' maxima, each at most half its limit; for M5, the root's
+    `anon + shmem + kernel + sock` maximum, 1180.8 MiB, at most 3264 MiB, and its `MemAvailable`
+    minimum, 3188.9 MiB, at least 1088 MiB;
+  - **its limits,** as the operator gives them, recorded with the PASS and not changing it: 10-s
+    samples, not guaranteed extremes; kernel memory an [ESTIMATE]; `MemAvailable` from LXCFS,
+    unverified inside the LXC [UNKNOWN]; the prefix's identity with R3's step 1's snapshot
+    corroborated, not proven;
+  - **where:** the status (its date and revision; a clause in its opening sentence; a sentence after
+    revision 68's; its closing sentence; and a bullet); §10.3 (a note under each of R4's M4 and
+    M5, and a paragraph after revision 68's run, the operator's evaluation of M4 and M5); §14 (a
+    note and a sentence in a row). The entries of this history are not annotated;
+  - **unchanged:** R4's coverage rule, M1 to M7's definitions and thresholds, the STOP list and the
+    revisit list; R3's steps, their records, and R3 not evaluated as a whole; M1, M2, M3, M6 and M7
+    not evaluated; revision 67's procedure and revision 68's record; every recorded exception and
+    deviation, with its scope; the acceptance checklist, whose items this evaluation does not meet;
+    C5's scope, D4's freeze and the operator's consents.
+    This revision records no VPS operation and gives no consent. Its one evaluation is the
+    operator's, of M4 and M5, each PASS; R4 has not run as a whole, and S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -11715,9 +11768,15 @@ With the coverage passed, the idle measurement succeeds when all of these hold:
 - **M4:** each stack container's highest working-set sample is at most half its limit, the
   budget's 2× rule: Prometheus, Loki and Grafana 256 MiB, Tempo 512 MiB, Alloy 192 MiB, the proxy
   32 MiB.
+  - **In this S6** (revision 69): on 2026-12-13 the operator evaluated M4 as PASS, on the working
+    sets' maxima that revision 68's offline diagnostic readout printed, with the limits of that
+    evidence (below, the operator's evaluation of M4 and M5). M4 and its thresholds are unchanged.
 - **M5:** the root's highest `anon + shmem + kernel + sock` is at most 3264 MiB (T − 25 %), and its
   lowest `MemAvailable` at least 1088 MiB (25 % of T). `MemAvailable` comes from LXCFS, whose
   computation inside the LXC is not verified [UNKNOWN]; it is a supporting reading.
+  - **In this S6** (revision 69): on 2026-12-13 the operator evaluated M5 as PASS, on the root's two
+    values that revision 68's offline diagnostic readout printed, with the limits of that evidence
+    (below, the operator's evaluation of M4 and M5). M5 and its thresholds are unchanged.
 - **M6:** the application stayed healthy, the public URL answered, and the 03:30 backup was dumped
   and uploaded.
 - **M7:** the disk's, volumes' and logs' growth over the window is recorded.
@@ -12299,6 +12358,41 @@ function status: 0
   gives, in a file whose SHA-256, read on 2026-12-13, is
   `2cde9f46e7d77ec46ef1964d0124bf999e3e5bd54ee4a32404e4eda8ecedc84e`; the block's output above
   equals its lines, line for line, their line ends aside.
+
+**The operator's evaluation of M4 and M5** (revision 69) [USER-REPORTED]. On 2026-12-13, in a
+conversation, the operator gave the formal decision "M4: PASS" and "M5: PASS", at R4. It is the
+operator's evaluation of these two criteria; the readout's `DIAGNOSTIC STATUS: PASS` is a
+diagnostic, and not its source (above, the offline diagnostic readout of the window's log):
+- **its basis:** the values that revision 68's run of the readout printed, to 0.1 MiB, over the
+  first 35413240 bytes of the window's log (above, the offline diagnostic readout's run), each
+  within R4's threshold, and none printed at it:
+  - **M4,** each stack container's highest working-set sample: Prometheus 82.6 MiB, Loki 67.7 MiB
+    and Grafana 152.7 MiB, each at most 256 MiB; Tempo 35.1 MiB, at most 512 MiB; Alloy 56.9 MiB,
+    at most 192 MiB; and the proxy, `docker-socket-proxy`, 16.2 MiB, at most 32 MiB;
+  - **M5,** the root's highest `anon + shmem + kernel + sock`, 1180.8 MiB, at most 3264 MiB, and
+    its lowest `MemAvailable`, 3188.9 MiB, at least 1088 MiB;
+- **its limits,** as the operator gives them, recorded with the PASS and not changing it:
+  - each maximum or minimum is that of the samples, taken every 10 s: the highest or lowest sample
+    observed, not a guaranteed extreme of the true values;
+  - kernel memory, in M5's `anon + shmem + kernel + sock`, is an [ESTIMATE]: the sum of
+    `kernel_stack`, `pagetables`, `percpu`, `slab_reclaimable` and `slab_unreclaimable`, as the
+    readout's first line gives it, the VPS's kernel giving no `kernel` field;
+  - `MemAvailable` comes from LXCFS, whose computation inside the LXC is not verified [UNKNOWN];
+    M5 names it a supporting reading;
+  - that the prefix read is the snapshot that R3's step 1 read is corroborated, by its reproducing
+    the facts that revision 60 reports, and not proven: the snapshot's original SHA-256 was not
+    kept;
+- **R4's coverage,** which comes first: its rule is unchanged, and its record is revision 60's,
+  R3's step 1's wrapper printing `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the
+  sampler 3264002 still runs`, for all eleven expected entities, as the operator reports, the
+  wrapper's full original output not retained; the readout's own `COVERAGE PASS` is no R3 wrapper
+  result (revision 67);
+- **what it is not:** no run or PASS of R4 as a whole, which has not run; no evaluation of M1, M2,
+  M3, M6 or M7, which stay not evaluated, as before, M7 to be evaluated at R4, by the operator; no
+  report or closing of any of R4's revisit items, and no change to the STOP list, the revisit list
+  or their values; no change to R3's steps or to R3, which is not evaluated as a whole and is no
+  PASS; no reading of the current state of the VPS or of the stack; and no consent. S6.5 is not
+  complete. It changes no criterion or threshold of R3 or R4.
 
 ### 10.4 What S6 does not establish
 
@@ -13549,7 +13643,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Confirmed on the VPS (revision 65): the line's command is decided, and on 2026-12-11 the operator evaluated the line as confirmed on the VPS.** In a session that the operator started under C5 for it, revision 64's lines ran once, as `deploy`, on the VPS's Docker client and engine, 29.8.2: they read each of the five volumes once, printed no `STOP` line and ended with `V14 volumes: OK` (§10.1, V14's volumes; §4, the session of revision 65). Their `STOP` paths are shown locally only. It gives no value of this window, and evaluates none of V14 in R3, R3 as a whole, R4 or M7; whether V14 in R3 passes stays the operator's decision (its state at revision 65; revision 66 records V14's evaluation in R3's step 4, which the operator accepted as PASS WITH RECORDED EXCEPTION on two separate exceptions, one for the five volumes' values, which the lines do not supply, and the earlier one for the log sizes; §10.1, V14's exception in R3's step 4). Until revision 65: Open (revision 64), the line's command decided, its reading on the VPS, in a proper session, not yet confirmed. On 2026-12-10 the operator chose the fix of revision 59's lines: `{{println}}` in place of `{{"\n"}}`, each name matched as a whole first field, the values checked against what the CLI prints for a reading, and a verdict line, `V14 volumes: OK` or `V14 volumes: STOP` (§10.1, V14's volumes). It is tested with a real Docker CLI, 29.9.2, against a stand-in API only: no Docker Engine ran, and the VPS's CLI, 29.8.2, did not run, its equivalence resting on the two versions' sources. A reading on the VPS, in a proper session, has still to confirm it. It changes no reading of this window and evaluates none. Until revision 64: Open (revision 59), the replacement failed on the VPS. Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). Revision 64: the operator chose the line's fix (the previous row), which supplies no value: this window still has none of its own, at its start or at its end. How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded. Revision 65: the fixed lines' reading of 2026-12-11, `prom-data` 37.32MB and the other four as after R3's step 4, is a reading at its own time, after the window, so informational: it supplies no value of this window either (§10.1, V14's volumes). Revision 66: on 2026-12-12 the operator accepted this gap, under a formal, limited exception for R3's step 4 of this S6 only, so that the order may go on to R4 without the window being repeated; the five volumes' growth over the window stays not measured, no value is supplied, and the row stays open for M7, which is to be evaluated at R4, by the operator, on the readings available (§10.3, the operator's exception for R3's step 4; M7) |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run (its state at revision 67); it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log). Revision 68: it ran once, on 2026-12-13, passed every check and gave `DIAGNOSTIC STATUS: PASS`, a diagnostic, each M4 and M5 value `met` and `STOP VALUES: NOT REACHED`; the operator evaluated the procedure as run without a `STOP`. R4 has not run, and M4 and M5 are not evaluated (§10.3, the offline diagnostic readout's run) |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run (its state at revision 67); it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log). Revision 68: it ran once, on 2026-12-13, passed every check and gave `DIAGNOSTIC STATUS: PASS`, a diagnostic, each M4 and M5 value `met` and `STOP VALUES: NOT REACHED`; the operator evaluated the procedure as run without a `STOP`. R4 has not run, and M4 and M5 are not evaluated (§10.3, the offline diagnostic readout's run) (its state at revision 68). Revision 69: on its values the operator evaluated M4 and M5, each as PASS, with the limits of that evidence; R4 has not run as a whole, and M1 to M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M4 and M5) |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
