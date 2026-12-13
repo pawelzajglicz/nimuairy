@@ -1307,11 +1307,10 @@ S6.5 is not complete, S6.7 has not started, and S7 has not started.**
     LXC is not verified [UNKNOWN]; and that the prefix read is the snapshot of R3's step 1 is
     corroborated, by its reproducing the reported facts, and not proven, the snapshot's original
     SHA-256 not having been kept. They limit the evidence, and do not change the evaluation;
-  - **what it is not:** no run or PASS of R4 as a whole; no evaluation of M1, M2, M3, M6 or M7,
-    which stay not evaluated, as before (M2's state at revision 69; revision 70, below, records the
-    operator's evaluation of M2); no report or closing of any revisit item; no change to R3, which
-    is not evaluated as a whole and is no PASS; no reading of the current state; and no consent.
-    S6.5 is not complete.
+  - **what it is not:** no run or PASS of R4 as a whole; no evaluation of M1, M2, M3, M6 or M7 as
+    of revision 69; revision 70, below, records the operator's evaluation of M2; no report or
+    closing of any revisit item; no change to R3, which is not evaluated as a whole and is no PASS;
+    no reading of the current state; and no consent. S6.5 is not complete.
 - **The operator's evaluation of M2, 2026-12-13** [USER-REPORTED, REVIEW-INTERPRETATION]
   (revision 70; §10.3, R4's M2, and the operator's evaluation of M2):
   - **the decision:** on 2026-12-13, in a conversation, after a read-only audit of the evidence for
@@ -12453,12 +12452,12 @@ diagnostic, and not its source (above, the offline diagnostic readout of the win
   wrapper's full original output not retained; the readout's own `COVERAGE PASS` is no R3 wrapper
   result (revision 67);
 - **what it is not:** no run or PASS of R4 as a whole, which has not run; no evaluation of M1, M2,
-  M3, M6 or M7, which stay not evaluated, as before (M2's state at revision 69; revision 70, below,
-  records the operator's evaluation of M2), M7 to be evaluated at R4, by the operator; no report or
-  closing of any of R4's revisit items, and no change to the STOP list, the revisit list or their
-  values; no change to R3's steps or to R3, which is not evaluated as a whole and is no PASS; no
-  reading of the current state of the VPS or of the stack; and no consent. S6.5 is not complete.
-  It changes no criterion or threshold of R3 or R4.
+  M3, M6 or M7 as of revision 69, M7 to be evaluated at R4, by the operator; revision 70, below,
+  records the operator's evaluation of M2; no report or closing of any of R4's revisit items, and
+  no change to the STOP list, the revisit list or their values; no change to R3's steps or to R3,
+  which is not evaluated as a whole and is no PASS; no reading of the current state of the VPS or
+  of the stack; and no consent. S6.5 is not complete. It changes no criterion or threshold of R3
+  or R4.
 
 **The operator's evaluation of M2** (revision 70) [USER-REPORTED]. On 2026-12-13, in a
 conversation, the operator gave the formal decision "M2: PASS", at R4, after a read-only audit of
