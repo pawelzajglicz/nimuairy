@@ -3904,7 +3904,7 @@ Revisions:
     revision 66's sentence; a sentence after revision 72's; its closing sentence; notes in
     revision 59's, 60's and 66's bullets; in revision 72's bullet, its "what it is not", reworded
     to give M7 as not evaluated as of revision 72, with revision 73 recording its evaluation; and a
-    bullet); §4.1 (step 11's row); §10.1 (a note on V14's disk reading in V1 to V16 in this S6);
+    bullet); §4.1 (step 11's row); §10.1 (V14's readings in V1 to V16 in this S6, reworded);
     §10.3 (notes in the open points of R3's steps 1 to 3 and of the readings after R3's step 4,
     and in what follows for the window; a note under R4's M7; a paragraph after M7, R4's condition
     with M7's exception, in this S6; in the operator's evaluations of M1 and M6, their "what they
@@ -10970,14 +10970,16 @@ one-time procedural deviation (§4.1, the order of R1).
 
   The operator evaluated V14 as PASS WITH RECORDED EXCEPTION, never PASS. The exception covers only
   the loop over the log sizes; this revision does not widen it to the volumes' line, and records no
-  separate resolution of that line's empty output (§14). The readings above are the window's
-  starting values for the disk and for Docker's totals (§10.3, M7) (for the disk, its state at
-  revision 72; revision 73 gives the disk's reading, `df -hT /`'s 5.8G used, as a point reading of
-  the whole root file system at a time not recorded, to `df -h`'s 0.1G, not established as the
-  window's starting value; with the 5.9G read at R3's step 4, after the window's end, the two
-  establish neither the disk's growth over the window nor its absence, their difference is no
-  evidence of a growth measured over it, and no part of it is attributed to the stack or to the
-  application: §10.3, the operator's evaluation of M7).
+  separate resolution of that line's empty output (§14). The disk's reading above, `df -hT /`'s
+  5.8G used, is a point reading of the whole root file system at a time not recorded, to
+  `df -h`'s 0.1G, and is not established as the window's starting value; with the 5.9G read at
+  R3's step 4, after the window's end, the two establish neither the disk's growth over the window
+  nor its absence, their difference is no evidence of a growth measured over it, and no part of it
+  is attributed to the stack or to the application (§10.3, the operator's evaluation of M7).
+  Docker's totals above, `docker system df`'s, are the window's starting values for those totals
+  (§10.3, M7); they are no reading of the disk, and stand in for no volume's value or growth.
+  Revision 73 rewords this record, which until revision 72 gave the readings above, the disk's
+  included, as the window's starting values.
 
   On 2026-12-09 the operator accepted, as a one-time procedural deviation, that the order went on
   past V14 despite the volumes' line (revision 58; §4.1, the order's deviation after V14). It
