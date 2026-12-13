@@ -3631,16 +3631,19 @@ Revisions:
     disabled in the window, last read on 2026-11-19, with no record of the daemon's starts in the
     window. The operator accepts that last gap; it stays recorded, and the PASS does not close it;
   - **where:** the status (its date and revision; a clause in its opening sentence; a sentence
-    after revision 69's; its closing sentence; a note in revision 69's bullet, and a bullet);
-    §10.3 (a note under R4's M2, a note in the operator's evaluation of M4 and M5, and a paragraph
-    after it, the operator's evaluation of M2); §14 (a note and a sentence in a row). The entries
-    of this history are not annotated;
+    after revision 69's; its closing sentence; in revision 69's bullet, its "what it is not",
+    reworded to give M1, M2, M3, M6 and M7 as not evaluated as of revision 69, with revision 70
+    recording M2's evaluation; and a bullet); §10.3 (a note under R4's M2; in the operator's
+    evaluation of M4 and M5, its "what it is not", reworded the same way, M7's evaluation at R4
+    kept; and a paragraph after it, the operator's evaluation of M2); §14 (a note and a sentence
+    in a row). The entries of this history are not annotated;
   - **unchanged:** R4's coverage rule, M1 to M7's definitions and thresholds, M2's included, the
     STOP list and the revisit list; R3's steps, their records, and R3 not evaluated as a whole;
     M1, M3, M6 and M7 not evaluated; the operator's evaluations of M4 and M5 (revision 69); the
-    records of revisions 67 to 69; every recorded exception and deviation, with its scope; the
-    acceptance checklist, whose items this evaluation does not meet; C5's scope, D4's freeze and
-    the operator's consents.
+    records of revisions 67 and 68, and revision 69's but for the two rewordings above, which
+    change no evaluation; every recorded exception and deviation, with its scope; the acceptance
+    checklist, whose items this evaluation does not meet; C5's scope, D4's freeze and the
+    operator's consents.
     This revision records no VPS operation and gives no consent. Its one evaluation is the
     operator's, of M2, PASS; R4 has not run as a whole, and S6.5 is not complete.
 
