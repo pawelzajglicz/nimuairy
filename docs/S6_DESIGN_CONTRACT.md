@@ -12842,9 +12842,9 @@ uploaded":
   outside this evaluation. Revision 70 records that they "are M6's" (above, the operator's
   evaluation of M2, the backup of 03:30), and that record stays as written; by the operator's
   reading of M6, which this revision records, M6's text requires the dump and the upload alone,
-  so the three stay not evaluated, under M2 and under M6 alike. The dump is not verified for its
-  content or its restorability, and the `(8.0K)` in the journal is the script's report of its
-  size, not evaluated;
+  so the three are not evaluated under M6. The dump is not verified for its content or its
+  restorability, and the `(8.0K)` in the journal is the script's report of its size, not
+  evaluated;
 - **M6's limits, recorded beside the PASS** [USER-REPORTED]: the readings of the application's
   health and of the public URL are point readings, on 2026-12-08, after R1, and on 2026-12-10,
   after the window's end; they show neither uninterrupted health nor uninterrupted availability
