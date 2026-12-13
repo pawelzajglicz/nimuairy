@@ -10976,8 +10976,9 @@ one-time procedural deviation (§4.1, the order of R1).
   R3's step 4, after the window's end, the two establish neither the disk's growth over the window
   nor its absence, their difference is no evidence of a growth measured over it, and no part of it
   is attributed to the stack or to the application (§10.3, the operator's evaluation of M7).
-  Docker's totals above, `docker system df`'s, are the window's starting values for those totals
-  (§10.3, M7); they are no reading of the disk, and stand in for no volume's value or growth.
+  Docker's totals above, `docker system df`'s, are point-in-time totals reported by V14, at a time
+  not recorded (§10.3, M7); they are no reading of the disk, and stand in for no volume's value or
+  growth.
   Revision 73 rewords this record, which until revision 72 gave the readings above, the disk's
   included, as the window's starting values.
 
