@@ -1446,8 +1446,8 @@ complete, S6.7 has not started, and S7 has not started.**
     which is not repeated: the disk's is not established by its two point readings, and the five
     volumes' and the containers' logs' is not measured. It changes neither M7's definition nor its
     criteria, and is no precedent for any later measurement;
-  - **the evaluation:** PASS WITH RECORDED EXCEPTION, never PASS, a limited evaluation of the
-    operator's and no evidence that M7 is met in full. The disk: two point readings of the whole
+  - **the evaluation:** PASS WITH RECORDED EXCEPTION, never PASS, the operator's limited
+    evaluation, and no evidence that M7 is met in full. The disk: two point readings of the whole
     root file system, `df -hT /`'s 5.8G used at V14 on 2026-12-08, at a time not recorded, and
     5.9G at R3's step 4, at 02:04:25 UTC on 2026-12-10, after the window's end, each to `df -h`'s
     0.1G; they do not establish the disk's growth over the window, their difference is no evidence
@@ -12193,8 +12193,8 @@ With the coverage passed, the idle measurement succeeds when all of these hold:
     EXCEPTION, never PASS, under a formal, limited exception for M7 in this S6 only: the disk's two
     point readings above, of the whole root file system, do not establish its growth over the
     window, and the five volumes' and the containers' logs' growth over the window stay not
-    measured (below, the operator's evaluation of M7). It is a limited evaluation of the
-    operator's, no evidence that M7 is met in full, and it counts toward the condition above only as
+    measured (below, the operator's evaluation of M7). It is the operator's limited evaluation,
+    no evidence that M7 is met in full, and it counts toward the condition above only as
     the rule below gives. M7 and its requirements are unchanged.
 
 **R4's condition with M7's exception, in this S6** (revision 73) [USER-REPORTED,
@@ -13042,8 +13042,8 @@ the operator's copies of the readings, and Docker's and Prometheus's documentati
   disk's growth is not established by its two point readings, and the five volumes' and the
   containers' logs' growth is not measured (below). It changes neither M7's definition nor its
   criteria, and is no precedent for any later measurement;
-- **the evaluation** [USER-REPORTED]: `M7: PASS WITH RECORDED EXCEPTION`, never PASS. It is a
-  limited evaluation of the operator's, admitted by that exception, and no evidence that M7's
+- **the evaluation** [USER-REPORTED]: `M7: PASS WITH RECORDED EXCEPTION`, never PASS. It is the
+  operator's limited evaluation, admitted by that exception, and no evidence that M7's
   criterion is met in full;
 - **the disk's growth:** not established. Two point readings of the whole root file system, not
   the stack alone, are available: `df -hT /` read 5.8G used of 45G at V14 on 2026-12-08, at a
