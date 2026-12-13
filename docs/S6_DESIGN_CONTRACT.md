@@ -1,11 +1,11 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-13: draft for review (revision 69). The current stage is S6.5, the post-start
+**Status, 2026-12-13: draft for review (revision 70). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
 and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60); of its criteria,
-the operator has since evaluated M4 and M5, each as PASS, which is no run of R4 as a whole
-(revision 69). V14 in R3's step 4
+the operator has since evaluated M4 and M5, each as PASS (revision 69), and M2 as PASS, with a
+recorded gap in its evidence (revision 70), which is no run of R4 as a whole. V14 in R3's step 4
 read neither the five volumes' values nor the log sizes; on two separate exceptions, revision 66's
 for the volumes and an earlier one for the log sizes (revision 59), the operator accepted its
 evaluation as PASS WITH RECORDED EXCEPTION, never PASS, and allowed the order to go on to R4; R3 is
@@ -107,6 +107,12 @@ values that revision 68's run printed, the six working sets' maxima and the root
 within its threshold, with the limits of that evidence recorded beside it. The evaluation is the
 operator's, not the readout's `DIAGNOSTIC STATUS`; it is no run or PASS of R4 as a whole, evaluates
 none of M1, M2, M3, M6 or M7, closes no revisit item, and leaves S6.5 not complete (revision 69).
+Revision 70 records the operator's formal evaluation of M2, on 2026-12-13: PASS, after a read-only
+audit of the evidence for the window of R4, with the remaining gap, no direct evidence that the
+Docker daemon did not restart in the window, consciously accepted by the operator and recorded
+beside it. The evaluation is the operator's; it changes neither M2 nor R4's requirements, claims
+no independent exclusion of every event, is no run or PASS of R4 as a whole, evaluates none of M1,
+M3, M6 or M7, closes no revisit item, and leaves S6.5 not complete (revision 70).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -243,9 +249,10 @@ earlier one for the log sizes (revisions 59 and 66); the PASS that an earlier re
 is a review's, not the operator's. The operator allowed the order to go on to R4. R4 has not run as
 a whole; revision 67's offline diagnostic readout ran once, on 2026-12-13, and gave a diagnostic
 `PASS`, an additional source of evidence for M4 and M5 and no evaluation of them (revision 68); on
-its values the operator evaluated M4 and M5, each as PASS (revision 69); M1, M2, M3 and M6 are not
-evaluated, and M7 is to be evaluated at R4, by the operator. S6.5 is not complete, S6.7 has not
-started, and S7 has not started.**
+its values the operator evaluated M4 and M5, each as PASS (revision 69); the operator evaluated M2
+as PASS, consciously accepting a recorded gap in its evidence, for a restart of the Docker daemon
+(revision 70); M1, M3 and M6 are not evaluated, and M7 is to be evaluated at R4, by the operator.
+S6.5 is not complete, S6.7 has not started, and S7 has not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1301,9 +1308,29 @@ started, and S7 has not started.**
     corroborated, by its reproducing the reported facts, and not proven, the snapshot's original
     SHA-256 not having been kept. They limit the evidence, and do not change the evaluation;
   - **what it is not:** no run or PASS of R4 as a whole; no evaluation of M1, M2, M3, M6 or M7,
-    which stay not evaluated, as before; no report or closing of any revisit item; no change to
-    R3, which is not evaluated as a whole and is no PASS; no reading of the current state; and no
-    consent. S6.5 is not complete.
+    which stay not evaluated, as before (M2's state at revision 69; revision 70, below, records the
+    operator's evaluation of M2); no report or closing of any revisit item; no change to R3, which
+    is not evaluated as a whole and is no PASS; no reading of the current state; and no consent.
+    S6.5 is not complete.
+- **The operator's evaluation of M2, 2026-12-13** [USER-REPORTED, REVIEW-INTERPRETATION]
+  (revision 70; §10.3, R4's M2, and the operator's evaluation of M2):
+  - **the decision:** on 2026-12-13, in a conversation, after a read-only audit of the evidence for
+    M2 that the agent made that day, the operator evaluated M2 at R4, "M2: PASS", and consciously
+    accepted the remaining gap in that evidence, for a restart of the Docker daemon over the whole
+    window;
+  - **its basis:** the audit's sources and its classifications, which are the audit's
+    [REVIEW-INTERPRETATION] (§10.3, the operator's evaluation of M2): the backup of 03:30 UTC on
+    2026-12-09, one run, in the journal, within the window; no release; no manual restart and no
+    recreate of the ten containers; no reboot, on indirect evidence only; and, for a daemon
+    restart, indirect evidence that holds only if live restore was disabled in the window, which
+    no reading of the window shows;
+  - **the gap it accepts:** no direct evidence excludes a restart of the Docker daemon over the
+    whole window. It stays recorded, and the evaluation does not close it;
+  - **what it is not:** no change to M2 or to R4's requirements; no claim that each event was
+    excluded independently or by direct evidence; no run or PASS of R4 as a whole; no evaluation
+    of M1, M3, M6 or M7, which stay not evaluated, M7 to be evaluated at R4, by the operator; no
+    report or closing of any revisit item; no reading of the current state; and no consent. S6.5
+    is not complete.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -3583,6 +3610,40 @@ Revisions:
     C5's scope, D4's freeze and the operator's consents.
     This revision records no VPS operation and gives no consent. Its one evaluation is the
     operator's, of M4 and M5, each PASS; R4 has not run as a whole, and S6.5 is not complete.
+- **70** (2026-12-13), the operator's evaluation of M2 [USER-REPORTED, REVIEW-INTERPRETATION]. No
+  gate criterion, threshold, decision of §13.3, procedure, command or block changes, M2's
+  definition and R4's requirements included; no entry of G6's exception register changes, and none
+  is added:
+  - **the decision:** on 2026-12-13, in a conversation, the operator evaluated M2 at R4 as PASS,
+    "M2: PASS", after a read-only audit of the evidence for M2 that the agent made that day, and
+    consciously accepted the remaining gap in that evidence: no direct evidence that the Docker
+    daemon did not restart over the whole window;
+  - **its basis:** the audit, which ran no VPS command: the window, from R1 at 20:28:46 UTC on
+    2026-12-08 to R3's step 1, whose time is not recorded; the backup's two entries in the
+    journal; GitHub's run history; the ten containers' `StartedAt`, read after the window; the two
+    samplers' continuity; the repository's backup script; and Docker's documentation. Its
+    classifications are the audit's, not the operator's [REVIEW-INTERPRETATION]: the backup,
+    SUPPORTED; no release, SUPPORTED; no manual restart, SUPPORTED, for the ten containers; no
+    recreate, SUPPORTED; no reboot, SUPPORTED on indirect evidence; no daemon restart, PARTIALLY
+    SUPPORTED; and none CONTRADICTED;
+  - **its limits:** every reading of the VPS rests on the operator's outputs; the exclusions of a
+    manual restart, a recreate and a reboot are inferences from the containers' `StartedAt` and
+    the samplers, not direct readings; and a daemon restart is excluded only if live restore was
+    disabled in the window, last read on 2026-11-19, with no record of the daemon's starts in the
+    window. The operator accepts that last gap; it stays recorded, and the PASS does not close it;
+  - **where:** the status (its date and revision; a clause in its opening sentence; a sentence
+    after revision 69's; its closing sentence; a note in revision 69's bullet, and a bullet);
+    §10.3 (a note under R4's M2, a note in the operator's evaluation of M4 and M5, and a paragraph
+    after it, the operator's evaluation of M2); §14 (a note and a sentence in a row). The entries
+    of this history are not annotated;
+  - **unchanged:** R4's coverage rule, M1 to M7's definitions and thresholds, M2's included, the
+    STOP list and the revisit list; R3's steps, their records, and R3 not evaluated as a whole;
+    M1, M3, M6 and M7 not evaluated; the operator's evaluations of M4 and M5 (revision 69); the
+    records of revisions 67 to 69; every recorded exception and deviation, with its scope; the
+    acceptance checklist, whose items this evaluation does not meet; C5's scope, D4's freeze and
+    the operator's consents.
+    This revision records no VPS operation and gives no consent. Its one evaluation is the
+    operator's, of M2, PASS; R4 has not run as a whole, and S6.5 is not complete.
 
 ## 1. Purpose and scope
 
@@ -11762,6 +11823,10 @@ With the coverage passed, the idle measurement succeeds when all of these hold:
 - **M1:** R1 is all `ok`, for all ten containers.
 - **M2:** the window includes one 03:30 backup (in the journal), and no release, manual restart,
   recreate, reboot or daemon restart happened in it.
+  - **In this S6** (revision 70): on 2026-12-13 the operator evaluated M2 as PASS, consciously
+    accepting that no direct evidence excludes a restart of the Docker daemon over the whole
+    window; that gap stays recorded (below, the operator's evaluation of M2). M2 and its
+    requirements are unchanged.
 - **M3:** in R3, every `oom` and `oom_kill` of the ten containers and the root is unchanged, and so
   is `pids.events max`. `RestartCount` is unchanged, `OOMKilled` is false, and no exit code 137
   appeared.
@@ -12388,11 +12453,89 @@ diagnostic, and not its source (above, the offline diagnostic readout of the win
   wrapper's full original output not retained; the readout's own `COVERAGE PASS` is no R3 wrapper
   result (revision 67);
 - **what it is not:** no run or PASS of R4 as a whole, which has not run; no evaluation of M1, M2,
-  M3, M6 or M7, which stay not evaluated, as before, M7 to be evaluated at R4, by the operator; no
-  report or closing of any of R4's revisit items, and no change to the STOP list, the revisit list
-  or their values; no change to R3's steps or to R3, which is not evaluated as a whole and is no
-  PASS; no reading of the current state of the VPS or of the stack; and no consent. S6.5 is not
-  complete. It changes no criterion or threshold of R3 or R4.
+  M3, M6 or M7, which stay not evaluated, as before (M2's state at revision 69; revision 70, below,
+  records the operator's evaluation of M2), M7 to be evaluated at R4, by the operator; no report or
+  closing of any of R4's revisit items, and no change to the STOP list, the revisit list or their
+  values; no change to R3's steps or to R3, which is not evaluated as a whole and is no PASS; no
+  reading of the current state of the VPS or of the stack; and no consent. S6.5 is not complete.
+  It changes no criterion or threshold of R3 or R4.
+
+**The operator's evaluation of M2** (revision 70) [USER-REPORTED]. On 2026-12-13, in a
+conversation, the operator gave the formal decision "M2: PASS", at R4, after a read-only audit of
+the evidence for M2 that the agent made that day, with the statement, translated, that the
+operator consciously accepts the remaining gap in the evidence for excluding a restart of the
+Docker daemon over the whole window of R4. The evaluation is the operator's; the audit's
+classifications below are the audit's [REVIEW-INTERPRETATION]. The audit ran no VPS command: it
+read this contract, the operator's outputs, the repository, GitHub's run history and Docker's
+documentation:
+- **the window:** from R1, at 20:28:46 UTC on 2026-12-08, to R3's step 1, the readout, whose time
+  is not recorded (above, R3's steps 1 to 3 in this S6): no earlier than 01:39:02 UTC on
+  2026-12-10, the snapshot's last sample, and no later than 01:43:43 UTC, the sampler's stop
+  line, since the readout needs the sampler running; by the order of revision 60's record, the
+  readout came before the consent to the stop, at 01:41:49 UTC, so probably no later than that
+  [inference]. The readings below that cover the window's end, the journal's and the
+  `StartedAt`, are of 02:04 to 02:05 UTC, after any of these ends;
+- **the backup of 03:30,** SUPPORTED: R3's step 4's journal query, from R1's time, as `deploy` at
+  02:04:37 UTC and as `root` at 02:05:12 UTC on 2026-12-10, printed only the two entries of one
+  run, both with the PID 3510972: `Dumped …/nimuairy-20261209T033001Z-daily.dump (8.0K)` at
+  03:30:02 UTC and `Uploaded to r2crypt:` at 03:30:04 UTC on 2026-12-09 [VPS, USER-REPORTED]. That
+  it is the cron entry's backup rests on the tag, the cron entry's `logger` tag (README; the
+  entry's content read on 2026-11-19, P7b), on the label `daily`, which the script gives a run
+  started without an argument, as cron starts it, a deploy's run being labelled `pre-deploy-…`,
+  and on the name's time, 03:30:01 UTC, on a VPS whose time zone read `Etc/UTC` on 2026-11-19
+  [inference]. In both versions of `scripts/backup-db.sh` in the repository, under
+  `set -euo pipefail`, `Dumped` is printed only after the dump succeeded and got its final name,
+  and `Uploaded to` only after `rclone copy` succeeded [S; inference]; which version runs on the
+  VPS is not read [UNKNOWN]. The dump's content, size and restorability are not evaluated here;
+  they are M6's;
+- **no release,** SUPPORTED: GitHub's run history, read by the agent on 2026-12-13, lists eight
+  runs of `release.yml`, the last created at 22:44:36 UTC on 2026-10-19, and none since [CI]; only
+  `release.yml` calls `deploy-on-vps.yml`, and only these two workflows hold the VPS's SSH key [S].
+  At 02:04:31 UTC on 2026-12-10 the application's containers still had their `StartedAt` of
+  2026-11-12 and their images' tag `99c0c4ae…`, the last run's commit [VPS, USER-REPORTED]. A
+  deleted run would not be listed;
+- **no manual restart and no recreate,** each SUPPORTED, for the ten containers: at 02:04:11 UTC,
+  the stack, and 02:04:31 UTC, the application, on 2026-12-10, each of the ten was running, its
+  `StartedAt` before R1, the stack's from 22:31:35 to 22:31:46 UTC on 2026-12-07 and the
+  application's from 21:17:09 to 21:18:31 UTC on 2026-11-12, and `docker ps -a` listed exactly the
+  ten [VPS, USER-REPORTED]. A restart or a recreate gives a container a later start time, so none
+  happened between those starts and those readings [inference]. For a recreate, independently:
+  the sampler resolves each cgroup once, so a recreate leaves `INVALID` lines (R2), and the
+  window's log has none from 20:54:38 UTC on 2026-12-08 to 01:39:02 UTC on 2026-12-10 (revisions
+  60 and 68) [inference]. No source shows a restart of anything other than the ten containers;
+- **no reboot,** SUPPORTED on indirect evidence only: no reading of the VPS's boots, such as
+  `uptime -s`, `last -x` or the journal's list of boots, is recorded after 2026-12-06, or found in
+  the operator's outputs that the audit read. A reboot of the LXC ends every process in it, the
+  containers' included, so the ten containers' `StartedAt` above show none between their starts
+  and their readings [inference]. The samplers ran on: 1833775 until its stop line at 20:53:16 UTC
+  on 2026-12-08, and 3264002, from 20:54:37 UTC, with samples at most 13 s apart until 01:39:02
+  UTC on 2026-12-10 and its stop line at 01:43:43 UTC [VPS, USER-REPORTED; inference]. The
+  roughly 81 s between the first's stop line and the second's start are covered by the
+  `StartedAt` alone;
+- **no daemon restart,** PARTIALLY SUPPORTED: by Docker's documentation, unless live restore is
+  enabled, the daemon shuts down the running containers when it terminates [S], so a container
+  running after a restart was started again, with a later `StartedAt`; the unchanged `StartedAt`
+  therefore exclude a daemon restart only if live restore was disabled in the window [inference].
+  It was read disabled, with no `/etc/docker/daemon.json`, on 2026-11-19 (P2) [VPS,
+  USER-REPORTED], and not in or after the window; it can be enabled by a reload of the daemon,
+  without a restart [S]. No record of `docker.service`'s starts in the window is available, and
+  the sampler, which calls no `docker` after its start, does not see the daemon;
+- **the gap the operator accepts:** no direct evidence excludes a restart of the Docker daemon over
+  the whole window. The `StartedAt` are indirect evidence, conclusive only under the condition
+  above. The gap stays recorded, and the evaluation does not close it. The audit found no evidence
+  that any of M2's conditions was not met;
+- **its limits:** every reading of the VPS above rests on the operator's outputs, none read
+  independently; the exclusions of a manual restart, a recreate and a reboot are inferences from
+  the `StartedAt` and the samplers, not direct readings of those events; and no history of the
+  operator's commands on the VPS over the window is available to the audit;
+- **what it is not:** no change to M2 or to R4's requirements; no claim that every event was
+  excluded independently or by direct evidence; no run or PASS of R4 as a whole, which has not
+  run; no evaluation of M1, M3, M6 or M7, which stay not evaluated, M7 to be evaluated at R4, by
+  the operator; no report or closing of any of R4's revisit items, and no change to the STOP list,
+  the revisit list or their values; no change to R3's steps or to R3, which is not evaluated as a
+  whole and is no PASS; no change to the operator's evaluations of M4 and M5 (revision 69); no
+  reading of the current state of the VPS or of the stack; and no consent. S6.5 is not complete.
+  It changes no criterion or threshold of R3 or R4.
 
 ### 10.4 What S6 does not establish
 
@@ -13643,7 +13786,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Confirmed on the VPS (revision 65): the line's command is decided, and on 2026-12-11 the operator evaluated the line as confirmed on the VPS.** In a session that the operator started under C5 for it, revision 64's lines ran once, as `deploy`, on the VPS's Docker client and engine, 29.8.2: they read each of the five volumes once, printed no `STOP` line and ended with `V14 volumes: OK` (§10.1, V14's volumes; §4, the session of revision 65). Their `STOP` paths are shown locally only. It gives no value of this window, and evaluates none of V14 in R3, R3 as a whole, R4 or M7; whether V14 in R3 passes stays the operator's decision (its state at revision 65; revision 66 records V14's evaluation in R3's step 4, which the operator accepted as PASS WITH RECORDED EXCEPTION on two separate exceptions, one for the five volumes' values, which the lines do not supply, and the earlier one for the log sizes; §10.1, V14's exception in R3's step 4). Until revision 65: Open (revision 64), the line's command decided, its reading on the VPS, in a proper session, not yet confirmed. On 2026-12-10 the operator chose the fix of revision 59's lines: `{{println}}` in place of `{{"\n"}}`, each name matched as a whole first field, the values checked against what the CLI prints for a reading, and a verdict line, `V14 volumes: OK` or `V14 volumes: STOP` (§10.1, V14's volumes). It is tested with a real Docker CLI, 29.9.2, against a stand-in API only: no Docker Engine ran, and the VPS's CLI, 29.8.2, did not run, its equivalence resting on the two versions' sources. A reading on the VPS, in a proper session, has still to confirm it. It changes no reading of this window and evaluates none. Until revision 64: Open (revision 59), the replacement failed on the VPS. Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). Revision 64: the operator chose the line's fix (the previous row), which supplies no value: this window still has none of its own, at its start or at its end. How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded. Revision 65: the fixed lines' reading of 2026-12-11, `prom-data` 37.32MB and the other four as after R3's step 4, is a reading at its own time, after the window, so informational: it supplies no value of this window either (§10.1, V14's volumes). Revision 66: on 2026-12-12 the operator accepted this gap, under a formal, limited exception for R3's step 4 of this S6 only, so that the order may go on to R4 without the window being repeated; the five volumes' growth over the window stays not measured, no value is supplied, and the row stays open for M7, which is to be evaluated at R4, by the operator, on the readings available (§10.3, the operator's exception for R3's step 4; M7) |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run (its state at revision 67); it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log). Revision 68: it ran once, on 2026-12-13, passed every check and gave `DIAGNOSTIC STATUS: PASS`, a diagnostic, each M4 and M5 value `met` and `STOP VALUES: NOT REACHED`; the operator evaluated the procedure as run without a `STOP`. R4 has not run, and M4 and M5 are not evaluated (§10.3, the offline diagnostic readout's run) (its state at revision 68). Revision 69: on its values the operator evaluated M4 and M5, each as PASS, with the limits of that evidence; R4 has not run as a whole, and M1 to M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M4 and M5) |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run (its state at revision 67); it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log). Revision 68: it ran once, on 2026-12-13, passed every check and gave `DIAGNOSTIC STATUS: PASS`, a diagnostic, each M4 and M5 value `met` and `STOP VALUES: NOT REACHED`; the operator evaluated the procedure as run without a `STOP`. R4 has not run, and M4 and M5 are not evaluated (§10.3, the offline diagnostic readout's run) (its state at revision 68). Revision 69: on its values the operator evaluated M4 and M5, each as PASS, with the limits of that evidence; R4 has not run as a whole, and M1 to M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M4 and M5) (its state at revision 69). Revision 70: the operator evaluated M2 as PASS, consciously accepting the recorded gap that no direct evidence excludes a restart of the Docker daemon over the whole window; R4 has not run as a whole, and M1, M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M2) |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
