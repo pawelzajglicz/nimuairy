@@ -1,9 +1,10 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-13: draft for review (revision 74). The current stage is S6.5, the post-start
+**Status, 2026-12-13: draft for review (revision 75). The current stage is S6.5, the post-start
 verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
-and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60); of its criteria,
+and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60; revision 75 records
+the operator's evaluation of R4); of its criteria,
 the operator has since evaluated M4 and M5, each as PASS (revision 69), M2 as PASS, with a
 recorded gap in its evidence (revision 70), M3 as PASS, with a recorded gap in its evidence for
 exit code 137 (revision 71), M1 and M6, each as PASS, M6 with the limits of its evidence
@@ -15,7 +16,7 @@ read neither the five volumes' values nor the log sizes; on two separate excepti
 for the volumes and an earlier one for the log sizes (revision 59), the operator accepted its
 evaluation as PASS WITH RECORDED EXCEPTION, never PASS, and allowed the order to go on to R4; R3 is
 no PASS, R4 has not run, and M7 is to be evaluated at R4 (revision 66; revision 73 records the
-operator's evaluation of M7). Revision 64 records
+operator's evaluation of M7, and revision 75 the operator's evaluation of R4). Revision 64 records
 the operator's choice of a fix for V14's line for the volumes, tested locally only (§10.1, V14's
 volumes): the line's command is no longer open, but a reading with it on the VPS, in a proper
 session, is not yet confirmed (its state at revision 64; revision 65 records that reading), and the
@@ -89,7 +90,7 @@ WITH RECORDED EXCEPTION, never PASS, a label that this revision's review propose
 that it covers both gaps, each on its own exception. R3 has not been evaluated as a whole and is
 no PASS; R4 has not run, and M7, whose volumes' and logs' growth cannot be measured over the
 window, is to be evaluated at R4 on the readings available (revision 66; revision 73 records the
-operator's evaluation of M7).
+operator's evaluation of M7, and revision 75 the operator's evaluation of R4).
 Revision 67 admits, in this S6 only, an offline diagnostic readout of the window's stopped log,
 `~/s6-sample-20261208T205437Z.log`: the contract's readout over its first 35413240 bytes, the
 snapshot that R3's step 1 reports, from a block whose SHA-256 is `cbc21f19…`, in at most one
@@ -154,6 +155,21 @@ PASS or a plain success, with M7's limits named; it does not establish that M7's
 in full. The decisions are the operator's; they change no criterion of M1 to M7 and no other
 condition of R4, are no run or PASS of R4 as a whole, close no revisit item, and leave S6.5 not
 complete (revision 73).
+Revision 75 records the operator's formal acceptance, on 2026-12-13, of R4's evaluation, after
+read-only audits of R4's readiness that ran no VPS command. R4's result is
+`R4: PASS WITH RECORDED EXCEPTION (M7)`, never a plain PASS, a plain success or a confirmation of
+every measurement, under revision 73's rule, with M7's limits named. R4's coverage is revision
+60's reported `COVERAGE PASS`, and M1 to M7 stand as the operator evaluated them (revisions 69 to
+73). For each item of the STOP list, no STOP was detected in the available evidence, and for the
+root's two memory values only in the sampled interval, three periods of the window not being
+assessed; that is no evidence that no STOP occurred over the whole window, and the public URL's
+continuous availability over it is not established. All six revisit items are reported and none
+is closed: the first three with the operator's classification, and the last three unresolved /
+NOT EVALUATED. The operator read R4's conditions of success as the coverage and M1 to M7, for this
+R4 evaluation, this S6 and this window only, which is no amendment of the contract, no precedent
+and no exception to any STOP condition. The acceptance changes no criterion, threshold, exception
+or earlier evaluation, gives R3 no PASS as a whole, and is no acceptance of S6.5, which is not
+complete; S6.7 and S7 have not started (revision 75).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -287,8 +303,8 @@ evaluation is recorded for step 3, PASS (revision 63), and, of step 4's checks, 
 accepted one for V14 alone, PASS WITH RECORDED EXCEPTION, never PASS, a label that this revision's
 review proposed, on two separate exceptions, revision 66's for the five volumes' values and the
 earlier one for the log sizes (revisions 59 and 66); the PASS that an earlier review gave step 3
-is a review's, not the operator's. The operator allowed the order to go on to R4. R4 has not run as
-a whole; revision 67's offline diagnostic readout ran once, on 2026-12-13, and gave a diagnostic
+is a review's, not the operator's. The operator allowed the order to go on to R4. Before R4 was
+evaluated, revision 67's offline diagnostic readout ran once, on 2026-12-13, and gave a diagnostic
 `PASS`, an additional source of evidence for M4 and M5 and no evaluation of them (revision 68); on
 its values the operator evaluated M4 and M5, each as PASS (revision 69); the operator evaluated M2
 as PASS, consciously accepting a recorded gap in its evidence, for a restart of the Docker daemon
@@ -299,8 +315,12 @@ RECORDED EXCEPTION, never PASS, its disk's growth over the window not establishe
 readings of the whole root file system, and its five volumes' and its logs' growth not measured,
 and decided, as a limited procedural allowance for R4's gate, that, in this S6, that outcome
 counts toward R4's "all of these hold", so that R4, if every other condition holds, may be
-recorded as PASS WITH RECORDED EXCEPTION (M7), never as a plain PASS (revision 73). S6.5 is not
-complete, S6.7 has not started, and S7 has not started.**
+recorded as PASS WITH RECORDED EXCEPTION (M7), never as a plain PASS (revision 73); and on
+2026-12-13 the operator accepted R4's evaluation, `R4: PASS WITH RECORDED EXCEPTION (M7)`, never a
+plain PASS, with M7's limits named, no STOP detected in the available evidence, which is no
+evidence that none occurred over the whole window, and all six revisit items reported, none
+closed, three of them unresolved / NOT EVALUATED (revision 75). S6.5 is not complete, S6.7 has not
+started, and S7 has not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1279,7 +1299,8 @@ complete, S6.7 has not started, and S7 has not started.**
     that this revision's review proposed, in a question to the operator [REVIEW-INTERPRETATION].
     The step's other readings, of V1, V2, V10 and V16 and of the journal, had the results expected,
     as the operator states [USER-REPORTED]; no PASS of them is recorded;
-  - **the order** [USER-REPORTED]: the operator allowed it to go on to R4, which has not run;
+  - **the order** [USER-REPORTED]: the operator allowed it to go on to R4, which has not run (its
+    state at revision 74; revision 75, below, records the operator's evaluation of R4);
   - **apart from the log sizes:** revision 56's exception, for V14 of 2026-12-08 alone, and the one
     reported for R3's V14 again, whose wording, time and scope stay not recorded, keep their scopes.
     Revision 66's exception is neither of them, covers no log size, widens neither, and is not
@@ -1292,7 +1313,8 @@ complete, S6.7 has not started, and S7 has not started.**
     M7 is to be evaluated at R4, by the operator, on the readings available (its state at
     revision 72; revision 73, below, records the operator's evaluation of M7); the disk's readings
     pass no part of it, and the five volumes' and the logs' growth cannot be measured over the
-    window, with no value of either at its start or at its end. R4 has not run, and S6.5 is not
+    window, with no value of either at its start or at its end. R4 has not run (its state at
+    revision 74; revision 75, below, records the operator's evaluation of R4), and S6.5 is not
     complete.
 - **The offline diagnostic readout of the window's log, admitted on 2026-12-12, not run**
   [LOCAL, USER-REPORTED] (revision 67; §4.1, step 11; §10.3, the offline diagnostic readout of the
@@ -1467,6 +1489,33 @@ complete, S6.7 has not started, and S7 has not started.**
     reported for R3's V14 again (revision 59); no run or PASS of R4 as a whole; no acceptance of
     S6.5; no report or closing of any revisit item; no change to the evaluations of M1 to M6 or to
     R3; no reading of the current state; and no consent. S6.5 is not complete.
+- **The operator's evaluation of R4, 2026-12-13** [USER-REPORTED, REVIEW-INTERPRETATION] (revision
+  75; §10.3, the operator's evaluation of R4):
+  - **the decision** [USER-REPORTED]: on 2026-12-13, in a conversation, after read-only audits of
+    R4's readiness that the agent made that day, which ran no VPS command, the operator formally
+    accepted, as a whole, the record of R4's evaluation that the agent drafted, in its second
+    version, the findings for STOP items 1, 2b and 3 that it proposed included. Its time is not
+    recorded;
+  - **the outcome:** `R4: PASS WITH RECORDED EXCEPTION (M7)`, never a plain PASS, a plain success
+    or a confirmation of every measurement, under revision 73's rule, with M7's three limits
+    named. The coverage is revision 60's reported `COVERAGE PASS`; M1 to M7 stand as the operator
+    evaluated them (revisions 69 to 73);
+  - **the reading of revision 73's rule:** R4's conditions of success are the coverage and M1 to
+    M7, and the STOP list is the rule for acting on a finding. The reading is the operator's, for
+    this R4 evaluation, this S6 and this window only, and is no amendment of the contract, no
+    precedent and no exception to any STOP condition;
+  - **the STOP list:** for each item, no STOP was detected in the available evidence, and for the
+    root's two memory values only in the sampled interval, three periods of the window not being
+    assessed. That is no evidence that no STOP occurred over the whole window, and the public
+    URL's continuous availability over it is not established;
+  - **the revisit list:** all six items reported, none closed: the first three with the operator's
+    classification, and the last three unresolved / NOT EVALUATED. An unresolved item is no STOP;
+  - **what it is not:** no change to M1 to M7, their criteria or the operator's evaluations of
+    them, or to R4's coverage rule, the STOP list, its thresholds, the revisit list, §11 or D3; no
+    new exception, and no widening of revision 73's exception, of revisions 56's, 66's or 74's, or
+    of the one reported in revision 59; no PASS of R3 as a whole; no acceptance of S6.5; no
+    reading of the current state; and no consent. S6.5 is not complete, and S6.7 and S7 have not
+    started.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -3985,6 +4034,54 @@ Revisions:
     every VPS procedure. This revision records no VPS operation and gives no
     consent. R4 has not run as a whole, no revisit item is reported or closed, S6.5 is not
     complete, and S6.7 has not started.
+- **75** (2026-12-13), the operator's evaluation of R4 [USER-REPORTED, REVIEW-INTERPRETATION]. No
+  gate criterion, threshold, decision of §13.3, procedure, command or block changes, M1 to M7's
+  definitions and criteria, R4's coverage rule, the STOP list, its thresholds and the revisit list
+  included; no entry of G6's exception register changes, and none is added:
+  - **the decision** [USER-REPORTED]: on 2026-12-13, in a conversation, after read-only audits of
+    R4's readiness that the agent made that day, which ran no VPS command, the operator formally
+    accepted, as a whole, the record of R4's evaluation that the agent drafted, in its second
+    version, the findings for STOP items 1, 2b and 3, by the record's labels, that it proposed
+    included. Before the record, the operator had decided the findings for STOP items 2a, 4a and
+    4b, accepted the reading of revision 73's rule and its scope, and classified the first three
+    revisit items; the audits' classifications are theirs [REVIEW-INTERPRETATION]. Its time is not
+    recorded;
+  - **the outcome:** `R4: PASS WITH RECORDED EXCEPTION (M7)`, never a plain PASS, a plain success
+    or a confirmation of every measurement, under revision 73's rule, with M7's three limits
+    named. The coverage is revision 60's reported `COVERAGE PASS`, and M1 to M7 stand as the
+    operator evaluated them (revisions 69 to 73);
+  - **the reading of revision 73's rule:** R4's conditions of success are the coverage and M1 to
+    M7, and the STOP list is the rule for acting on a finding. The reading is the operator's, for
+    this R4 evaluation, this S6 and this window only, and is no general amendment of the contract,
+    no precedent for any later window and no exception to any STOP condition;
+  - **the STOP list:** for each item, no STOP was detected in the available evidence, and for the
+    root's two memory values only in the sampled interval, three periods of the window not being
+    assessed. That is no evidence that no STOP occurred over the whole window. The public URL's
+    continuous availability is not established; two UptimeRobot screenshots, not in the
+    repository, are supplementary evidence with recorded limits, and that item is not classified
+    `NOT REACHED`;
+  - **the revisit list:** all six items reported, none closed: the first three with the operator's
+    classification, and the last three unresolved / NOT EVALUATED. An unresolved item is no STOP,
+    and does not by itself require a repository change before S7;
+  - **§17:** on the operator's statement, the acceptance meets the condition of S6.5's third
+    item's part on R4, "R4 evaluated, with any revisit item reported". Whether the item as a whole
+    is met is not decided, and no box is ticked;
+  - **where:** the status (its revision; a note in its opening sentence; a note in each of the two
+    sentences that give M7 as to be evaluated at R4; a sentence after revision 73's; its closing
+    sentence; two notes in revision 66's bullet; and a bullet); §10.3 (a paragraph under R4's
+    heading; and a paragraph after the operator's evaluation of M7, the operator's evaluation of
+    R4); §14 (a note and a sentence in the row of the stack's limits and use on the VPS); §17
+    (sentences in its introduction). The entries of this history are not annotated;
+  - **unchanged:** M1 to M7's definitions and criteria, and the operator's evaluations of them
+    (revisions 69 to 73); R4's coverage rule, the STOP list, its thresholds and definitions, the
+    revisit list, §11 and D3; revision 73's rule and its exception for M7; R3's steps, their
+    records, step 3's PASS (revision 63), and R3 not evaluated as a whole and no PASS; every
+    recorded exception and deviation, with its scope, revisions 50's, 56's, 66's, 73's and 74's
+    and the one reported in revision 59 among them; §4.1; §12; the acceptance checklist's items,
+    and its boxes, none ticked; C5's scope, D4's freeze and the operator's consents.
+    This revision records no VPS operation and gives no consent. R4 is evaluated, as PASS WITH
+    RECORDED EXCEPTION (M7), never PASS; no revisit item is closed, S6.5 is not complete, and
+    S6.7 and S7 have not started.
 
 ## 1. Purpose and scope
 
@@ -12203,6 +12300,11 @@ R3's step 4):
 
 **R4, evaluation (D3's criteria, accepted in revision 34).**
 
+**In this S6** (revision 75): on 2026-12-13 the operator accepted R4's evaluation as
+`R4: PASS WITH RECORDED EXCEPTION (M7)`, never PASS, with every revisit item reported and none
+closed (below, the operator's evaluation of R4). R4's coverage rule, M1 to M7, the STOP list and
+the revisit list are unchanged.
+
 **Coverage comes first.** R3's wrapper must print `PASS`: `COVERAGE PASS` for exactly the eleven
 entities of `$window`, with the sampler running before and after the readout. Otherwise the
 measurement is **INCONCLUSIVE, never PASS**, whatever M1 to M7 show, and a new window is needed.
@@ -13192,6 +13294,220 @@ the operator's copies of the readings, and Docker's and Prometheus's documentati
   operator's evaluations of M1 to M6 (revisions 69 to 72), to R3's steps or to R3, which is not
   evaluated as a whole and is no PASS; no reading of the current state of the VPS or of the stack;
   and no consent. S6.5 is not complete.
+
+**The operator's evaluation of R4** (revision 75) [USER-REPORTED, REVIEW-INTERPRETATION]. On
+2026-12-13, in a conversation, the operator formally accepted this record of R4's evaluation, as a
+whole, following the read-only audits of R4's readiness that the agent made that day, which ran no
+VPS command. The agent drafted the record; the operator accepted its second version, the findings
+for STOP items 1, 2b and 3 that it proposed included. Its time is not recorded. R4's result, so
+accepted, is:
+
+**`R4: PASS WITH RECORDED EXCEPTION (M7)`**
+
+It is never a plain PASS, a plain success or a confirmation of every measurement (above, R4's
+condition with M7's exception, in this S6).
+
+The window that R4 evaluates runs from R1, at 20:28:46 UTC on 2026-12-08, to R3's readout on
+2026-12-10, whose time is not recorded (above, the operator's evaluation of M2, the window). The
+date of the evaluation is not part of the window.
+
+The findings that the operator accepted before this record are marked so; the others were proposed
+with this record, and accepted with it. The audits' classifications are marked
+[REVIEW-INTERPRETATION].
+
+- **the coverage**, which comes first:
+  - R3's step 1's wrapper printed `PASS: COVERAGE PASS on a snapshot of 35413240 bytes, and the
+    sampler 3264002 still runs`, for the eleven entities of `$window`. Each entity had 10291
+    samples, from 20:54:38 UTC on 2026-12-08 to 01:39:02 UTC on 2026-12-10, with a largest gap of
+    13 s, as the operator reports (above, R3's steps 1 to 3 in this S6) [VPS, USER-REPORTED].
+  - The wrapper prints that line only when the sampler runs before and after the readout (above,
+    the readout wrapper).
+  - Its full original output, its commands and the readout's time are not recorded.
+  - The offline diagnostic readout's own `COVERAGE PASS` (revision 68) corroborates the log's
+    facts. It is no R3 wrapper result and stands in for none.
+- **M1 to M7**, each as the operator evaluated it, unchanged:
+  - **M1: PASS** (revision 72), on R1 of 2026-12-08, every line `ok` for each of the ten. R1 ran
+    once, before V14 to V16, a one-time procedural deviation (revision 58).
+  - **M2: PASS** (revision 70). The operator accepted the gap that no direct evidence excludes a
+    restart of the Docker daemon over the whole window. The exclusions of a manual restart, a
+    recreate and a reboot are inferences from the containers' `StartedAt` and the samplers.
+  - **M3: PASS** (revision 71). The operator accepted the gap that the absence of exit code 137,
+    read as the exit code of one of the ten containers, is shown only indirectly, by their
+    continuous run, with no reading of an exit code.
+  - **M4 and M5: PASS** (revision 69), on the values of revision 68's offline diagnostic readout,
+    with the limits of that evidence:
+    - each maximum or minimum is a 10-s sample, a bound of the peak and never the peak;
+    - kernel memory is an [ESTIMATE];
+    - `MemAvailable` comes from LXCFS [UNKNOWN] and is a supporting reading;
+    - the prefix's identity with R3's snapshot is corroborated, not proven.
+  - **M6: PASS** (revision 72):
+    - the application's health and the public URL rest on point readings, which show neither over
+      the whole window;
+    - the backup's evaluation covers its dump and upload; the dump's content, size and
+      restorability are outside it.
+  - **M7: PASS WITH RECORDED EXCEPTION, never PASS** (revision 73), under the operator's exception
+    for M7 in this S6 only, with its three limits:
+    - the disk's growth over the window is not established by two point readings of the whole
+      root file system, and no part of their difference is attributed to the stack or to the
+      application;
+    - the five volumes' growth over the window is not measured;
+    - the containers' logs' growth over the window is not measured.
+
+    These gaps rest on V14's readings, each under its own exception, none widened: revisions 56
+    and 74 for V14 of 2026-12-08; revision 66, and the separate earlier exception reported in
+    revision 59, whose wording, time and scope are not recorded, for V14 in R3's step 4.
+- **M7's exception:**
+  - M7's outcome counts toward "all of these hold" for this window only, as revision 73's rule
+    gives.
+  - The rule covers how M7's outcome counts, and nothing else. It covers no STOP item and no
+    revisit item.
+  - This record makes no new exception.
+- **the reading of revision 73's rule**, accepted by the operator [USER-REPORTED;
+  REVIEW-INTERPRETATION: the reading that the audit set out, which the operator accepted]:
+  - The operator reads R4's conditions of success as the coverage and M1 to M7 (above, "all of
+    these hold"), with M7 counting as revision 73's rule gives. The STOP list is the rule for
+    acting on a finding (above, STOP, act now).
+  - As the operator gives it: the absence of a detected STOP does not by itself block a positive
+    R4 result where no evidence shows that the STOP condition occurred. Every limit of the
+    monitoring and the sampling is nevertheless reported, as below.
+  - **Its scope:** this R4 evaluation, this S6 and this window only. It is the operator's
+    interpretation of the contract's existing text for that evaluation. It is not a general
+    amendment to the contract, not a precedent for any later window, and not an exception to any
+    STOP condition.
+  - The STOP list, its thresholds and definitions, §11's table and D3 are unchanged.
+- **the STOP list**, each item on its own. The labels 1, 2a, 2b, 3, 4a and 4b are this record's,
+  for the STOP list's four items above, in their order:
+  - **1.** "an `oom_kill` in an application container, or at the root without a stack container's
+    own limit explaining it": **no STOP was detected in the available evidence** (proposed with
+    this record, and accepted with it).
+    - `memory.events` and `memory.events.local` read `oom_kill` 0 for each of the ten containers
+      and the root in R1, at 20:28:46 UTC on 2026-12-08, and in R1 again, at 01:48:00 UTC on
+      2026-12-10. The two readings bracket the window [VPS, USER-REPORTED: the operator's copies].
+    - The counters are cumulative, and the root's is hierarchical (above, the operator's
+      evaluation of M3), so equal readings show no `oom_kill` between them within one cgroup.
+    - That each cgroup was the same in both readings is inferred, not independently proven: for
+      the ten containers from their unchanged `StartedAt` and `RestartCount` 0, and for the root
+      from the absence of a reboot that the same `StartedAt` show (revision 70).
+  - **2a.** "the public URL fails … during the window": **no STOP was detected in the available
+    evidence; the monitoring history does not establish continuous availability** (accepted by
+    the operator before this record).
+    - Point readings:
+      - V16 on 2026-12-08, after R1: a status below 400, at a time not recorded;
+      - R3's step 4, after the window: `200` on the smoke URL, at a time not given (above, R3's
+        step 4 in this S6) [VPS, USER-REPORTED].
+    - Supplementary evidence, which the operator accepted: two screenshots of an UptimeRobot
+      dashboard, supplied on 2026-12-13, at a time of capture not recorded. They are not in the
+      repository [USER-REPORTED]. They show:
+      - an HTTP/S monitor of `https://app.nimuairy.com`, checked every 5 min;
+      - status Up, "Currently up for 1mo 9d 21h";
+      - for the last 24 hours, 7 days and 30 days, each 100 %, 0 incidents and 0m down.
+    - Taken on 2026-12-13, the last 7 days and the last 30 days each span the window [inference:
+      from the date of capture].
+    - Its limits, as the operator accepted them:
+      - the monitor's activity throughout the window is not independently established;
+      - a failure shorter than the 5-min interval, or not confirmed by the monitor's retry
+        mechanism, cannot be excluded;
+      - the monitor checks `/`, not the smoke URL's path, `/battle/demo`;
+      - the screenshots show no list of incidents, maintenance windows or exclusions;
+      - this contract has no access to the account.
+    - The item is not classified `NOT REACHED`, a classification the contract gives only to the
+      offline diagnostic readout's two STOP values. No exception covers it, M7's included.
+  - **2b.** "the 03:30 backup fails, during the window": **no STOP was detected in the available
+    evidence** (proposed with this record, and accepted with it).
+    - The journal's query from R1's time printed one run's `Dumped …-daily.dump (8.0K)`, at
+      03:30:02 UTC, and `Uploaded to r2crypt:`, at 03:30:04 UTC, on 2026-12-09, the window's one
+      03:30, and no other entry (above, the operator's evaluation of M2) [VPS, USER-REPORTED].
+    - That these lines mean success rests on the repository's versions of
+      `scripts/backup-db.sh`; the VPS's version was not read [UNKNOWN].
+    - The upload is the script's own report.
+  - **3.** "a stack container restarts repeatedly or is OOM-killed": **no STOP was detected in the
+    available evidence** (proposed with this record, and accepted with it).
+    - For each of the six: `restarts=0` and `oomkilled=false` in R1 and in R1 again;
+      `RestartCount` 0 again in R3's step 4 (V1, V10); `StartedAt` of 2026-12-07 unchanged;
+      `oom_kill` 0 (item 1) [VPS, USER-REPORTED].
+    - A manual restart would have changed `StartedAt` [inference].
+  - **4a.** "a root `anon + shmem + kernel + sock` sample above 3482 MiB (T − 20 %)": **no STOP
+    was detected in the sampled interval** (accepted by the operator before this record). Revision
+    68's offline diagnostic readout read the window's log from 20:54:38 UTC on 2026-12-08 to
+    01:39:02 UTC on 2026-12-10: 10291 samples, a largest gap of 13 s, a highest sample of
+    1180.8 MiB, `not reached` [VPS, USER-REPORTED].
+  - **4b.** "a `MemAvailable` sample below 870 MiB (20 % of T)": **no STOP was detected in the
+    sampled interval** (accepted by the operator before this record). In the same readout and
+    interval, the lowest sample was 3188.9 MiB, `not reached`; `MemAvailable` comes from LXCFS
+    [UNKNOWN].
+
+  For 4a and 4b, the condition was not assessed for the following periods of the window:
+  - from 20:28:46 to 20:53:06 UTC on 2026-12-08, sampled by the pre-start sampler 1833775, whose
+    log was not read out after G13b (§14, the first start's memory and CPU peak on the VPS);
+  - the 92 s from 20:53:06 to 20:54:38 UTC, between the last sample of 1833775 and the first of
+    3264002, with no sample;
+  - from 01:39:02 UTC on 2026-12-10 to R3's readout, whose time is not recorded; no readout read
+    the samples after 01:39:02.
+
+  Within the sampled interval, each value is a 10-s sample and a bound of the peak, kernel memory
+  is an [ESTIMATE], and the prefix's identity is corroborated, not proven. No STOP detected in the
+  read samples is no evidence that none occurred over the whole window. M5's PASS (revision 69) is
+  unchanged.
+- **the revisit list**, all six items reported, none closed:
+  - **with the operator's classification** [USER-REPORTED]:
+    - **1.** "M4 fails for a container": **not reported as occurring.** Basis: M4's PASS
+      (revision 69), with that evaluation's limits.
+    - **2.** "M5 fails, but no STOP value was reached": **not reported as occurring.** Basis: M5's
+      PASS (revision 69), with that evaluation's limits.
+    - **3.** "a `max` counter rises steadily": **no rise identified in the available readings.**
+      `memory.events`' `max` and `pids.events`' `max` read 0 for each of the ten containers and
+      the root in both readings of R1, at 20:28:46 UTC on 2026-12-08 and at 01:48:00 UTC on
+      2026-12-10 (above, R3's step 3 from the original outputs) [VPS, USER-REPORTED]. That each
+      cgroup was the same in both readings is inferred from the unchanged `StartedAt` and
+      `RestartCount` 0, for the root through the absence of a reboot they show, and is not
+      independently proven.
+  - **unresolved / NOT EVALUATED:**
+    - **4.** "`workingset_refault_file` or `pgmajfault` at the root rises steadily":
+      **unresolved / NOT EVALUATED.**
+      - The offline readout gives cumulative increases over the samples, `refaults +105503` and
+        `major faults +7252`, not the course over time that "steadily" needs.
+      - The contract records that the readout gives nothing for this item (above, the offline
+        diagnostic readout of the window's log, its limits).
+      - The totals are evidence neither of a steady rise nor of its absence.
+    - **5.** "Tempo's working set still rises at the end of the window":
+      **unresolved / NOT EVALUATED.** The available maximum sample, 35.1 MiB at 01:25:09 UTC on
+      2026-12-09, does not establish the course at the window's end.
+    - **6.** "the cumulative `cpu.pressure` of an application container rose noticeably more over
+      the window than its baseline suggests": **unresolved / NOT EVALUATED.**
+      - The contract does not quantify "its baseline", and this record sets none.
+      - The sampler reads no `cpu.pressure`.
+      - Revision 62's rises from R1 to R1 again are given there, not weighed.
+
+  The first three are the operator's classifications. The last three stay unresolved. None of the
+  six is closed. An unresolved item is no STOP. This record decides neither that any of the last
+  three occurred nor that it did not, and its unresolved status does not by itself require a
+  repository change before S7. Whether a revisit follows stays a repository change with its own
+  review (above, Revisit the budget before S7).
+- **R3:** not evaluated as a whole, and no PASS. Its records stand:
+  - step 1: the wrapper's `PASS`, as the operator reports it (the coverage, above);
+  - step 2: the stop of 3264002, not evaluated;
+  - step 3: the operator's PASS (revision 63), on the event counters;
+  - step 4: V14 is PASS WITH RECORDED EXCEPTION on two exceptions (revision 66); the step's other
+    readings had the results expected, as the operator states, and no PASS of them is recorded.
+
+  The order went on to R4 on the operator's decision (revision 66).
+- **what it is not:**
+  - no change to M1 to M7, their criteria or the operator's evaluations of them;
+  - no change to the coverage rule, the STOP list, its thresholds, the revisit list, §11 or D3;
+  - no exception for any STOP or revisit item, and no widening of revision 73's exception, of
+    revisions 56's, 66's or 74's, or of the one reported in revision 59;
+  - no evidence that M7's criterion is met in full;
+  - no claim that no STOP occurred over the whole window, that the public URL was continuously
+    available, or that any revisit item was closed;
+  - no PASS of R3 as a whole;
+  - no acceptance of S6.5 and no evaluation of §17's items, whose boxes stay unticked until the
+    close-out;
+  - no start of S6.7 or S7;
+  - no reading of the current state of the VPS or of the stack;
+  - no precedent, and no consent.
+
+  Where the records above give R4 as not run, or no revisit item as reported, they give the
+  position before this revision, and keep their wording. S6.5 is not complete.
 
 ### 10.4 What S6 does not establish
 
@@ -14454,7 +14770,7 @@ revised value, with revision 34's beside it, and every other row is unchanged.
 | Docker's log rotation; disk growth | Guide, budget | D5, V14, R3 | Open. D5 = record only in S6 (revision 35): no rotation is configured in S6; V14 and R3 record the configuration and the growth, and any change is a separate decision. Revision 56: the containers' log sizes have no starting value, so the logs' growth over the window is not measured (§10.1, V14's exception; §10.3, M7). Revision 57: V14 read `json-file {}` for the six (§10.1). Revision 73: D5's wording of revision 35, above, stands as written. On 2026-12-13 the operator evaluated M7 as PASS WITH RECORDED EXCEPTION, never PASS. Of the disk, two point readings of the whole root file system are available, `df -hT /`'s 5.8G used at V14 on 2026-12-08, at a time not recorded, and 5.9G at R3's step 4, at 02:04:25 UTC on 2026-12-10, after the window's end, each to `df -h`'s 0.1G; they establish neither the disk's growth over the window nor its absence, their difference is no evidence of a growth measured over it, and no part of it is attributed to the stack or to the application. The logs' growth over the window stays not measured (§10.3, the operator's evaluation of M7) |
 | V14's line for the volumes' summary | This contract | V14, R3, M7 | **Confirmed on the VPS (revision 65): the line's command is decided, and on 2026-12-11 the operator evaluated the line as confirmed on the VPS.** In a session that the operator started under C5 for it, revision 64's lines ran once, as `deploy`, on the VPS's Docker client and engine, 29.8.2: they read each of the five volumes once, printed no `STOP` line and ended with `V14 volumes: OK` (§10.1, V14's volumes; §4, the session of revision 65). Their `STOP` paths are shown locally only. It gives no value of this window, and evaluates none of V14 in R3, R3 as a whole, R4 or M7; whether V14 in R3 passes stays the operator's decision (its state at revision 65; revision 66 records V14's evaluation in R3's step 4, which the operator accepted as PASS WITH RECORDED EXCEPTION on two separate exceptions, one for the five volumes' values, which the lines do not supply, and the earlier one for the log sizes; §10.1, V14's exception in R3's step 4). Until revision 65: Open (revision 64), the line's command decided, its reading on the VPS, in a proper session, not yet confirmed. On 2026-12-10 the operator chose the fix of revision 59's lines: `{{println}}` in place of `{{"\n"}}`, each name matched as a whole first field, the values checked against what the CLI prints for a reading, and a verdict line, `V14 volumes: OK` or `V14 volumes: STOP` (§10.1, V14's volumes). It is tested with a real Docker CLI, 29.9.2, against a stand-in API only: no Docker Engine ran, and the VPS's CLI, 29.8.2, did not run, its equivalence resting on the two versions' sources. A reading on the VPS, in a proper session, has still to confirm it. It changes no reading of this window and evaluates none. Until revision 64: Open (revision 59), the replacement failed on the VPS. Revision 59 replaced the line by a read through `docker system df -v --format`, with a check of each of the five names (§10.1, V14's volumes), tested locally with a stand-in `docker` only, which parsed no template. On its first run on the VPS, after R3's step 4, it failed with `template parsing error: template: :1: unterminated quoted string` [VPS, USER-REPORTED], from its `{{"\n"}}` [S; LOCAL], so as written it reads no volume on the VPS; the line's command is the operator's decision. A direct `docker system df -v` after it read the five, at its own time (§10.3, readings after R3's step 4). What this window's readings lack is the next row's, which stays open. History: Open (revision 57). It printed nothing in V14 (§10.1, V1 to V16 in this S6); revision 56's exception does not cover it, and no separate resolution of it is recorded. So no volume has a starting value of its own; R3's V14 again runs the same line. How R4 evaluates M7 with this gap is the operator's separate decision (§10.3, M7). Revision 58: on 2026-12-09 the operator accepted the order's going on past V14 despite it, as a one-time procedural deviation (§4.1, the order's deviation after V14). That is no resolution of the line, which stays open, and decides neither whether its command changes nor how R4 evaluates M7. Revision 59: the cause is the line's `sed` range, which ends on the blank line that the CLI writes after the heading [S], not reproduced on the VPS; on the operator's acceptance, the line is replaced, for later runs, as above. The operator reports that the line printed nothing again in R3's step 4 (§10.3, R3's step 4 in this S6). Revision 74: on 2026-12-13 the operator accepted a formal, limited exception for V14 of 2026-12-08, for the unmet condition of revision 56's exception, this line's empty output among it, so V14 of 2026-12-08 stays PASS WITH RECORDED EXCEPTION, never PASS, on two separate exceptions. The line's reading of 2026-12-08 stays empty, no value is supplied, and neither the line nor its command changes (§4.1, V14 of 2026-12-08, the operator's exception for revision 56's unmet condition) |
 | The volumes' values in this S6's window | This contract | V14, R3, M7 | Open (revision 59). Neither V14 of 2026-12-08 nor R3's step 4 read a value of any of the five volumes, so the window, from R1 at 20:28:46 UTC on 2026-12-08, has none at its start or at its end. No later reading supplies either: Docker keeps no history of a volume's size, and a reading after the window is informational. The direct `docker system df -v` after R3's step 4 read each of the five, at a time not given: a reading at its own time, neither the window's start nor its end value (§10.3, readings after R3's step 4). Docker's total of six local volumes, 130.2MB, then 142.2MB, then 143.1MB, includes at least one volume that is not the stack's, and gives no growth of the five (§10.3, R3's step 4 in this S6). Revision 64: the operator chose the line's fix (the previous row), which supplies no value: this window still has none of its own, at its start or at its end. How R4 evaluates M7 with this gap is the operator's separate decision, at R4; no PASS of V14 or of M7 is recorded. Revision 65: the fixed lines' reading of 2026-12-11, `prom-data` 37.32MB and the other four as after R3's step 4, is a reading at its own time, after the window, so informational: it supplies no value of this window either (§10.1, V14's volumes). Revision 66: on 2026-12-12 the operator accepted this gap, under a formal, limited exception for R3's step 4 of this S6 only, so that the order may go on to R4 without the window being repeated; the five volumes' growth over the window stays not measured, no value is supplied, and the row stays open for M7, which is to be evaluated at R4, by the operator, on the readings available (§10.3, the operator's exception for R3's step 4; M7) (its state at revision 72). Revision 73: on 2026-12-13 the operator evaluated M7 as PASS WITH RECORDED EXCEPTION, never PASS, with, among its limits, the five volumes' growth over the window not measured; the window's values stay missing, and no value is supplied (§10.3, the operator's evaluation of M7). Revision 74: on 2026-12-13 the operator accepted a formal, limited exception for V14 of 2026-12-08, for the unmet condition of revision 56's exception, which covers, with the disk's and Docker's totals' status as starting values, the five volumes' missing starting values. It supplies none: the window's values stay missing, and cannot be recovered or reconstructed from any later reading (§4.1, V14 of 2026-12-08, the operator's exception for revision 56's unmet condition) |
-| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run (its state at revision 67); it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log). Revision 68: it ran once, on 2026-12-13, passed every check and gave `DIAGNOSTIC STATUS: PASS`, a diagnostic, each M4 and M5 value `met` and `STOP VALUES: NOT REACHED`; the operator evaluated the procedure as run without a `STOP`. R4 has not run, and M4 and M5 are not evaluated (§10.3, the offline diagnostic readout's run) (its state at revision 68). Revision 69: on its values the operator evaluated M4 and M5, each as PASS, with the limits of that evidence; R4 has not run as a whole, and M1 to M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M4 and M5) (its state at revision 69). Revision 70: the operator evaluated M2 as PASS, consciously accepting the recorded gap that no direct evidence excludes a restart of the Docker daemon over the whole window; R4 has not run as a whole, and M1, M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M2) (its state at revision 70). Revision 71: the operator evaluated M3 as PASS, reading its exit code 137 as that of one of the ten containers and consciously accepting the recorded gap that the absence of exit code 137 is shown only indirectly, by their continuous run, with no reading of an exit code; R4 has not run as a whole, and M1, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M3) (its state at revision 71). Revision 72: the operator evaluated M1 and M6, each as PASS, on 2026-12-12: M1 on R1's reading of 2026-12-08, every line `ok` for the ten; M6 on point readings of the application's health and of the public URL, which show neither over the whole window, a limit recorded beside the PASS, and on the journal's entries of the backup's dump and upload, the dump's content, size and restorability outside the evaluation, as the operator decided; R4 has not run as a whole, and M7 is not evaluated, to be evaluated at R4, by the operator (§10.3, the operator's evaluations of M1 and M6) (its state at revision 72). Revision 73: on 2026-12-13 the operator evaluated M7 as PASS WITH RECORDED EXCEPTION, never PASS, the disk's growth over the window not established by two point readings of the whole root file system, attributed neither to the stack nor to the application, and the five volumes' and the logs' growth not measured, and accepted a rule, a limited procedural allowance for R4's gate, that, in this S6, counts that outcome toward R4's "all of these hold", R4 then to be recorded, if every other condition holds, as PASS WITH RECORDED EXCEPTION (M7), never PASS; R4 has not run as a whole, and no revisit item is reported (§10.3, R4's condition with M7's exception, in this S6, and the operator's evaluation of M7) |
+| The stack's limits and use on the VPS | Guide, budget | §10.3 | Open. Revision 57: R1 read every line `ok` for the ten (§10.3, R1 in this S6); the window's sampler started at 20:54:37 UTC on 2026-12-08; R3 and R4 have not run (their state at revision 57). Revision 60: of R3, revision 59 records its step 4 and revision 60 its steps 1 to 3, as the operator reports: the wrapper's `PASS` for the window's log, the sampler 3264002 stopped, and R1 again (§10.3, R3's steps 1 to 3 in this S6). Revision 62: by the two original outputs of R1, every event counter of the ten and the root is the same in both readings; `usage_usec`, `user_usec` and `system_usec` of each of the ten and each `cpu.pressure` total rose, and so did each `memory.pressure` total but four, `some` and `full` of `frontend-nimuairy` and of `cloudflared-nimuairy`, which stayed the same; none was lower in the second reading. That corrects revision 60's record of a rise in each. The containers' CPU time and stall time over the window are given, with no evaluation (§10.3, R3's step 3 from the original outputs). Revision 63: the operator evaluated R3's step 3 as PASS, every event counter the same in both readings; the CPU time and stall time stay unweighed (§10.3, the operator's evaluation of R3's step 3). R3 has not been evaluated as a whole, and R4 has not run. Revision 66: V14 in R3's step 4 is PASS WITH RECORDED EXCEPTION, never PASS, an evaluation that the operator accepted on two separate exceptions, and the operator allowed the order to go on to R4; R3 is no PASS, and R4 has not run (§10.3, the operator's exception for R3's step 4). Revision 67: an offline diagnostic readout of the window's log is admitted for R4, in this S6 only, as an additional source of evidence for M4 and M5, and has not run (its state at revision 67); it is no R3 and no evaluation of R4, M4 or M5 (§10.3, the offline diagnostic readout of the window's log). Revision 68: it ran once, on 2026-12-13, passed every check and gave `DIAGNOSTIC STATUS: PASS`, a diagnostic, each M4 and M5 value `met` and `STOP VALUES: NOT REACHED`; the operator evaluated the procedure as run without a `STOP`. R4 has not run, and M4 and M5 are not evaluated (§10.3, the offline diagnostic readout's run) (its state at revision 68). Revision 69: on its values the operator evaluated M4 and M5, each as PASS, with the limits of that evidence; R4 has not run as a whole, and M1 to M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M4 and M5) (its state at revision 69). Revision 70: the operator evaluated M2 as PASS, consciously accepting the recorded gap that no direct evidence excludes a restart of the Docker daemon over the whole window; R4 has not run as a whole, and M1, M3, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M2) (its state at revision 70). Revision 71: the operator evaluated M3 as PASS, reading its exit code 137 as that of one of the ten containers and consciously accepting the recorded gap that the absence of exit code 137 is shown only indirectly, by their continuous run, with no reading of an exit code; R4 has not run as a whole, and M1, M6 and M7 are not evaluated (§10.3, the operator's evaluation of M3) (its state at revision 71). Revision 72: the operator evaluated M1 and M6, each as PASS, on 2026-12-12: M1 on R1's reading of 2026-12-08, every line `ok` for the ten; M6 on point readings of the application's health and of the public URL, which show neither over the whole window, a limit recorded beside the PASS, and on the journal's entries of the backup's dump and upload, the dump's content, size and restorability outside the evaluation, as the operator decided; R4 has not run as a whole, and M7 is not evaluated, to be evaluated at R4, by the operator (§10.3, the operator's evaluations of M1 and M6) (its state at revision 72). Revision 73: on 2026-12-13 the operator evaluated M7 as PASS WITH RECORDED EXCEPTION, never PASS, the disk's growth over the window not established by two point readings of the whole root file system, attributed neither to the stack nor to the application, and the five volumes' and the logs' growth not measured, and accepted a rule, a limited procedural allowance for R4's gate, that, in this S6, counts that outcome toward R4's "all of these hold", R4 then to be recorded, if every other condition holds, as PASS WITH RECORDED EXCEPTION (M7), never PASS; R4 has not run as a whole, and no revisit item is reported (§10.3, R4's condition with M7's exception, in this S6, and the operator's evaluation of M7) (its state at revision 74). Revision 75: on 2026-12-13 the operator accepted R4's evaluation, `R4: PASS WITH RECORDED EXCEPTION (M7)`, never PASS; all six revisit items are reported and none is closed, the first three with the operator's classification and the last three unresolved / NOT EVALUATED; an unresolved item is no STOP, and does not by itself require a repository change before S7 (§10.3, the operator's evaluation of R4) |
 | §8 of S4.4 for the stack's containers (`memory.oom.group`, `Delegate`, `OOMPolicy`) | S4.4 §8 | R1 | Open. Revision 57: R1 read `memory.oom.group` 0, `Delegate=yes` and `OOMPolicy=continue` for each of the ten (§10.3, R1 in this S6) |
 | The `memory.stat` fields of the VPS's kernel | Budget | P4; the sampler's header | Read by P4 on 2026-11-19, and again on 2026-11-21 with the same fields (§6, the preflight record): no `kernel` field, and of its parts no `vmalloc`, so kernel memory is an [ESTIMATE]. Every other field the sampler needs is present |
 | The VPS's awk runs the readout correctly | This contract | P10, the self-test (§10.3) | Open. P10 read GNU Awk 5.2.1 on 2026-11-19. Local runs on gawk and a newer mawk are no proof for the VPS's build |
@@ -14672,6 +14988,15 @@ Revision 67 admits an offline diagnostic readout of the window's log for R4, in 
 and no evaluation of R4, so it meets no item. Revision 68 records its one run, on 2026-12-13,
 `DIAGNOSTIC STATUS: PASS`, a diagnostic and no evaluation of R4, M4 or M5, which meets no item
 either.
+Revision 75 records the operator's formal acceptance, on 2026-12-13, of R4's evaluation,
+`R4: PASS WITH RECORDED EXCEPTION (M7)`, never PASS, with each of the six revisit items reported
+and none closed, the last three unresolved / NOT EVALUATED (§10.3, the operator's evaluation of
+R4). On the operator's statement [USER-REPORTED], that meets the condition of S6.5's third item's
+part on R4, "R4 evaluated, with any revisit item reported"; it is no acceptance of S6.5. Where
+this introduction says above that R4 has not been evaluated or has not run, it gives the position
+before revision 75. R3 has not been evaluated as a whole and is no PASS. Whether the third item
+as a whole is met is not decided by revision 75, and stays the operator's decision; its box stays
+unticked until the close-out.
 R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
