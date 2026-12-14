@@ -208,7 +208,14 @@ For backend/frontend development outside Docker, see `nimuairy-api/CLAUDE.md` an
 
 ### Observability
 
-`observability/` holds a local Prometheus, Tempo, Loki, Alloy and Grafana stack, and
-`compose.observability*.yaml` attach the backend to it with the OpenTelemetry Java agent. Neither
-is used by a plain `docker compose up` or in production. How to run, verify and update it, and
-the earlier local tracing stage, are in `docs/OBSERVABILITY.md`.
+`observability/` holds a Prometheus, Tempo, Loki, Alloy and Grafana stack, and
+`compose.observability*.yaml` attach the backend to it with the OpenTelemetry Java agent. A plain
+`docker compose up` uses neither. How to run, verify and update the stack, and the earlier local
+tracing stage, are in `docs/OBSERVABILITY.md`.
+
+The stack runs on the production VPS, from `/var/nimuairy-observability`, since its first start
+there on 2026-12-07. Until S7 connects the application to it, it monitors only itself: by its
+configuration, Prometheus scrapes itself and Alloy, the application sends it no traces, metrics or
+logs, and the `compose.observability*.yaml` overlays are not used in production. Grafana is reached
+only through an SSH tunnel to its loopback port. Operating the stack on the VPS is described in
+[docs/OBSERVABILITY_PRODUCTION.md](docs/OBSERVABILITY_PRODUCTION.md).

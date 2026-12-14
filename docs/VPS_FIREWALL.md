@@ -37,14 +37,44 @@ on the internal `backend` network, so only the backend can reach it.
 UFW is not what keeps these ports closed. When Docker publishes a container port, its own
 iptables rules route that traffic to the container before UFW's rules see it. A published port
 would therefore be reachable even though UFW denies it. What keeps the ports closed is that the
-production Compose files (`compose.yaml` + `compose.prod.yaml`) publish no host ports. Only the
-local dev and observability Compose files do, and they bind them to `127.0.0.1`.
+application's production Compose files (`compose.yaml` + `compose.prod.yaml`) publish no host
+ports. The observability stack's production files (`observability/compose.yaml` +
+`observability/compose.prod.yaml`), which run on the VPS since 2026-12-07, are the one exception:
+they publish only Grafana, on `127.0.0.1:3000`, on loopback only, reached through an SSH tunnel
+([OBSERVABILITY_PRODUCTION.md, Accessing Grafana](OBSERVABILITY_PRODUCTION.md#accessing-grafana)).
+Prometheus, Loki, Tempo, Alloy and the socket proxy publish no host port. The local dev and
+observability Compose files bind their ports to `127.0.0.1` too. The policy above is unchanged:
+Grafana's loopback binding needs no firewall rule.
 
 ### Why 80 and 443 are not open
 
 The `cloudflared` container opens outbound connections to Cloudflare. Cloudflare terminates
 public HTTPS and sends each request down that tunnel, and `cloudflared` forwards it to
 `http://frontend:8080` on the Docker network. The VPS never accepts an inbound web connection.
+
+## Recorded state
+
+As read during S6, the observability stack's first production deployment, and recorded in the
+[S6 contract](S6_DESIGN_CONTRACT.md) [VPS, reported by the operator]. No address, host, SSH port
+or login is recorded here. Each reading shows the state at its time, not later.
+
+- **UFW, as S6's preflight check P8 read it for gate G9, reported on 2026-11-22:** active, with
+  `IPV6=yes` and logging `low`; default deny incoming, allow outgoing, deny routed; one rule, TCP
+  to the SSH port from anywhere, with its IPv6 copy, with the comment `SSH administration`. That
+  comment is not the one the script writes, `SSH (port from sshd -T)`; the policy sets no comment.
+  The only IPv6 listener was SSH. G9 passed on that reading.
+- **The correction before that reading** was the operator's own change, outside S6, which neither
+  the S6 contract nor its decision D7 authorized: on 2026-11-22 the operator removed a second rule
+  for the SSH port, for any protocol and without a comment, with its IPv6 copy. Where the removed
+  rules came from is not shown.
+- **The observability stack's exception:** Grafana's `127.0.0.1:3000`, on loopback only, reached
+  through SSH; Prometheus, Loki, Tempo, Alloy and the socket proxy publish nothing. After the
+  stack's first start, S6's checks V5 and V6, on 2026-12-08, read only Grafana with a published
+  port, `127.0.0.1:3000->3000/tcp`. The policy is unchanged.
+- **IPv6** (S4b's assumption U12): a global IPv6 address and a default IPv6 route exist (P8). No
+  external IPv6 probe ran: S6's optional check V15, which would have run it, was skipped, with no
+  result. That inbound IPv6 is filtered rests on `IPV6=yes` and the UFW reading above, not on a
+  probe from outside.
 
 ## Inspect
 
@@ -111,9 +141,26 @@ The deploy workflow does not copy this script, so copy it to the VPS yourself:
    ```bash
    docker compose -f compose.yaml -f compose.prod.yaml ps     # all services healthy
    docker logs --tail 20 cloudflared-nimuairy                 # "Registered tunnel connection"
-   docker ps --format '{{.Names}}\t{{.Ports}}'                # no "->": no published ports
    sudo ss -Htlnp | grep -E ':(80|443|8000|8080|5432)\b'      # no output
    ```
+
+   Then the published ports of every running container:
+
+   ```bash
+   p=$(docker ps --format '{{.Names}}\t{{.Ports}}' | grep -F -- '->' || true)
+   want=$(printf 'grafana\t127.0.0.1:3000->3000/tcp')
+   if [ "$p" = "$want" ]; then
+     echo 'ok: only grafana publishes a port, on 127.0.0.1:3000'
+   else
+     printf 'STOP: expected only grafana on 127.0.0.1:3000; published:\n%s\n' "${p:-<none>}"
+   fi
+   ```
+
+   Since the observability stack runs on the VPS, one container publishes a port: Grafana, on
+   `127.0.0.1:3000` only ([Recorded state](#recorded-state)). The check accepts exactly that one
+   mapping, and prints `STOP` for any other: an application port, another port of the stack,
+   Grafana on another address or port, or no mapping at all, as when the stack is stopped or
+   `docker` fails.
 
 ## Recovery
 

@@ -846,7 +846,8 @@ They reach the VPS only with the app rollout
     there.
   - It also needs the password file, `observability/secrets/grafana_admin_password`: a regular,
     non-empty file that UID 472 can read. The operator creates it at S6, before the first `up`.
-    Nothing has been created on the VPS yet. Without a valid file, the guard keeps Grafana from
+    The operator created it on the VPS on 2026-11-22, in S6.2, and S6's gate G5 checked its
+    properties before the first start. Without a valid file, the guard keeps Grafana from
     starting.
 - **CI's `observability` job** runs in two phases. Phase A starts the stack with three files: the
   base file, the production overlay and the test overlay, `observability/compose.test.yaml`.
@@ -1475,9 +1476,9 @@ collected since the last scrape, so Prometheus never stores them
   - Tempo runs as `10001:10001`, which the base file sets, so development and CI run it that way
     too.
 
-  CI's `observability` job checks these settings on the exact production files. They have not been
-  deployed on the VPS: the first production run belongs to S6. They do not cover everything the
-  host needs:
+  CI's `observability` job checks these settings on the exact production files. The stack has run
+  on the VPS with them since its first start there, on 2026-12-07, in S6. They do not cover
+  everything the host needs:
   - the port reset is no access boundary: a process on the VPS host can still reach a container's
     address
     ([S4b contract, §4.4](S4b_DESIGN_CONTRACT.md#44-what-the-port-policy-protects-and-what-it-does-not));
