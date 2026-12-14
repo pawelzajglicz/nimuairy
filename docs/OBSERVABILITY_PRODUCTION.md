@@ -26,10 +26,24 @@ repeat it.
 
 ## Status and scope
 
-- **The stack has not been deployed to the VPS yet.** Its first deployment is S6, which needs its
-  own approval. Nothing in this guide has been run on the VPS.
-  - Procedures marked **Verify at S6** depend on facts about the VPS that S6 confirms first.
+- **The stack runs on the VPS since its first start, at 22:31:31 UTC on 2026-12-07.** S6, its
+  first deployment, delivered, started and verified it under its own approval and the operator's
+  consents, as the [S6 contract](S6_DESIGN_CONTRACT.md) records. On 2026-12-13 the operator
+  accepted S6.5, the post-start verification, with recorded exceptions and limitations
+  [USER-REPORTED]. That acceptance closes no item below that S6 left open. Procedures that S6 did
+  not run, such as an update, a password rotation or Alloy's UI tunnel, have not run on the VPS.
+  - Procedures marked **Verify at S6** depend on facts about the VPS that S6 confirms first. Each
+    now gives S6's result beside its mark, as the S6 contract records it [VPS, USER-REPORTED]: a
+    result holds for the reading named, and an item S6 did not settle stays open.
   - Procedures marked **Not validated** have not been run anywhere.
+  - **The first start** (S6.4): the first `up --wait` exited 1 with `container grafana is
+    unhealthy`, 66 s after Grafana's start, while Grafana's migrator was still logging, until
+    22:33:10 UTC. Grafana became healthy without any action. That its first start's migrations
+    outlasted what its health check allows is an [inference] about the cause, not shown. Loki's
+    readiness check first returned `503 Service Unavailable`, and `ready` on a repeat, at a time
+    the record does not relate to the start. That is consistent with
+    [Diagnostics](#diagnostics-without-published-ports): Loki reports ready only some time after
+    it starts.
 - **The application is not connected to the stack.** That is S7, a separate stage with its own
   approval and implementation. Until then the stack monitors only itself
   ([What is monitored, and what is not](#what-is-monitored-and-what-is-not)).
@@ -52,6 +66,8 @@ repeat it.
 - **VPS commands run as `deploy`, in `/var/nimuairy-observability`.** That directory belongs to
   `deploy`. The relative paths below (`observability/…`, `scripts/…`) and the production check depend
   on that working directory. The commands assume Bash as `deploy`'s shell (**Verify at S6**).
+  **At S6:** confirmed by S6's preflight check P10 on 2026-11-19: `deploy`'s shell is `/bin/bash`,
+  and `deploy` is in the `docker` group, with Docker access.
   - `deploy` runs `docker` through its Docker access, which S6 confirms on the VPS. **Docker access
     is effectively root:** whoever can run `docker` can start a privileged container that mounts the
     host's file system. Treat the `deploy` account and its keys accordingly.
@@ -214,6 +230,11 @@ in `deploy`'s home directory, readable by `deploy`. So either:
 
 Which account the operator connects as is settled at S6
 ([Open items](#open-items-for-s6-and-later)); this guide assumes neither.
+**At S6:** settled by S6's decision D2, option (b): the copy went to the existing administrative
+account, which handed the archive to `deploy`, and its checksum matched. In S6, `scp` stopped with
+a host-key verification error, and PuTTY's `pscp` made that one copy instead, a deviation the
+operator accepted for that copy only (the S6 contract's revision 39). The command above is
+unchanged.
 
 **VPS, changes files**, as `deploy`:
 
@@ -260,7 +281,13 @@ fi
   umask to the archive's modes (files `0664`, directories and the script `0775`). With `022` the
   files become `0644` and the directories `0755`. The containers' non-root users must be able to
   read their configuration files; a stricter umask, such as `077`, would lock them out.
-  **Verify at S6** the resulting owners and modes.
+  **Verify at S6** the resulting owners and modes. **At S6:** confirmed by S6's gate G8 on
+  2026-11-22: every entry `deploy:deploy`, the directories `drwxr-xr-x`, the configuration files
+  `-rw-r--r--` and the script `-rwxr-xr-x`, and no file or directory under `observability/`,
+  apart from `observability/secrets` and `observability/.env`, closed to other users. `REVISION`
+  read `-rw-rw-r--`; that it comes from
+  `deploy`'s umask `0002`, applied outside the subshell, is an [inference]. No container reads
+  `REVISION`.
 - The extracted files belong to `deploy`. The directory and everything in it must already belong to
   `deploy` (S6 creates it).
 
@@ -341,7 +368,9 @@ docker compose -f observability/compose.yaml -f observability/compose.prod.yaml 
 The last line shows the proxy's `user` as the render has it, `65534:<gid>`. Rendering the stack
 prints no password ([S4b contract, §6.6](S4b_DESIGN_CONTRACT.md#66-where-the-value-can-appear-g-a)).
 **Verify at S6** that the VPS's Compose reads `observability/.env`: CI never uses that file, it
-passes the value through the job's environment.
+passes the value through the job's environment. **At S6:** confirmed by S6's gate G4 on
+2026-11-22: the production render on the VPS's Compose v5.6.0 gave the proxy's `user` with the
+socket's group from `observability/.env`.
 
 **A wrong value fails closed:**
 - The proxy cannot open the socket. Its log shows `socket not available` with `permission denied`,
@@ -383,6 +412,20 @@ a regular file, unreadable, empty or `admin`, Grafana does not start. Its log th
 - that Grafana reads the file through its bind mount with the chosen mode;
 - the LXC's mapping of UIDs 472, 473 and 10001;
 - that the account running the production check can read the file.
+
+**At S6**, each item as the S6 contract records it:
+- the owner and mode: S6's decision D1 chose the first option, and gate G5 read it before the
+  first start: a regular, non-empty file, `deploy:deploy` with mode `644`, in a `deploy:deploy`
+  directory with mode `700`, and `ok` from the block below;
+- the read through the bind mount: Grafana passed its guard, whose readability check runs as UID
+  472 inside the container, and became healthy (the first start; S6's check V1); and the
+  production check's own sign-in with the file's password succeeded on the new `grafana-data`
+  volume (S6's checks V3 and V6). The S6 contract's §7.5 takes these as the evidence that the
+  first option works;
+- the mapping: S6's gate G7 read UIDs 472, 473, 10001 and 65534 mapped in the LXC, and S6's check
+  V11 read each container's user and group as expected;
+- the production check's account: `deploy` read the file at G5, which ran as `deploy`, and S6's
+  check V6, the one run of the production check, passed, its check of the secret file included.
 
 **VPS, read-only**: the file's properties, without its content:
 
@@ -475,11 +518,16 @@ the development `admin`/`admin`. Ctrl-C closes the tunnel.
   ([VPS_FIREWALL.md, Policy](VPS_FIREWALL.md#policy)).
 - **Verify at S6** that the account used for the tunnel may forward TCP: sshd's
   `AllowTcpForwarding`, and no `restrict`, `no-port-forwarding` or limiting `permitopen` option on
-  its key in `authorized_keys`.
+  its key in `authorized_keys`. **At S6:** S6's preflight check P9 passed on 2026-11-21 for the
+  account and key that S6's decision D2 selected, in that session's context only. It verifies no
+  other account, key or SSH configuration.
 - **Verify at S6** that working through a local port other than 3000 has no side effects.
   Grafana's root URL is not configured, so URLs it builds as absolute links, such as share links,
   use its default `http://localhost:3000/`. Opened on the operator's machine, such a link reaches
-  the local port 3000, not the tunnel.
+  the local port 3000, not the tunnel. **At S6:** S6's check V7, on 2026-12-08, worked through
+  PuTTY's tunnel on local port 13000: the data sources' tests passed, and Grafana's `appUrl` read
+  `http://localhost:3000/`, as described above. No share link was created, so a link's behaviour
+  through the tunnel is not verified.
 
 **PuTTY.** The same tunnel, configured in a saved session:
 
@@ -544,7 +592,10 @@ What the messages mean is in
 production publishes no host port for it. Never publish one to reach the UI. The procedure below
 relies on the VPS host being able to connect to a container's address on a bridge network. Docker
 documents that for Linux, and CI showed a host process reaching the proxy's address on the internal
-`docker-api` network. It has not been verified in the VPS's LXC container.
+`docker-api` network. It has not been verified in the VPS's LXC container. **At S6:** still
+unconfirmed. S6's optional check V15, which would have tried this tunnel, was skipped, with no
+result: one attempt, from PowerShell's OpenSSH on the operator's computer, ended with
+`Permission denied (publickey)`, a cause not established, and was not repeated.
 
 1. **VPS, read-only:** Alloy's current address on the stack network:
 
@@ -635,7 +686,9 @@ Rules:
   | `observability/grafana/provisioning/…` | `restart grafana` |
   | `observability/compose.test.yaml`, `scripts/observability-prod-check.sh` | Nothing: neither is used by the running stack |
 
-  **Verify at S6** that a restart picks up a file the extraction replaced.
+  **Verify at S6** that a restart picks up a file the extraction replaced. **At S6:** not verified.
+  S6's decision D6 deferred it to the first update that changes a configuration file: S6
+  delivered fresh files and replaced none, and nothing has verified it since.
 
 **VPS, destructive. Do not use for routine maintenance.**
 
@@ -687,7 +740,9 @@ docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}\
   ```
 
   Run as `deploy`, it needs `deploy` to have suitable `sudo` access, which is not established
-  (**Verify at S6**). Otherwise run it from an administrative account, or leave it out.
+  (**Verify at S6**). Otherwise run it from an administrative account, or leave it out. **At S6:**
+  still open. S6's preflight check P10 found no passwordless `sudo` for `deploy`, and S6 read no
+  log size: its check V14 recorded the logs' configuration only, under recorded exceptions.
 
 ### Deliberate: the production check
 
@@ -727,10 +782,14 @@ it in a loop.
   configuration.
 - **What a run needs:**
   - `bash`, `docker`, `curl`, and coreutils' `timeout` and `od` on the VPS, but no `jq`.
-    **Verify at S6.**
+    **Verify at S6.** **At S6:** confirmed for `deploy` by S6's preflight check P10 on
+    2026-11-19, which found each of them present.
   - The working directory `/var/nimuairy-observability`. The check reads the secret file next to
     `observability/compose.yaml`, so the account that runs it must be able to read that file
-    (**Verify at S6**, with the file's mode).
+    (**Verify at S6**, with the file's mode). **At S6:** `deploy` read the file at S6's gate G5,
+    with the mode the secret's section records, and the check's one run, S6's check V6, passed on
+    2026-12-08, its check of the secret file included. One failed authentication attempt (HTTP
+    401) was recorded during the production check.
   - `GRAFANA_AUTH` and `OBSERVABILITY_COMPOSE_FILES` unset. The first would put the password in the
     environment; the second would point the check at other files.
   - All six services running. A stopped service, the proxy included, fails it.
@@ -860,7 +919,8 @@ read it after a downgrade.
 
 **The candidate procedure below is Not validated.** It is based on Grafana 13.0.2's source, read but
 never run. Do not use it on production before it has been validated, for example in an isolated
-environment, before or during S6.
+environment, before or during S6. S6 did not validate it, and it has not run on the VPS: it stays
+an open item ([Open items](#open-items-for-s6-and-later)).
 
 **Three different things:**
 - **Initial provisioning.** When Grafana starts on an empty `grafana-data` volume, it creates
@@ -946,7 +1006,12 @@ environment, before or during S6.
 - **Container logs grow without a limit.** Docker's JSON log files of the stack's containers have
   no rotation: the Compose files set none, and the VPS's daemon had no rotation options when it was
   last read, on 2026-11-10 ([VPS_RESOURCE_BUDGET.md](VPS_RESOURCE_BUDGET.md#risks)). They grow
-  independently of the retention above. **Verify at S6.**
+  independently of the retention above. **Verify at S6.** **At S6:** the configuration is
+  confirmed, not the growth. S6's check V14, on 2026-12-08, read `LogConfig` `json-file {}`, with
+  no options, for each of the six containers, and again after the window; S6 changed no logging
+  configuration (its decision D5: record only). The logs' size and growth were not read: V14 ran
+  without them, under recorded exceptions, so their growth is not measured
+  ([VPS_RESOURCE_BUDGET.md, S6](VPS_RESOURCE_BUDGET.md#with-the-observability-stack-s6)).
 - **Old images accumulate.** Each image bump leaves the old image on disk, because the
   application's deploy does not prune the stack's images.
 
@@ -1047,6 +1112,9 @@ What production protects, and what it does not:
 - **No stack logs:** the stack's own containers are not labelled either. Read their logs with
   `docker logs`.
 
+This describes the configuration. S6's check V8, on 2026-12-08, read the `alloy` target up and
+`nimuairy-api` down; the `prometheus` target's health is not in the reading reported.
+
 **After S7**, a separate stage with its own design, approval and implementation:
 - the backend's traces reach Tempo (`tempo:4318`);
 - Prometheus scrapes the backend's metrics (`backend-nimuairy:9464`);
@@ -1068,24 +1136,27 @@ So nothing notifies the operator. Dashboards and metrics show problems only to s
 
 ## Open items for S6 and later
 
-| Item | Settled by |
-|---|---|
-| Compose on the VPS renders exactly Grafana's one port and reads `observability/.env` with the right `DOCKER_SOCKET_GID` | S6, before the first start ([S4b contract, §12.3](S4b_DESIGN_CONTRACT.md#123-dependencies-for-s6-and-s7)) |
-| `deploy` owns `/var/nimuairy-observability` and has Docker access; Bash is its shell; the modes extraction leaves (umask) | S6 |
-| How the archive reaches `deploy`'s home: `scp` as `deploy`, or as another account followed by a hand-over to `deploy` with a suitable owner and mode. Which SSH account the operator uses is not decided | S6 |
-| `sudo` access for the optional container-log size check, for `deploy` or an administrative account | S6 |
-| The Grafana secret's owner and mode, its readability by 472 through the bind mount, the LXC mapping of UIDs 472, 473 and 10001, and the production check's access to the file | S6 |
-| No existing `nimuairy-observability_*` volumes before the first start (an existing `grafana-data` volume would ignore the secret), and no listener on `127.0.0.1:3000` or the removed ports | S6 |
-| SSH forwarding for the account used for tunnels | S6 |
-| The Alloy UI tunnel to a container address in the VPS's LXC | S6 |
-| That a restart picks up a configuration file the extraction replaced | S6 |
-| The production check's tools (`bash`, `docker`, `curl`, `timeout`, `od`), and each of its runs | S6, with the operator's consent per run |
-| The `grafana cli admin reset-admin-password --password-from-stdin` procedure | Validation before relying on it, before or during S6 |
-| Grafana's failed-login threshold and lockout time | Not determined |
-| No untrusted users or services on the host (U8); a public IPv6 address and its firewall (U12) | S6 ([S4b contract, §12.1](S4b_DESIGN_CONTRACT.md#121-unverified-assumptions)) |
-| Docker's JSON log rotation and the disk growth of logs, volumes and images | S6, then [VPS_RESOURCE_BUDGET.md, Outstanding verification](VPS_RESOURCE_BUDGET.md#outstanding-verification) |
-| The stack's resource limits and use on the VPS | S6 |
-| The address nginx logs behind the Cloudflare Tunnel, and the application's telemetry in general | S7 |
-| Alloy starting while the proxy is down, after a daemon restart or a reboot | Deferred ([S3.3b](DEFERRED_WORK.md#s33b--alloy-starting-while-the-socket-proxy-is-down)) |
-| `cap_drop` and `no-new-privileges` for Prometheus, Loki, Tempo and Grafana | Deferred ([B7](DEFERRED_WORK.md#s4b--capability-drops-and-no-new-privileges-for-tempo-prometheus-loki-and-grafana)) |
-| The application's secrets in container environment variables | Deferred ([S3](DEFERRED_WORK.md#s3--application-secrets-out-of-container-environment-variables)) |
+The third column gives each item's state after S6, as the [S6 contract](S6_DESIGN_CONTRACT.md)
+records it. S6.5's acceptance closes none of them by itself.
+
+| Item | Settled by | After S6 |
+|---|---|---|
+| Compose on the VPS renders exactly Grafana's one port and reads `observability/.env` with the right `DOCKER_SOCKET_GID` | S6, before the first start ([S4b contract, §12.3](S4b_DESIGN_CONTRACT.md#123-dependencies-for-s6-and-s7)) | Confirmed: S6's gate G4, 2026-11-22; after the start, S6's checks V5 and V6 read only Grafana's `127.0.0.1:3000` |
+| `deploy` owns `/var/nimuairy-observability` and has Docker access; Bash is its shell; the modes extraction leaves (umask) | S6 | Confirmed: S6's preflight check P10 (Bash, Docker access), 2026-11-19; S6's gate G8 (every entry `deploy:deploy`, the modes), 2026-11-22 |
+| How the archive reaches `deploy`'s home: `scp` as `deploy`, or as another account followed by a hand-over to `deploy` with a suitable owner and mode. Which SSH account the operator uses is not decided | S6 | Settled for S6 by its decision D2, option (b): the existing administrative account, then the hand-over. That one copy was made with `pscp`, a deviation accepted for it only ([Copy and extract](#copy-and-extract)) |
+| `sudo` access for the optional container-log size check, for `deploy` or an administrative account | S6 | Open: no passwordless `sudo` for `deploy` (P10); S6 read no log size |
+| The Grafana secret's owner and mode, its readability by 472 through the bind mount, the LXC mapping of UIDs 472, 473 and 10001, and the production check's access to the file | S6 | Confirmed: S6's decision D1, its gates G5 and G7, and its checks V1, V3, V6 and V11 ([The Grafana admin password](#the-grafana-admin-password)) |
+| No existing `nimuairy-observability_*` volumes before the first start (an existing `grafana-data` volume would ignore the secret), and no listener on `127.0.0.1:3000` or the removed ports | S6 | Confirmed: S6's gates G1 and G3, 2026-11-22, repeated before the pull |
+| SSH forwarding for the account used for tunnels | S6 | S6's preflight check P9 passed, 2026-11-21, for the selected account and key only, in that session's context |
+| The Alloy UI tunnel to a container address in the VPS's LXC | S6 | Open: unconfirmed. S6's optional check V15 was skipped, with no result |
+| That a restart picks up a configuration file the extraction replaced | S6 | Open: deferred to the first update that changes a configuration file (S6's decision D6) |
+| The production check's tools (`bash`, `docker`, `curl`, `timeout`, `od`), and each of its runs | S6, with the operator's consent per run | Tools confirmed (P10). One run, S6's check V6, on 2026-12-08, passed. One failed authentication attempt (HTTP 401) was recorded during the production check. Each later run needs the operator's consent |
+| The `grafana cli admin reset-admin-password --password-from-stdin` procedure | Validation before relying on it, before or during S6 | Open: not validated |
+| Grafana's failed-login threshold and lockout time | Not determined | Open: not determined |
+| No untrusted users or services on the host (U8); a public IPv6 address and its firewall (U12) | S6 ([S4b contract, §12.1](S4b_DESIGN_CONTRACT.md#121-unverified-assumptions)) | Updated, not resolved. U8: S6's gate G6 is PASS WITH RECORDED EXCEPTIONS, its fifteen exceptions accepted and unresolved. U12: a global IPv6 address, UFW with IPv6 filtering and S6's gate G9 PASS; no external IPv6 probe ran ([VPS_FIREWALL.md, Recorded state](VPS_FIREWALL.md#recorded-state)) |
+| Docker's JSON log rotation and the disk growth of logs, volumes and images | S6, then [VPS_RESOURCE_BUDGET.md, Outstanding verification](VPS_RESOURCE_BUDGET.md#outstanding-verification) | The configuration is recorded: `json-file {}` for the six, no rotation (S6's decision D5: record only). The growth is open: not measured for logs or volumes |
+| The stack's resource limits and use on the VPS | S6 | Limits confirmed in force by S6's check R1. The window's measurements and their limits: [VPS_RESOURCE_BUDGET.md, S6](VPS_RESOURCE_BUDGET.md#with-the-observability-stack-s6), where O idle stays open |
+| The address nginx logs behind the Cloudflare Tunnel, and the application's telemetry in general | S7 | Open: S7 has not started |
+| Alloy starting while the proxy is down, after a daemon restart or a reboot | Deferred ([S3.3b](DEFERRED_WORK.md#s33b--alloy-starting-while-the-socket-proxy-is-down)) | Unchanged: deferred |
+| `cap_drop` and `no-new-privileges` for Prometheus, Loki, Tempo and Grafana | Deferred ([B7](DEFERRED_WORK.md#s4b--capability-drops-and-no-new-privileges-for-tempo-prometheus-loki-and-grafana)) | Unchanged: deferred |
+| The application's secrets in container environment variables | Deferred ([S3](DEFERRED_WORK.md#s3--application-secrets-out-of-container-environment-variables)) | Unchanged: deferred |

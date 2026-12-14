@@ -1,10 +1,16 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-13: draft for review (revision 76). The current stage is S6.5, the post-start
-verification: R3's four steps are recorded, as the operator reports, its step 4 in revision 59
+**Status, 2026-12-14: draft for review (revision 78). The current stage is S6.7, the
+documentation close-out, which revision 78 records (§12, the close-out in this S6), after S6.5,
+the post-start verification, which the operator accepted with recorded exceptions and limitations
+on 2026-12-13 (revision 77). Of S6.5: R3's four steps are
+recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
-and R3 has not been evaluated as a whole; R4 has not run (revisions 59 and 60; revision 75 records
-the operator's evaluation of R4); of its criteria,
+and R3 has not been evaluated as a whole and is no PASS; R4 had not run at revisions 59 and 60,
+and revision 75 records the operator's evaluation of R4,
+`R4: PASS WITH RECORDED EXCEPTION (M7)`, never PASS, with all six revisit items reported and none
+closed, and, for the STOP list, no STOP detected in the available evidence, which is no evidence
+that none occurred over the whole window; of its criteria,
 the operator has since evaluated M4 and M5, each as PASS (revision 69), M2 as PASS, with a
 recorded gap in its evidence (revision 70), M3 as PASS, with a recorded gap in its evidence for
 exit code 137 (revision 71), M1 and M6, each as PASS, M6 with the limits of its evidence
@@ -16,7 +22,10 @@ read neither the five volumes' values nor the log sizes; on two separate excepti
 for the volumes and an earlier one for the log sizes (revision 59), the operator accepted its
 evaluation as PASS WITH RECORDED EXCEPTION, never PASS, and allowed the order to go on to R4; R3 is
 no PASS, R4 has not run, and M7 is to be evaluated at R4 (revision 66; revision 73 records the
-operator's evaluation of M7, and revision 75 the operator's evaluation of R4). Revision 64 records
+operator's evaluation of M7, and revision 75 the operator's evaluation of R4). This records the
+position at revision 66. Revision 73 separately records M7 as PASS WITH RECORDED EXCEPTION, never
+PASS, and revision 75 R4 as `R4: PASS WITH RECORDED EXCEPTION (M7)`; neither gives R3 a PASS as a
+whole. Revision 64 records
 the operator's choice of a fix for V14's line for the volumes, tested locally only (§10.1, V14's
 volumes): the line's command is no longer open, but a reading with it on the VPS, in a proper
 session, is not yet confirmed (its state at revision 64; revision 65 records that reading), and the
@@ -90,7 +99,10 @@ WITH RECORDED EXCEPTION, never PASS, a label that this revision's review propose
 that it covers both gaps, each on its own exception. R3 has not been evaluated as a whole and is
 no PASS; R4 has not run, and M7, whose volumes' and logs' growth cannot be measured over the
 window, is to be evaluated at R4 on the readings available (revision 66; revision 73 records the
-operator's evaluation of M7, and revision 75 the operator's evaluation of R4).
+operator's evaluation of M7, and revision 75 the operator's evaluation of R4). This records the
+position at revision 66. Revision 73 separately records M7 as PASS WITH RECORDED EXCEPTION, never
+PASS, and revision 75 R4 as `R4: PASS WITH RECORDED EXCEPTION (M7)`; neither gives R3 a PASS as a
+whole.
 Revision 67 admits, in this S6 only, an offline diagnostic readout of the window's stopped log,
 `~/s6-sample-20261208T205437Z.log`: the contract's readout over its first 35413240 bytes, the
 snapshot that R3's step 1 reports, from a block whose SHA-256 is `cbc21f19…`, in at most one
@@ -170,6 +182,26 @@ R4 evaluation, this S6 and this window only, which is no amendment of the contra
 and no exception to any STOP condition. The acceptance changes no criterion, threshold, exception
 or earlier evaluation, gives R3 no PASS as a whole, and is no acceptance of S6.5, which is not
 complete; S6.7 and S7 have not started (revision 75).
+Revision 77 records the operator's formal acceptance of S6.5, on 2026-12-13, in a conversation, at
+a time not recorded, in the words `ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS`
+[USER-REPORTED]: S6.5 is accepted with recorded exceptions and limitations. The acceptance covers
+S6.5 as this contract records it, with M7's measurement limits, the six revisit items, all
+reported and none closed, R3, not evaluated as a whole and no PASS, and V15, skipped, with no
+result. It turns no exception into a PASS, closes no revisit item, changes neither R3's status nor
+any criterion or earlier evaluation, supplies no missing measurement, does not show M7 measured or
+met in full, authorizes no VPS operation, does not start S7, and ticks no box of §17. With it,
+§4.1's step 12, the close-out (S6.7), may follow. Where a record of revision 76 or earlier says
+that S6.5 is not complete, or has not been accepted, it gives the position before revision 77
+(revision 77).
+Revision 78 records S6.7, the documentation close-out (§4.1, step 12): the documents that §12
+names are updated from the recorded facts, in the change that carries revision 78, for review in
+its own PR; it summarizes S6's state at revision 78, with every outcome, exception, deviation and
+limitation as recorded (§12, the close-out in this S6); and it ticks in §17 only the items that
+are met unambiguously, each with its basis, leaving the others unticked with their reasons. Apart
+from the last words of S6.2's item in §17, which it bounds to the recorded evidence, it changes
+no outcome, exception, criterion or evaluation; it closes no revisit item, records no VPS
+operation and gives no consent. Where a record of revision 77 or earlier says that S6.7 has not
+started, or that no box of §17 is ticked, it gives the position before revision 78 (revision 78).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -319,8 +351,10 @@ recorded as PASS WITH RECORDED EXCEPTION (M7), never as a plain PASS (revision 7
 2026-12-13 the operator accepted R4's evaluation, `R4: PASS WITH RECORDED EXCEPTION (M7)`, never a
 plain PASS, with M7's limits named, no STOP detected in the available evidence, which is no
 evidence that none occurred over the whole window, and all six revisit items reported, none
-closed, three of them unresolved / NOT EVALUATED (revision 75). S6.5 is not complete, S6.7 has not
-started, and S7 has not started.**
+closed, three of them unresolved / NOT EVALUATED (revision 75). On 2026-12-13 the operator accepted
+S6.5 with recorded exceptions and limitations, which changes none of these outcomes (revision 77).
+Revision 78 records S6.7, the documentation close-out, which changes none of them either. S7 has
+not started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1516,6 +1550,43 @@ started, and S7 has not started.**
     of the one reported in revision 59; no PASS of R3 as a whole; no acceptance of S6.5; no
     reading of the current state; and no consent. S6.5 is not complete, and S6.7 and S7 have not
     started.
+- **The operator's acceptance of S6.5, 2026-12-13** [USER-REPORTED] (revision 77; §4.1, S6.5's
+  acceptance and step 12; §17):
+  - **the decision:** on 2026-12-13, in a conversation, the operator formally accepted S6.5, in the
+    words `ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS`. Its time is not recorded. S6.5
+    is accepted with recorded exceptions and limitations;
+  - **what it covers:** S6.5 as this contract records it, with every exception, deviation and
+    limit recorded for it, each in its own scope: among them M7's measurement limits, under M7's
+    PASS WITH RECORDED EXCEPTION (revision 73); R4's outcome,
+    `R4: PASS WITH RECORDED EXCEPTION (M7)`, with all six revisit items reported and none closed,
+    the last three unresolved / NOT EVALUATED (revision 75); R3, not evaluated as a whole and no
+    PASS; and V15, skipped, with no result (revision 57);
+  - **what it is not:** no PASS in place of any exception; no closing of any revisit item; no
+    change to R3's status, or to any criterion, threshold, rule or earlier evaluation; no
+    measurement supplied where one is missing, and no evidence that M7 is measured or met in full;
+    no consent, and no authorization of any VPS operation; no start of S7; and no tick of any box
+    of §17, whose items stay each to be evaluated on its own.
+- **S6.7, the documentation close-out** (revision 78; §4.1, step 12; §12, the close-out in this
+  S6; §17):
+  - **the documents:** `README.md`, `docs/VPS_FIREWALL.md`, `docs/VPS_RESOURCE_BUDGET.md`,
+    `docs/S4b_DESIGN_CONTRACT.md` (its revision 7), `docs/OBSERVABILITY_PRODUCTION.md`,
+    `docs/OBSERVABILITY.md` and this contract, from the recorded facts, in the change that carries
+    revision 78, for review in its own PR. `docs/DEFERRED_WORK.md` is unchanged;
+  - **the summary:** §12 gives S6's state at revision 78: the outcomes, G6's register, the
+    deviations and exceptions with their revisions, and the limits, each as recorded;
+  - **§12's condition:** by the operator's decision of 2026-12-14 [USER-REPORTED], for the
+    condition that nothing is changed before the deployment has succeeded, the stack's production
+    deployment counts as succeeded, with S6.4's recorded deviations and limitations unchanged;
+  - **§17:** the items met unambiguously are ticked, each with its basis, S6.5's third item among
+    them, by its wording, part by part, with R3 still not evaluated as a whole and no PASS; the
+    others stay unticked, each with its reason, among them the absence of the listed VPS
+    operations, and S6.7's own PR, which does not exist at revision 78;
+  - **S6.2's item:** its last words are bounded to the recorded evidence: the secret created
+    without the password being exposed in the recorded setup procedure or its retained outputs;
+  - **what it is not:** apart from S6.2's item's wording, no change to any outcome, exception,
+    deviation, criterion or evaluation; no PASS in place of any exception; no closing of any
+    revisit item or of any entry of G6's register; no measurement supplied; no VPS operation and
+    no consent. S7 has not started.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -4113,6 +4184,90 @@ Revisions:
     exception and deviation, with its scope; C5's scope, D4's freeze and the operator's consents.
     This revision records no VPS operation and gives no consent. S6.5 is not complete, and S6.7
     and S7 have not started.
+- **77** (2026-12-13), the operator's formal acceptance of S6.5 [USER-REPORTED]. No gate
+  criterion, threshold, decision of §13.3, procedure, command or block changes, and no item of
+  the acceptance checklist or its wording; no entry of G6's exception register changes, and none
+  is added:
+  - **the decision** [USER-REPORTED]: on 2026-12-13, in a conversation, the operator formally
+    accepted S6.5, in the words `ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS`. Its time
+    is not recorded. S6.5 is accepted with recorded exceptions and limitations; this contract
+    does not describe that acceptance as S6.5's completion or success;
+  - **what it covers:** S6.5 as this contract records it, with every exception, deviation and
+    limit recorded for it, each in its own scope, among them: M7's measurement limits, under M7's
+    PASS WITH RECORDED EXCEPTION (revision 73); the six revisit items, all reported and none
+    closed, the last three unresolved / NOT EVALUATED (revision 75); R3, not evaluated as a whole
+    and no PASS; and V15, skipped, with no result (revision 57);
+  - **what it is not:** it turns no exception into a PASS; closes no revisit item; changes
+    neither R3's status nor any criterion, threshold, rule or earlier evaluation; supplies no
+    missing measurement; does not show M7 measured or met in full; authorizes no VPS operation and
+    gives no consent; does not start S7; and ticks no box of §17;
+  - **step 12:** with the acceptance, §4.1's step 12, the close-out (S6.7), which comes after
+    S6.5's acceptance, may follow. The close-out is not part of this revision;
+  - **where:** the status (its revision; a clause in its opening sentence; a sentence after
+    revision 75's; its closing sentence; and a bullet); §4.1 (a paragraph, S6.5's acceptance and
+    step 12); §17 (sentences in its introduction). The entries of this history are not
+    annotated;
+  - **unchanged:** every record of S6.1 to S6.5, their outcomes, exceptions and deviations, each
+    with its scope; M1 to M7, the operator's evaluations of them and R4's outcome (revisions 69 to
+    75); R3's steps, step 3's PASS (revision 63), and R3 not evaluated as a whole and no PASS; the
+    STOP list, the revisit list and their records; §12, §13, §14 and D3; the acceptance
+    checklist's items, their wording and their boxes, none ticked; C5's scope, D4's freeze and the
+    operator's consents. This revision records no VPS operation and gives no consent. S6.7 and S7
+    have not started.
+- **78** (2026-12-14), S6.7, the documentation close-out [REVIEW-INTERPRETATION for §17's ticks].
+  No gate criterion, threshold, decision of §13.3, procedure, command or block changes, and no
+  item of the acceptance checklist or its wording apart from S6.2's item's last words, below; no
+  entry of G6's exception register changes, and none is added:
+  - **the documents** (§12's table): `README.md`, `docs/VPS_FIREWALL.md`,
+    `docs/VPS_RESOURCE_BUDGET.md`, `docs/S4b_DESIGN_CONTRACT.md` (its revision 7),
+    `docs/OBSERVABILITY_PRODUCTION.md` and `docs/OBSERVABILITY.md` are updated from this
+    contract's records, in the change that carries this revision, for review in its own PR.
+    `docs/DEFERRED_WORK.md` is unchanged;
+  - **the summary:** §12 gains a paragraph, the close-out in this S6, which gives S6's state at
+    revision 78: its status, the documents, the outcomes, G6's register, the deviations and
+    exceptions with their revisions, and what the close-out is not. It summarizes the records and
+    replaces none;
+  - **§12's condition:** the paragraph records the operator's decision of 2026-12-14, at a time
+    not recorded [USER-REPORTED], that, for §12's condition that nothing is changed before the
+    deployment has succeeded, the stack's production deployment counts as succeeded, despite
+    S6.4's recorded deviations and limitations. It changes no result of S6.4 or S6.5 and resolves
+    no deviation, and every exception and limitation stays in force; `up`'s exit status 1 and the
+    three one-time deviations of revision 54 stay recorded;
+  - **§17:** its introduction gains the close-out's rule for ticking, and the checklist is
+    updated: ticked are D1 to D7, G6, S6.2, S6.3 with its three sub-items, S6.4 with its four,
+    S6.5's first, second and third items, and S7 not started; unticked, each with its reason, are
+    S6.1, G6's register, the absence of the listed VPS operations, and S6.7's own PR, which does
+    not exist at this revision. The list after the checklist gives each item's basis or reason.
+    The ticks are this revision's reading of the records against each item's wording, for the
+    operator's review, and no evaluation by the operator. S6.5's third item is ticked on its
+    three parts as recorded (revisions 57, 60 and 75), the wrapper's `PASS` [USER-REPORTED], not
+    on revision 76's decision that it is met in substance; R3 stays not evaluated as a whole and
+    no PASS, and no revisit item is closed;
+  - **S6.2's item:** its last words, `without the password appearing anywhere`, now read
+    `without the password being exposed in the recorded setup procedure or its retained outputs`,
+    a correction that the operator approved [USER-REPORTED]. It bounds the item to the scope of
+    the evidence that revision 39 records, adds no evidence, and changes no record; the item
+    stays ticked on that evidence;
+  - **the status's account of R4:** its opening sentence now gives R4's evaluation,
+    `R4: PASS WITH RECORDED EXCEPTION (M7)` (revision 75), where it said that R4 has not run, and
+    the status's two accounts of revision 66's position each gain a note that scopes them to
+    revision 66. No outcome changes;
+  - **step 12:** §4.1 gains a paragraph, step 12, the close-out, carried out as a change of
+    documents only;
+  - **where:** the status (its revision; its opening sentence, its account of R4 included; a note
+    after each account of revision 66's position; a paragraph after revision 77's; its closing
+    sentence; and a bullet); §4.1 (a paragraph); §12 (a paragraph after its bullets, with the
+    operator's decision on its condition); §17 (its introduction, its boxes, S6.2's item's last
+    words and a list after the checklist). The entries of this history are not annotated;
+  - **unchanged:** every record of S6.1 to S6.5, their outcomes, exceptions and deviations, each
+    with its scope; G13b's PASS WITH RECORDED EXCEPTION and R-p of 2026-12-06 not met; V14's two
+    outcomes PASS WITH RECORDED EXCEPTION, each on its own pair of exceptions; V15 skipped, with no
+    result; R3 not evaluated as a whole and no PASS; M1 to M7 and the operator's evaluations of
+    them, M7 PASS WITH RECORDED EXCEPTION, never PASS; R4's outcome,
+    `R4: PASS WITH RECORDED EXCEPTION (M7)`; the STOP list and its record; the six revisit items,
+    none closed; E1 to E15, each unresolved; S6.5's acceptance (revision 77); §12's table and
+    bullets, §13, §14 and D3; C5's scope, D4's freeze and the operator's consents. This revision
+    records no VPS operation and gives no consent. S7 has not started.
 
 ## 1. Purpose and scope
 
@@ -5151,6 +5306,33 @@ whose translation the history gives (revision 74). Its time is not recorded. On 
 The decision is no consent and changes no state on the VPS. Apart from V14 of 2026-12-08's
 admission of that outcome on the two exceptions, the order, the rule above and each step's needs
 are unchanged.
+
+**S6.5's acceptance and step 12** (revision 77) [USER-REPORTED]. Step 12, the close-out (S6.7),
+comes after S6.5's acceptance. On 2026-12-13, in a conversation, at a time not recorded, the
+operator formally accepted S6.5, in the words
+`ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS` (the status). On that decision, step 11,
+S6.5, is accepted with recorded exceptions and limitations, step 12's condition is met, and the
+order may go on to step 12. The bullet "as of revision 74", above, gives the position at revision
+74. The acceptance:
+- **covers** step 11 as recorded, with its exceptions and deviations, each in its own scope: among
+  them V14 of 2026-12-08, PASS WITH RECORDED EXCEPTION on revision 56's and revision 74's
+  exceptions, and V14 in R3's step 4, PASS WITH RECORDED EXCEPTION on revision 66's exception and
+  the earlier one reported in revision 59, each pair kept apart; M7's PASS WITH RECORDED EXCEPTION
+  (revision 73); R4's `R4: PASS WITH RECORDED EXCEPTION (M7)`, with the six
+  revisit items reported and none closed (revision 75), R3, not evaluated as a whole and no PASS,
+  and V15, skipped, with no result;
+- **changes none of them:** it makes no new exception and widens none, turns none into a PASS,
+  closes no revisit item, supplies no missing measurement, and changes no criterion, rule or
+  step's needs;
+- **gives no consent:** it authorizes no VPS operation, and the close-out changes documents only
+  (§12). It does not start S7.
+
+**Step 12, the close-out** (revision 78). Step 12 is carried out as a change of documents only:
+§12's documents are updated from the recorded facts, in the change that carries revision 78, for
+review in its own PR (§12, the close-out in this S6). It runs no VPS operation and needs no
+consent of §4. Where the paragraph above says that the order may go on to step 12, it gives the
+position at revision 77. Step 12 changes no outcome of steps 1 to 11, and no exception or
+deviation recorded for them.
 
 ## 5. Conventions
 
@@ -14706,6 +14888,104 @@ before the deployment has succeeded.
   precedent (§10.3, R4's condition with M7's exception, in this S6, and the operator's evaluation
   of M7).
 
+**The close-out in this S6** (revision 78). This paragraph describes S6's state at revision 78,
+from the records of this contract, which it summarizes and does not replace: each record above
+and in the revision history stands as written, with its labels, and where this summary is
+shorter, the record governs. "Only after S6.5's acceptance", above, is met by revision 77. The
+sentence that nothing below is changed before the deployment has succeeded is unchanged, and its
+condition is met by the operator's decision [USER-REPORTED]: on 2026-12-14, in a conversation, at
+a time not recorded, the operator confirmed that, for that condition, the observability stack's
+production deployment counts as succeeded, despite S6.4's recorded deviations and limitations.
+The decision does not mean that every command of the deployment exited 0 or that every step of
+S6.4 ran without error: `up` exited 1, a recorded deviation from §9's Outcome (revision 54). It
+resolves none of S6.4's recorded deviations, the three one-time deviations of revision 54 among
+them; it changes no result of S6.4 or S6.5, R-p of 2026-12-06 not met under revision 50's
+exception and G13b's PASS WITH RECORDED EXCEPTION, never PASS, among them; and every exception and
+limitation stays in force, each in its scope. This close-out still does not read S6.5's
+acceptance as a success.
+- **S6's status:** S6.1 to S6.4 are recorded (§6 to §9). S6.5 is accepted with recorded exceptions
+  and limitations, by the operator's decision of 2026-12-13,
+  `ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS` (revision 77) [USER-REPORTED]. S6.6,
+  recovery, was reached once, when `up`
+  exited 1: §11's read-only checks ran, and no action was taken (§9). S6.7 is this close-out: the
+  documents of the table above are updated in the change that carries revision 78, for review in
+  its own PR. S7 has not started. The stack runs on the VPS since 22:31:31 UTC on 2026-12-07.
+- **The documents:** `README.md` (the stack on the VPS, monitoring itself until S7, by its
+  configuration; the link to the production guide); `docs/VPS_FIREWALL.md` (the stack's
+  exception, the recorded UFW state, the correction outside S6, U12 without a probe, and a
+  published-ports check that accepts exactly Grafana's loopback mapping);
+  `docs/VPS_RESOURCE_BUDGET.md` (the stack running; S6's measurements and their gaps; the
+  `memory.stat` fields; the outstanding rows, O idle open; §10.4's questions);
+  `docs/S4b_DESIGN_CONTRACT.md` (its revision 7: U7, U9 and U10 confirmed, U8 and U12 updated,
+  not resolved, U1 unchanged; §12.3's statuses); `docs/OBSERVABILITY_PRODUCTION.md` (its status,
+  the first start, each **Verify at S6** item with S6's result or as still open, and the open
+  items' state after S6); `docs/OBSERVABILITY.md` (its two stale sentences); and this contract
+  (revisions 77 and 78). `docs/DEFERRED_WORK.md` is unchanged: S3, S3.3b and B7 stay deferred, and
+  no reboot of the VPS or OOM kill of Alloy is recorded in S6.
+- **The outcomes**, as recorded:
+  - G13a of 2026-12-06: PASS. R-p of 2026-12-06: not met, under revision 50's exception. G13b:
+    PASS WITH RECORDED EXCEPTION, never PASS (revision 54);
+  - V1 to V13 and V16: PASS. V6, once: PASS; one failed authentication attempt (HTTP 401) was
+    recorded during the production check. V14 of 2026-12-08: PASS WITH RECORDED EXCEPTION, never
+    PASS, on revision 56's exception for the log sizes and revision 74's for the volumes and the
+    window's starting values. V15: skipped, with no result; no external IPv6 probe ran, and the
+    Alloy UI's tunnel stays unconfirmed;
+  - R1: all `ok`, run once, as V13, at 20:28:46 UTC on 2026-12-08, before V14 to V16, and not
+    again after V16: a separate one-time procedural deviation from step 11's order (revision 58),
+    not one with revision 58's other deviation, the order's going on past V14's empty volumes
+    line;
+  - R3: not evaluated as a whole, and no PASS. Step 1: the wrapper's `PASS`, as the operator
+    reports it, its full output not retained; the wrapper's PASS is not R3's PASS. Step 2: not
+    evaluated. Step 3: the operator's PASS (revision 63). Step 4: V14 PASS WITH RECORDED
+    EXCEPTION, never PASS, on two separate exceptions, revision 66's for the five volumes and the
+    earlier one reported in revision 59 for the log sizes, whose wording, time and scope are not
+    recorded. No later reading is a value of the window;
+  - the offline diagnostic readout (revision 68): an additional source of evidence for M4 and M5,
+    neither R3's wrapper result nor R3's maxima. The prefix's identity is corroborated, not
+    proven; the terminal's echo of its run was incomplete; the values relayed as the fallback are
+    no evidence. M4's and M5's PASS are the operator's (revision 69);
+  - M1: PASS (revision 72). M2: PASS, with the accepted gap of a daemon restart not excluded
+    (revision 70). M3: PASS, with the accepted gap of exit code 137 shown only indirectly
+    (revision 71). M4 and M5: PASS (revision 69). M6: PASS, on point readings (revision 72). M7:
+    PASS WITH RECORDED EXCEPTION, never PASS, in this S6 and this window only, no precedent, and no
+    evidence that M7 is measured or met in full (revision 73);
+  - R4: `R4: PASS WITH RECORDED EXCEPTION (M7)`, never PASS (revision 75);
+  - the STOP list: no STOP was detected in the available evidence; for the root's two memory
+    values, only in the sampled interval, three periods of the window not being assessed (§10.3,
+    the operator's evaluation of R4). That is no evidence that no STOP occurred over the whole
+    window, and the public URL's continuous availability over it is not established;
+  - the revisit list: all six items reported, none closed; the first three with the operator's
+    classification, the last three unresolved / NOT EVALUATED (revision 75).
+- **G6's register:** E1 to E15, each excepted, accepted by the operator and unresolved; no answer
+  from Mikrus is recorded, and none is closed (§8, G6). G6 stays PASS WITH RECORDED EXCEPTIONS.
+- **The deviations and exceptions**, each in the scope that its revision gives:
+  - C1 not confirmed, a historical nonconformity; step 1 resolved for sequencing only (revisions 30
+    and 32);
+  - G6 PASS WITH RECORDED EXCEPTIONS, E1 to E15 unresolved (revision 31);
+  - P8's runs for G9, a deviation from §4's rule for read-only checks, accepted as historical, and
+    the operator's correction of UFW outside S6, which neither this contract nor D7 authorized
+    (revision 36);
+  - `pscp` for the archive's copy, accepted for that copy only (revision 39);
+  - G13a INCONCLUSIVE on R-f (revision 43), then STOP on R-f's second miss, accepted as a risk for
+    that reading only (revision 45); D3's R-f and R-p revised (revision 46);
+  - R-p of 2026-12-06 not met, under the operator's exception (revision 50); G13b PASS WITH
+    RECORDED EXCEPTION (revision 54);
+  - the reads in revision 51's session, a one-time read-only deviation (revision 51);
+  - `up`'s exit status 1, a recorded deviation from §9's Outcome, and the three one-time
+    deviations accepted on 2026-12-08: Loki's 2 minutes, the order of steps 7 and 8, and the
+    session's scope (revision 54);
+  - V14 of 2026-12-08, on revisions 56's and 74's exceptions; the order's going on past V14's
+    empty volumes line, and R1's order, two separate one-time deviations (revision 58);
+  - V14 in R3's step 4, on revision 66's exception and the earlier one reported in revision 59;
+  - the session after R3's step 1, within C5 on the operator's confirmation only (revision 61);
+  - the gaps accepted with M2 (revision 70), M3 (revision 71) and M6 (revision 72);
+  - M7's exception and R4's rule (revision 73).
+- **What this close-out is not:** apart from the last words of S6.2's item in §17, bounded to the
+  recorded evidence, no change to any outcome, exception, deviation, criterion, threshold or
+  evaluation; no PASS in place of any exception; no closing of any revisit item or of
+  any entry of G6's register; no measurement supplied where one is missing; no VPS operation and
+  no consent; and no start of S7.
+
 ## 13. Decisions
 
 ### 13.1 Accepted
@@ -15040,6 +15320,12 @@ evaluated as a whole and no PASS. Where this introduction says above that the it
 gives R3's not being evaluated as a whole as a reason for that, or leaves the item as a whole
 undecided, it gives the position before revision 76. The item's box stays unticked until the
 close-out (§12). The decision is no acceptance of S6.5, which is not complete.
+Revision 77 records the operator's formal acceptance of S6.5, on 2026-12-13, in the words
+`ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS` [USER-REPORTED]: S6.5 is accepted with
+recorded exceptions and limitations (§4.1, S6.5's acceptance and step 12). The acceptance is no
+item of this checklist, meets no item by itself, and ticks no box: each item stays to be evaluated
+on its own, by its own wording, at the close-out. Where this introduction says that S6.5 is not
+complete, it gives the position before revision 77.
 R1 ran once, as V13, before V14 to V16, and
 not again after V16; on 2026-12-09 the operator accepted that as a separate one-time procedural
 deviation from step 11's order (revision 58; §4.1, the order of R1), which meets no item. The
@@ -15055,41 +15341,112 @@ with its four, S6.5's first, with a recorded exception (revision 74), S6.5's sec
 third, in substance (revision 76), as above, no item below is met yet. Every other one is still
 open. The precheck of 2026-12-07 and its procedural deviation (revision 51; §4) meet no item
 below. No box below is ticked before the close-out, which updates the acceptance checklist (§12).
+Revision 78 is that close-out. It ticks an item only where the records above meet its wording
+unambiguously, and never from S6.5's acceptance alone or from a decision that an item is met in
+substance; an item met only with a recorded exception, or resolved procedurally, is ticked only
+where its own wording admits that exception or resolution, and the list after the checklist says
+so. Every other item stays unticked, with its reason. Where this introduction says that an item's
+box stays unticked until the close-out, it gives the position before revision 78.
 
-- [ ] D1 to D7 decided (§13.3).
+- [x] D1 to D7 decided (§13.3).
 - [ ] S6.1: the preflight record complete, without an open STOP outside G6's exception register.
-- [ ] G6 PASS, or PASS WITH RECORDED EXCEPTIONS with its register accepted, recorded before C2
+- [x] G6 PASS, or PASS WITH RECORDED EXCEPTIONS with its register accepted, recorded before C2
       (§4.1, step 1).
 - [ ] G6's exception register in this contract, each entry with its state; revisited if Mikrus has
       answered, each entry closed only on evidence (§8, G6).
-- [ ] S6.2: the archive from a verified commit (§7.1), extracted, `REVISION` written, `.env` and the
-      secret created without the password appearing anywhere.
-- [ ] S6.3, in the order of §4.1:
-  - [ ] G1 to G5, G7 to G10 and G12 PASS, recorded, before C5;
-  - [ ] C5; the readout's self-test `ok` three times on the VPS; the pre-start sampler running;
+- [x] S6.2: the archive from a verified commit (§7.1), extracted, `REVISION` written, `.env` and the
+      secret created without the password being exposed in the recorded setup procedure or its
+      retained outputs.
+- [x] S6.3, in the order of §4.1:
+  - [x] G1 to G5, G7 to G10 and G12 PASS, recorded, before C5;
+  - [x] C5; the readout's self-test `ok` three times on the VPS; the pre-start sampler running;
         then G11 PASS;
-  - [ ] G1 to G3 repeated, and G13a PASS on at least 30 min of the pre-start sampler, immediately
+  - [x] G1 to G3 repeated, and G13a PASS on at least 30 min of the pre-start sampler, immediately
         before the pull.
-- [ ] S6.4:
-  - [ ] C3a; the pull with its readings, `ok: R-p met`; or, for the pull of 2026-12-06 only, its
+- [x] S6.4:
+  - [x] C3a; the pull with its readings, `ok: R-p met`; or, for the pull of 2026-12-06 only, its
         `STOP: R-p not met`, which stands, with the step resolved by the operator's recorded
         exception (revision 50);
-  - [ ] G13b PASS on the samples that include the pull; or, in this S6 only, G13b PASS WITH
+  - [x] G13b PASS on the samples that include the pull; or, in this S6 only, G13b PASS WITH
         RECORDED EXCEPTION for R-p of 2026-12-06 on the log of 1833775 (revision 50), with the six
         images read with that day's digests before C3b;
-  - [ ] C3b; `up` within 15 min of G13b, with exactly the two files;
-  - [ ] readiness of each service; the targeted logs clean; for the start of 2026-12-07 only,
+  - [x] C3b; `up` within 15 min of G13b, with exactly the two files;
+  - [x] readiness of each service; the targeted logs clean; for the start of 2026-12-07 only,
         Loki's readiness on a repeat whose time against step 7's 2 minutes is not shown, with
         the step resolved by the operator's one-time deviation (revision 54), which leaves step
         7's 2 minutes unchanged for every later start.
-- [ ] S6.5: V1 to V14 and V16 as expected; for V14 in the session of revision 55 only, PASS WITH
+- [x] S6.5: V1 to V14 and V16 as expected; for V14 in the session of revision 55 only, PASS WITH
       RECORDED EXCEPTION instead, without the containers' log sizes (revision 56) and, on a
       separate exception, without the window's starting values of the five volumes, the disk and
       Docker's totals (revision 74); V15 recorded if run.
-- [ ] S6.5: one `prod-check runtime` run, passed, with its failed login recorded.
-- [ ] S6.5: R1 all `ok`; R3's wrapper `PASS` for exactly the eleven entities, with the sampler
+- [x] S6.5: one `prod-check runtime` run, passed, with its failed login recorded.
+- [x] S6.5: R1 all `ok`; R3's wrapper `PASS` for exactly the eleven entities, with the sampler
       running before and after the readout; R4 evaluated, with any revisit item reported.
 - [ ] No `down -v`, no prune, no ownership change, no added port, no changed limit, no edit of a
       tracked file on the VPS.
 - [ ] S6.7: the documents updated from the observed facts, in their own PR.
-- [ ] S7 not started.
+- [x] S7 not started.
+
+**Each item at the close-out** (revision 78) [REVIEW-INTERPRETATION: this revision's reading of
+each item's wording against the records above, for the operator's review with this change]:
+- **D1 to D7, ticked:** each decided on 2026-11-22 (revisions 33 to 35; §13.3). A decision is not
+  its execution.
+- **S6.1, unticked:** this checklist draws no conclusion about it (above), and C1 is not confirmed,
+  a historical nonconformity that resolves §4.1's step 1 for sequencing only (revisions 30 and
+  32). Whether the preflight record is complete in the item's sense stays the operator's decision.
+- **G6, ticked:** in the item's form PASS WITH RECORDED EXCEPTIONS with its register accepted,
+  recorded on 2026-11-22, before C2 (revision 31). E1 to E15 stay unresolved.
+- **G6's register, unticked:** the register is in this contract, each entry with its state,
+  excepted, accepted and unresolved; but the item asks for a revisit if Mikrus has answered, and
+  whether it has is not recorded, so the item is not met unambiguously.
+- **S6.2, ticked:** this introduction already records the item's condition as met (revision 39,
+  above). For the password, revision 39 records: the operator's confirmation that terminal
+  logging was off and that the screen was neither shared nor recorded [USER-REPORTED]; §7.5's
+  block, which takes the password only at two silent prompts, through Bash builtins, with the
+  shell's history and trace off, showing its two prompts and printing `ok` and no `STOP`; and no
+  password in the outputs that were reviewed, which §7's delivery record keeps. G5 then read the
+  file without printing it, and V6's P-R3 found no password in Grafana's container environment.
+  This evidence covers the recorded setup procedure and its retained outputs, the scope of the
+  item's wording since revision 78; it does not show that every place where the password could
+  have appeared was checked, and no such check is claimed. The copy by `pscp` is a deviation
+  accepted for that copy only (revision 39).
+- **S6.3 and its three sub-items, ticked:** G1 to G5, G7 to G10 and G12 PASS before C5
+  (revisions 36 and 40); C5, the self-test's three `ok`, the sampler and G11 PASS (revisions 41
+  and 43); G1 to G3 again and G13a PASS of 2026-12-06, immediately before the pull (revision 48).
+  The earlier G13a attempts keep their outcomes, INCONCLUSIVE and STOP (revisions 43 and 45).
+- **S6.4 and its four sub-items, ticked**, in this S6's terms, each by its own wording: the first
+  resolved procedurally by revision 50's exception, its technical result `STOP: R-p not met`, and
+  R-p not met; the second by G13b's PASS WITH RECORDED EXCEPTION, never PASS, and the six images
+  read before C3b (revision 54); the third by C3b and `up` at 22:31:31 UTC, with `up`'s exit
+  status 1 a recorded deviation; the fourth, for Loki's readiness, only by the one-time deviation
+  (revision 54). The three one-time deviations of revision 54 stay recorded.
+- **S6.5's first item, ticked**, met with recorded exceptions, in its form for this S6: V1 to V13
+  and V16 PASS, V14 of 2026-12-08 PASS WITH RECORDED EXCEPTION on revisions 56's and 74's
+  exceptions, and V15 skipped, with no result. It is no confirmation that V14, or its measurement,
+  is complete.
+- **S6.5's second item, ticked:** V6 ran once and passed, from 07:35:55 to 07:35:59 UTC on
+  2026-12-08 (§10.2). One failed authentication attempt (HTTP 401) was recorded during the
+  production check.
+- **S6.5's third item, ticked**, by its wording, part by part, each as recorded: R1 all `ok`, at
+  20:28:46 UTC on 2026-12-08 (revision 57); R3's wrapper `PASS` for exactly the eleven entities,
+  with the sampler 3264002 running before and after the readout, as the operator reports it, the
+  wrapper's full original output not retained (revision 60) [USER-REPORTED]; and R4 evaluated,
+  `R4: PASS WITH RECORDED EXCEPTION (M7)`, never PASS, with all six revisit items reported
+  (revision 75). The item asks for the revisit items to be reported, not closed: none is closed,
+  and the last three stay unresolved / NOT EVALUATED. The wrapper's `PASS` is no PASS of R3, which
+  stays not evaluated as a whole and no PASS; M7 stays PASS WITH RECORDED EXCEPTION, never PASS;
+  and the STOP list's record keeps its limits. The tick rests on these records, which this
+  introduction already reads as meeting each part (revisions 60 and 75), not on revision 76's
+  decision that the item is met in substance or on S6.5's acceptance.
+- **The absence of `down -v`, prune, ownership changes, added ports, changed limits and tracked-file
+  edits, unticked:** the readings agree with it at their times, Grafana's port alone at V5 and V6,
+  the limits `ok` in both of R1's readings, the volumes' owners at V12 and the containers'
+  `StartedAt` unchanged at R3's step 4; but no record establishes the absence of each operation
+  over the whole of S6, and no reading after G8 covers the tracked files. The tick needs the
+  operator's statement.
+- **S6.7, unticked:** at revision 78 the documents are updated in a change prepared for review, and
+  its own PR does not exist yet. A local change is no PR.
+- **S7 not started, ticked**, as the state at revision 78: no S7 design or approval is recorded;
+  the repository holds no S7 design document and no production variant of the application's
+  observability overlay, and the deploy workflow does not refer to the stack; and each revision
+  records S7 as not started.

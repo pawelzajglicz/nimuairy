@@ -10,8 +10,14 @@ the repository.**
 - **N8 was not run** (§8.7). Its result stays unverified, and it does not count as passed. The
   operator accepted closing S4b in the repository without it (§9, §10).
 - The decisions B1 to B11 (§13.1) are unchanged. The assumptions that §12.1 still lists as
-  unverified stay open: U1 for a Linux engine, U3, U7 to U10 and U12.
+  unverified stay open: U1 for a Linux engine, U3, U7 to U10 and U12. This records the position at
+  revision 6; revision 7, below, records S6's evidence for U7 to U10 and U12.
 - This document records the analysis, the design, those decisions and the results.
+- **Revision 7** (2026-12-13), after S6, the stack's first production deployment, which started it
+  on the VPS on 2026-12-07 ([S6 contract](S6_DESIGN_CONTRACT.md)): §12.1 records S6's evidence,
+  with U7, U9 and U10 confirmed, U8 and U12 updated but not resolved, and U1 and U3 unchanged;
+  §12.3 gives each dependency's status after S6. S4b's design, decisions and results are
+  unchanged.
 
 Revisions:
 - **1** (2026-11-14): the draft for review, with B1 to B10 open.
@@ -54,6 +60,15 @@ Revisions:
     needs `bash`, `docker`, `curl`, and coreutils' `timeout` and `od`. `seed` and `verify` need
     `bash`, `docker`, `curl` and `od`, and also `date`, `sleep`, `mv` and `rm`;
   - §12.3: each `prod-check runtime` run makes one failed `admin:admin` login.
+- **7** (2026-12-13), after S6, from the S6 contract's records, in S6's documentation close-out
+  (S6.7):
+  - §12.1: U7, U9 and U10 confirmed, U8 and U12 updated but not resolved, each with its evidence;
+    U1 unchanged, since S6 observed no Linux engine's behaviour for a missing secret file, and U3
+    unchanged;
+  - §12.3: its introduction now says that each dependency's status is given with it, and each
+    dependency gives its status after S6;
+  - the status: a note and a bullet;
+  - unchanged: S4b's design, the decisions B1 to B11, §10's results and §12.2's risks.
 
 ## 1. Purpose and scope
 
@@ -1323,6 +1338,13 @@ Revision 6 changes the status of these assumptions:
 - not observed: U3;
 - still unverified: U1 for a Linux engine, and U7 to U10 and U12, which belong to S6.
 
+Revision 7, after S6, changes the status of the assumptions that belong to S6, each from the
+[S6 contract](S6_DESIGN_CONTRACT.md)'s records [VPS, reported by the operator]:
+- confirmed: U7, U9 and U10;
+- updated, not resolved: U8 and U12;
+- unchanged: U1, still unverified for a Linux engine, since S6 observed no Linux engine's
+  behaviour for a missing secret file, and U3.
+
 | # | Assumption | Resolved by |
 |---|---|---|
 | U1 | The engine refuses a bind source that does not exist for a file secret (Mount API) | N3, S4b.2: **refuted for Docker Desktop**, which creates a directory at the path (§6.1). Unverified for a Linux engine; the guard does not depend on it (§6.3) |
@@ -1331,12 +1353,12 @@ Revision 6 changes the status of these assumptions:
 | U4 | A new volume is seeded as `10001:10001` for Tempo | S4b.3: **confirmed** by CI run #345 (#121) |
 | U5 | How Tempo behaves as 10001 on a volume root wrote | N7, S4b.3: **resolved** (#121). Tempo exits at start with `mkdir /var/tempo/wal/blocks: permission denied` (§7.3) |
 | U6 | Tempo 3.1 flushes and compacts blocks as 10001 | S4b.3's one-time run: **confirmed** (#121), in an isolated engine |
-| U7 | Compose 5.6.0 on the VPS applies `!reset` as 5.6.1 does locally | S6 renders before `up` |
-| U8 | The VPS host has no untrusted users or services (§4.4) | The operator, at S6 |
-| U9 | The LXC container maps UIDs 10001, 472 and 473 in a way that works. PR #112 left Alloy's 473 to S6 | S6 |
-| U10 | The extraction on the VPS leaves the configuration files readable by every user (umask), as the non-root services need | S6 |
+| U7 | Compose 5.6.0 on the VPS applies `!reset` as 5.6.1 does locally | S6 renders before `up`: **confirmed** by S6's gate G4, 2026-11-22 (revision 7). The production render on the VPS's Compose v5.6.0 had exactly one host port mapping, `published` 3000 with `host_ip: 127.0.0.1`, under `grafana:`, and `prod-check static` passed. After the first start, S6's checks V5 and V6, on 2026-12-08, read only Grafana's `127.0.0.1:3000->3000/tcp` |
+| U8 | The VPS host has no untrusted users or services (§4.4) | The operator, at S6: **updated, not resolved** (revision 7). S6's gate G6 is PASS WITH RECORDED EXCEPTIONS (2026-11-22). Its exception register holds fifteen entries, E1 to E15, each accepted by the operator and unresolved, so the assumption stays unverified for them. No answer from the hosting provider is recorded |
+| U9 | The LXC container maps UIDs 10001, 472 and 473 in a way that works. PR #112 left Alloy's 473 to S6 | S6: **confirmed** for the IDs and volumes read (revision 7). The mapping: S6's gate G7 (2026-11-22) read one range in each of `uid_map` and `gid_map`, IDs 0 to 65535 inside the LXC mapped to 100000 to 165535 outside it, and every ID it lists `mapped`: the UIDs 472, 473, 10001 and 65534, and the GIDs 0, 473, 10001, 65534 and the socket's group. The processes: S6's check V11 (2026-12-08) read each container's real, effective, saved and file-system UIDs and GIDs as expected, and only the proxy in the socket's group; its `NoNewPrivs` lines are not in the reading reported. The ownership: S6's check V12 read the volumes' owners as seen inside the LXC, `tempo-data` only `10001:10001` and `alloy-data` only `473:473`, as required, and `prom-data` `65534:65534`, `loki-data` `10001:10001` and `grafana-data` `472:0` |
+| U10 | The extraction on the VPS leaves the configuration files readable by every user (umask), as the non-root services need | S6: **confirmed** by S6's gate G8, 2026-11-22 (revision 7). Observed, after the extraction: every entry `deploy:deploy`; the configuration files `-rw-r--r--`, the directories `drwxr-xr-x`, the script `-rwxr-xr-x`, `observability/secrets` `drwx------`; and no file unreadable, or directory unsearchable, by other users under `observability/`, apart from `observability/secrets` and `observability/.env`. Inferred, not observed: that `REVISION`'s mode, `-rw-rw-r--`, comes from `deploy`'s umask `0002`, since the guide writes it outside the extraction's `umask 022`; no container reads it |
 | U11 | Grafana 13's Tempo datasource proxy serves `/api/v2/traces/<id>` | S4b.4: **confirmed** by CI run #348 (#122). `seed` read the trace back through Grafana's Tempo datasource proxy (`/api/datasources/proxy/uid/tempo`), so the fallback, `docker exec prometheus wget`, was not needed |
-| U12 | Whether the VPS has a public IPv6 address | S6 |
+| U12 | Whether the VPS has a public IPv6 address | S6: **updated, not resolved by a probe** (revision 7). S6's preflight check P8 read a global IPv6 address and a default IPv6 route. After the operator's correction of UFW, outside S6, P8 read UFW active with `IPV6=yes`, default deny incoming and only the SSH rule, with its IPv6 copy, and S6's gate G9 passed (2026-11-22). The stack's only binding is Grafana's, on `127.0.0.1`. No external IPv6 probe ran: S6's optional check V15 was skipped, with no result |
 | U13 | Tempo 3.1 still serves a trace accepted shortly before a recreate (WAL replay) | S4b.4: **confirmed** by CI run #348 (#122). The trace seeded before the recreate could be read after it, on containers recreated from exactly `compose.yaml` + `compose.prod.yaml` |
 
 ### 12.2 Risks
@@ -1361,17 +1383,25 @@ Revision 6 changes the status of these assumptions:
 
 ### 12.3 Dependencies for S6 and S7
 
-None of the items below has been done. S4b runs nothing on the VPS. Each operation S6 performs
-there needs the operator's separate consent within S6.
+Each dependency's status is given with it, as the [S6 contract](S6_DESIGN_CONTRACT.md) records
+it (revision 7). At revision 6, none of them had been done. S4b runs nothing on the VPS. Each
+operation S6 performs there needs the operator's separate consent within S6.
 
 S6 needs these, besides its own design:
 - **the secret file**, created and checked before the first `up` (§6.5): a regular file, non-empty,
   readable by 472, in a 0700 directory. The guard also stops a wrong file (§6.3);
+  - status after S6: the operator created it on 2026-11-22, in S6.2, and S6's gate G5 passed
+    before the first start: a regular, non-empty file, readable by every user, in a directory with
+    mode 700;
 - **a list of the existing `nimuairy-observability_*` volumes**, and of any listener on `:3000`:
   - an existing `grafana-data` volume would ignore the secret;
   - an existing `tempo-data` volume written by root would need a migration that S6 designs (§7.3);
+  - status after S6: S6's gates G1 and G3 passed on 2026-11-22, with no such volume and no TCP
+    listener on the stack's ports, `:3000` among them, and were repeated before the pull, so no
+    migration was needed;
 - **a render on the VPS's Compose 5.6.0, before the first `up`**, that shows exactly P-S1's set
   (U7);
+  - status after S6: S6's gate G4 passed on 2026-11-22 (§12.1, U7);
 - **`observability-prod-check.sh runtime` on the VPS**, accepted as part of S6's procedure (B8):
   - it needs `bash`, `docker`, `curl`, and coreutils' `timeout` and `od`; `jq` is not assumed
     (S4.4 found it not guaranteed);
@@ -1380,15 +1410,22 @@ S6 needs these, besides its own design:
     so S6 runs the check deliberately, and does not repeat it without need;
   - S6 also checks the stack's limits read-only, like
     [S4.4 §10.4](S4.4_DESIGN_CONTRACT.md#104-vps-the-operator-runs-these-read-only);
+  - status after S6: S6's preflight check P10 found the tools present for `deploy`. The check ran
+    once on the VPS, as S6's check V6, with the operator's consent, on 2026-12-08, and passed. One
+    failed authentication attempt (HTTP 401) was recorded during the production check. S6's check
+    R1 read the stack's limits read-only on 2026-12-08, every line `ok`;
 - **answers to U8 to U10 and U12**:
   - no untrusted users or services on the host;
   - the LXC mapping of UIDs 10001, 472 and 473;
   - the configuration files' modes after the extraction;
   - public IPv6;
+  - status after S6: given in §12.1. U9 and U10 are confirmed; U8 and U12 are updated, not
+    resolved;
 - updates to the documents S6 makes stale:
   - VPS_FIREWALL.md says the production Compose files publish no host ports. From S6, Grafana is
     published on loopback;
-  - README.md says the stack is not used in production.
+  - README.md says the stack is not used in production;
+  - status after S6: S6's documentation close-out (S6.7) updates both.
 
 S7: the port policy does not affect it, because the backend uses the Docker networks.
 

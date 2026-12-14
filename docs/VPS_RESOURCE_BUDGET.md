@@ -37,9 +37,10 @@ repository files named next to them.
 | `docker-socket-proxy` | `wollomatic/socket-proxy:1.13.2` | none | Passes on Alloy's Docker API reads |
 | `grafana` | `grafana/grafana-oss:13.0.2` | volume `grafana-data` | Idle unless someone queries it |
 
-- The first four run on the VPS today, from `compose.yaml` and `compose.prod.yaml`. The other six come
-  from `observability/compose.yaml`, plus `observability/compose.prod.yaml` on the VPS, and are not
-  on the VPS yet.
+- The first four run on the VPS, from `compose.yaml` and `compose.prod.yaml`. The other six come
+  from `observability/compose.yaml`, plus `observability/compose.prod.yaml` on the VPS, and run
+  there since S6's first start, on 2026-12-07
+  ([With the observability stack (S6)](#with-the-observability-stack-s6)).
 - The rollout stages named here:
   - **S4.4** sets per-container resource limits;
   - **S6** starts the stack on the VPS;
@@ -217,6 +218,130 @@ The highest samples:
   only, its traffic and two backups. It does not show that the limits hold under any load.
 - The cloudflared container before the rollout ran `2026.10.0`; this one runs `2026.10.1`, the
   configured image (the contract's §13, Rollout record).
+
+### With the observability stack (S6)
+
+VPS, from S6, the stack's first production deployment, as the [S6 contract](S6_DESIGN_CONTRACT.md)
+records it. Every reading below ran in the operator's sessions and is the operator's copy
+[VPS, USER-REPORTED]. The stack runs on the VPS since its first start, at 22:31:31 UTC on
+2026-12-07, with the backend still without the Java agent. On 2026-12-13 the operator accepted
+S6.5, the post-start verification, with recorded exceptions and limitations [USER-REPORTED]. That
+acceptance supplies no missing measurement, and closes none of the limits below. As in the app's
+window above, each value from a sampler is a 10-s sample and a lower bound of its peak.
+
+**Before the first start (G13).** The pre-start sampler read the visible root and the app's four
+containers while only the application ran:
+- G13a, 2026-12-06: PASS, on 200 samples from 12:03:09 to 12:36:23 UTC. The root's
+  `anon + shmem + kernel + sock` was at most 639.5 MiB, and `MemAvailable` at least 3730.2 MiB.
+- The pull of the stack's six images, on 2026-12-06, took 228 s. Its condition R-p, the pull's own
+  memory stall, was not met: `some` was 482733 µs, a ratio of 0.0021173 where R-p allows 0.001.
+  It stands as not met; the step went on only under the operator's recorded exception
+  (the contract's revision 50).
+- G13b: PASS WITH RECORDED EXCEPTION, for R-p of 2026-12-06, never PASS. Its third reading, at
+  22:24:05 UTC on 2026-12-07, covered 12341 samples from 12:03:09 UTC on 2026-12-06 to 22:23:59
+  UTC on 2026-12-07, the pull included. The root's working set was at most 1033.0 MiB, its
+  `anon + shmem + kernel + sock` at most 774.4 MiB, and `MemAvailable` at least 3595.0 MiB, all
+  three at 12:46:15 UTC on 2026-12-06 (revision 54).
+- These values are before the stack's start, and are not O.
+
+**The first start.** The pre-start sampler's log covers the first start, but was not read out
+after G13b, so the first start's memory and CPU peak is not measured. No other reading supplies
+it.
+
+**The limits in force (R1).** R1 read every container's limits once, as S6's check V13, at
+20:28:46 UTC on 2026-12-08, before the checks V14 to V16: every line `ok` for the ten containers.
+Among them, `memory.swap.max` 0 and `memory.oom.group` 0 in each, and `Delegate=yes` and
+`OOMPolicy=continue` on each scope; `RestartCount` 0, and `oom` and `oom_kill` 0. R1 ran again at
+01:48:00 UTC on 2026-12-10, after the window below, with every line `ok` again
+([No swap under systemd's cgroup driver](#no-swap-under-systemds-cgroup-driver)).
+
+**The window**, from R1 to R3's readout. S6's window sampler, 3264002, gave:
+- 10 291 samples per entity, the root and the ten containers, from 20:54:38 UTC on 2026-12-08 to
+  01:39:02 UTC on 2026-12-10, at most 13 s apart;
+- R3's wrapper reported `COVERAGE PASS` for its log [USER-REPORTED]; its full output was not
+  retained;
+- three periods of the window are not assessed: 20:28:46 to 20:53:06 UTC on 2026-12-08, sampled
+  only by the pre-start sampler, whose log was not read out; the 92 s from 20:53:06 to 20:54:38
+  UTC, with no sample; and 01:39:02 UTC on 2026-12-10 to R3's readout, whose time is not
+  recorded.
+
+**R3's per-container maxima: not retained.** The original R3 value lines were not preserved, so
+the window has no R3 maximum for any container or the root.
+
+**The offline diagnostic readout** (the contract's revision 68). On 2026-12-13, after the window,
+the operator read the window's stopped log once more, read-only, over its first 35413240 bytes,
+the size that R3's wrapper reported for its snapshot. It is an offline diagnostic readout: not
+R3's wrapper result, and no R3 maxima. That those bytes are the prefix the wrapper read is
+corroborated, not proven, and the terminal's echo of the run was incomplete. Its highest samples
+over the sampled interval:
+
+| Entity | Working set | `anon + shmem + kernel + sock` | `MemAvailable` |
+|---|---:|---:|---:|
+| prometheus | 82.6 MiB | | |
+| loki | 67.7 MiB | | |
+| tempo | 35.1 MiB | | |
+| alloy | 56.9 MiB | | |
+| docker-socket-proxy | 16.2 MiB | | |
+| grafana | 152.7 MiB | | |
+| the root | | 1180.8 MiB | lowest: 3188.9 MiB |
+
+- Over its samples, the root's refaults rose by 105503 and its major faults by 7252. These are
+  cumulative increases, not a course over time.
+- It printed `DIAGNOSTIC STATUS: PASS` and `STOP VALUES: NOT REACHED`. On its values the operator
+  evaluated S6's M4, each stack container's highest working set at most half its limit, and M5,
+  the root's two values against T − 25 % and 25 % of T, each as PASS (revision 69), with the
+  limits of that evidence.
+- Its values do not fill O idle: they are a diagnostic readout of this window, with the limits
+  above, kernel memory an [ESTIMATE], and the first start outside it.
+
+**Events and pressure** (R1 and R1 again, 105554 s apart). Every event counter is the same in
+both readings, for the root and the ten containers: `memory.events` and `memory.events.local`
+`low 0 high 0 max 0 oom 0 oom_kill 0`, `pids.events` `max 0`, and `nr_throttled` 0. Between them:
+- the ten containers' CPU time (`usage_usec`) rose by 4931.11 s, 4.67 % of one CPU, the largest
+  rises postgres's 1103.05 s, grafana's 920.54 s and the backend's 732.43 s;
+- the root's stall time rose by 10545.49 s for CPU `some`, 6329.98 s for CPU `full`, 8.996 s for
+  memory `some` and 5.616 s for memory `full`;
+- four `memory.pressure` totals did not change: `some` and `full` of the frontend and of
+  cloudflared. None was lower in the second reading.
+
+These rises are given, not weighed: the contract sets no baseline for them.
+
+**STOP and revisit.** For each item of S6's STOP list, no STOP was detected in the available
+evidence; for the root's two memory values, only in the sampled interval, the three periods above
+not being assessed. That is no evidence that no STOP occurred over the whole window, and the
+public URL's continuous availability over it is not established. Of the six revisit items, all
+reported and none closed:
+- not reported as occurring, as the operator classified them: M4 failing for a container, and M5
+  failing with no STOP value reached;
+- no rise identified in the available readings, as the operator classified it: a `max` counter
+  rising steadily;
+- unresolved / NOT EVALUATED: the root's `workingset_refault_file` or `pgmajfault` rising
+  steadily, Tempo's working set still rising at the window's end, and an application container's
+  cumulative `cpu.pressure` rising noticeably more than its baseline suggests.
+
+An unresolved item is no STOP, and does not show that the item occurred or that it did not.
+
+**Disk.** `df -hT /` read 5.8G used of 45G at S6's check V14 on 2026-12-08, at a time not
+recorded, and 5.9G at 02:04:25 UTC on 2026-12-10, after the window, each to `df -h`'s 0.1G. These
+are two point readings of the whole root file system, not a measurement of growth, and no part of
+their difference is attributed to the stack or the application. Neither the five volumes' growth
+nor the containers' logs' growth was measured: no volume has a value of its own at the window's
+start or end, and the log sizes were not read. `docker system df`'s totals were read at both
+points; they are neither per-volume values nor a growth. Every container of the stack logs with
+`json-file`, without options, so without rotation. S6's evaluation M7, of the disk's, volumes' and
+logs' growth over the window, is PASS WITH RECORDED EXCEPTION, never PASS: the operator's limited
+evaluation, in that S6 and that window only, and no evidence that M7 is met in full (revision 73).
+
+**`memory.stat` on the VPS (S6's check P4).** The readings of 2026-11-19 and 2026-11-21 have no
+`kernel` and no `vmalloc` field. `kernel_stack`, `pagetables`, `percpu`, `slab_reclaimable` and
+`slab_unreclaimable` are present. S6's sampler and readouts therefore use the sum of those parts
+for kernel memory, an [ESTIMATE].
+
+**What S6 does not establish** stays open, as the contract's
+[§10.4](S6_DESIGN_CONTRACT.md#104-what-s6-does-not-establish) lists it: among it, the stack under
+S7's ingest, the Java agent's overhead, the steady state under retention, production query load,
+compaction peaks, a reboot, daemon restart or deploy with the stack present, K, T and its
+enforcement, the host's swap, peaks between samples, and persistence across a recreate.
 
 ## Local measurements
 
@@ -738,7 +863,11 @@ fi
   The stack's are in `observability/compose.prod.yaml`, the app's in `compose.prod.yaml` (S4.4.3),
   with the backend's accepted 1792 MiB. The app's have been on the VPS since 2026-11-12 and ran
   about 35 h without a memory or PID event ([With the app's limits](#with-the-apps-limits-s444)).
-  The stack's are not on the VPS yet.
+  The stack's limits have been on the VPS since 2026-12-07. In S6's window, with the stack
+  receiving no telemetry from the application and the backend without the Java agent, every event
+  counter of the ten containers and the root stayed the same, with the limits and gaps that
+  [With the observability stack (S6)](#with-the-observability-stack-s6) gives. That does not
+  show that the combined workload fits under S7's ingest.
 - Measurements after S6 and S7 validate the budget under real VPS ingestion and retention.
 - The upgrade adds memory and disk space, not CPU. The CPU risk below remains, and so do the disk
   risks: nothing bounds the growth of logs and telemetry.
@@ -814,17 +943,17 @@ They show the CPU count, the memory limit, the heap and the GC that a JVM starti
 |---|---|---|
 | T: the effective LXC limit (the VPS shows 4.25 GiB) | Read after the upgrade [VPS]: `/proc/meminfo` from LXCFS with `MemTotal` 4352 MiB, so a configured limit of 4352 MiB is the most likely reading. Where it sits and whether it is enforced are not visible from the guest (`memory.max=max` at the visible root) | Open. S4.4 uses T = 4352 MiB and makes no safety claim below it |
 | CPU count and quota after the upgrade | Read after the upgrade [VPS]: one CPU, no CFS quota at the visible root | Done |
-| The `memory.stat` fields the VPS kernel provides (the filtered output had no `kernel`) | `cat /sys/fs/cgroup/memory.stat` | Before kernel memory is computed for H, P and O |
+| The `memory.stat` fields the VPS kernel provides (the filtered output had no `kernel`) | `cat /sys/fs/cgroup/memory.stat` | Before kernel memory is computed for H, P and O. Read in S6 (P4, 2026-11-19 and 2026-11-21): no `kernel` and no `vmalloc` field; kernel memory stays an [ESTIMATE], the sum of the parts present ([With the observability stack (S6)](#with-the-observability-stack-s6)) |
 | Swap on the host side, behind the virtual `/proc/swaps` entry | Not visible from the guest | Open; this budget does not count on swap |
-| `memory.swap.max` 0 lasting in every container | The fix's verification block ([No swap under systemd's cgroup driver](#no-swap-under-systemds-cgroup-driver)) | The four app containers: done on 2026-11-23, 0 after the fix, without a restart. Open: a new container's scope (S6's R1 for the stack) and 0 after a later reload |
+| `memory.swap.max` 0 lasting in every container | The fix's verification block ([No swap under systemd's cgroup driver](#no-swap-under-systemds-cgroup-driver)) | The four app containers: done on 2026-11-23, 0 after the fix, without a restart. Open: a new container's scope (S6's R1 for the stack) and 0 after a later reload. S6's R1 read 0 in each of the ten containers, the stack's six new scopes among them, on 2026-12-08 and again on 2026-12-10. Still open: 0 after a later reload; whether one ran between the two readings is not shown |
 | The backend JVM's heap and GC on the VPS | The optional JVM check, or the backend's JVM metrics after S7 | Before the app's limits: done, a diagnostic JVM without a limit. After their rollout (S4.4.4): done, a diagnostic JVM in the limited container ([Backend measurement, JVM sizing](#backend-measurement)). Open: after S7 |
 | H | The LXC's and every container's `anon + shmem + kernel + sock`, read at the same moment | Optional follow-up; not required before S4.4 |
 | The backup and apt peaks | The same values sampled over 24 h, across the 03:30 backup and the apt windows | Optional follow-up; until then [UNKNOWN] |
 | P: `anon + shmem + kernel + sock` and the agent's overhead | Per-container cgroup values before and after S7 | S7 |
-| O idle, then O under ingest | Per-container cgroup values | S6, then S7 |
-| K | Refaults and major faults in `memory.stat` under load | S6 and S7 |
-| Disk growth: container logs, volumes, images, backups | `df`, `docker system df` and the log sizes, twice, 24 h apart | Optional follow-up; not blocking |
-| Startup and deploy on one CPU | An authorized restart or deploy with the stack present | After S6 |
+| O idle, then O under ingest | Per-container cgroup values | S6, then S7. O idle: open after S6. R3's maxima were not retained, and the offline diagnostic readout, with its limits, does not fill it ([With the observability stack (S6)](#with-the-observability-stack-s6)). O under ingest: S7 |
+| K | Refaults and major faults in `memory.stat` under load | S6 and S7. After S6: open. S6 has the root's cumulative refaults and major faults over the window, not their course over time, and its revisit item for them is unresolved / NOT EVALUATED |
+| Disk growth: container logs, volumes, images, backups | `df`, `docker system df` and the log sizes, twice, 24 h apart | Optional follow-up; not blocking. After S6: still open. S6 has two point readings of the whole disk, not its growth; neither the volumes' nor the logs' growth was measured |
+| Startup and deploy on one CPU | An authorized restart or deploy with the stack present | After S6. Still open: S6 did not measure the first start's peak, and no restart or deploy with the stack present is among what S6 establishes |
 
 Related:
 - the load of verifying backup restores ([B5](DEFERRED_WORK.md#b5--periodic-backup-restore-verification));
