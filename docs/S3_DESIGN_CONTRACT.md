@@ -1,6 +1,6 @@
 # S3 Design Contract — Application Secrets Migration
 
-**Status:** DRAFT — pending review and approval  
+**Status:** APPROVED — implementation not authorized  
 **Scope:** Nimuairy S7 — observability integration  
 **Related documentation:** `docs/DEFERRED_WORK.md`, `docs/OBSERVABILITY_PRODUCTION.md`, `docs/OBSERVABILITY.md`, `docs/S5_DESIGN_CONTRACT.md`  
 **Related decision:** S7-D09
@@ -388,6 +388,6 @@ Any expansion of S3 to include S3.3b requires an explicit decision.
 | S7-D09b | Rollback verification must cover application image, Compose configuration, and recovery after failed transition. | Accepted |
 | S7-D09c | Verify `POSTGRES_PASSWORD_FILE` support in the exact DHI PostgreSQL image before implementation. | Accepted |
 
-**Contract approval:** Pending  
+**Contract approval:** Approved  
 **Implementation authorization:** Not granted  
 **Production deployment authorization:** Not granted
