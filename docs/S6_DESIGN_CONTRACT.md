@@ -1,9 +1,12 @@
 # S6 Design Contract — First production deployment of the observability stack
 
-**Status, 2026-12-14: draft for review (revision 78). The current stage is S6.7, the
-documentation close-out, which revision 78 records (§12, the close-out in this S6), after S6.5,
-the post-start verification, which the operator accepted with recorded exceptions and limitations
-on 2026-12-13 (revision 77). Of S6.5: R3's four steps are
+**Status, 2026-12-14: revision 79. S6.7, the documentation close-out, which revision 78 records
+(§12, the close-out in this S6), is complete: its own PR, PR #182, was merged into `master` on
+2026-12-14, as revision 79 records (§12, S6.7's completion). It came after S6.5, the post-start
+verification, which the operator accepted with recorded exceptions and limitations on 2026-12-13
+(revision 77). S7 has not started. S6.7's completion resolves none of the exceptions, deviations,
+limitations or revisit items recorded below, each of which stays as recorded, and draws no
+conclusion about S6 as a whole. Of S6.5: R3's four steps are
 recorded, as the operator reports, its step 4 in revision 59
 and its steps 1 to 3 in revision 60; the operator evaluated its step 3 as PASS (revision 63),
 and R3 has not been evaluated as a whole and is no PASS; R4 had not run at revisions 59 and 60,
@@ -202,6 +205,17 @@ from the last words of S6.2's item in §17, which it bounds to the recorded evid
 no outcome, exception, criterion or evaluation; it closes no revisit item, records no VPS
 operation and gives no consent. Where a record of revision 77 or earlier says that S6.7 has not
 started, or that no box of §17 is ticked, it gives the position before revision 78 (revision 78).
+Revision 79 records S6.7's completion. PR #182
+(https://github.com/pawelzajglicz/nimuairy/pull/182), the PR of revision 78's change, from the
+branch `docs/s6-contract-revisions-77-78` at its head commit
+`2910dd7f75e455909bf9d7d0742f612059abce10`, was merged into `master` on 2026-12-14 at 17:08:07
+UTC, as the squash-merge commit `b0def3f0f5eff80d17b3a8f8c1267c4399c0ef06`. So the documents
+that §12 names, as revision 78 updated them, are in the target branch, and S6.7 is complete; its
+meaning and scope are unchanged. Revision 79 ticks S6.7's item in §17, and no other. It changes no
+outcome, exception, deviation, limitation, criterion or evaluation; it closes no revisit item and
+no entry of G6's register, supplies no missing measurement, records no VPS operation and gives no
+consent. Where a record of revision 78 says that S6.7's change is for review, that its own PR does
+not exist, or that S6.7's item is unticked, it gives the position at revision 78 (revision 79).
 The record of the earlier stages follows, from S6.1 on. S6.1, the read-only
 preflight, came first: P1 to P10 have run on the VPS. G6 is recorded as PASS WITH RECORDED
 EXCEPTIONS (revision 31). By
@@ -353,8 +367,9 @@ plain PASS, with M7's limits named, no STOP detected in the available evidence, 
 evidence that none occurred over the whole window, and all six revisit items reported, none
 closed, three of them unresolved / NOT EVALUATED (revision 75). On 2026-12-13 the operator accepted
 S6.5 with recorded exceptions and limitations, which changes none of these outcomes (revision 77).
-Revision 78 records S6.7, the documentation close-out, which changes none of them either. S7 has
-not started.**
+Revision 78 records S6.7, the documentation close-out, which changes none of them either. Revision
+79 records its completion, with PR #182 merged, which changes none of them either. S7 has not
+started.**
 - S6 is the first start of the six-service stack on the VPS. S7, which connects the application to
   the stack, is a separate stage with its own design and approval.
 - **This contract authorizes no VPS operation.** Every operation it describes needs the operator's
@@ -1587,6 +1602,16 @@ not started.**
     deviation, criterion or evaluation; no PASS in place of any exception; no closing of any
     revisit item or of any entry of G6's register; no measurement supplied; no VPS operation and
     no consent. S7 has not started.
+- **S6.7's completion** (revision 79; §12, S6.7's completion; §17):
+  - **the PR:** PR #182, from its head commit `2910dd7f75e455909bf9d7d0742f612059abce10`, merged
+    into `master` on 2026-12-14 at 17:08:07 UTC as `b0def3f0f5eff80d17b3a8f8c1267c4399c0ef06`. The
+    documents of revision 78's change are in the target branch, and S6.7 is complete;
+  - **§17:** S6.7's item is ticked, on that merge; every other box stays as revision 78 left it,
+    the absence of the listed VPS operations unticked among them;
+  - **what it is not:** no change to any outcome, exception, deviation, limitation, criterion or
+    evaluation; no closing of any revisit item or of any entry of G6's register; no measurement
+    supplied; no conclusion about S6 as a whole; no VPS operation and no consent. S7 has not
+    started.
 
 **Base:** `master` at `4877a75b4c9985752d16bdd9150658498fac5686`
 
@@ -4268,6 +4293,50 @@ Revisions:
     none closed; E1 to E15, each unresolved; S6.5's acceptance (revision 77); §12's table and
     bullets, §13, §14 and D3; C5's scope, D4's freeze and the operator's consents. This revision
     records no VPS operation and gives no consent. S7 has not started.
+- **79** (2026-12-14), S6.7's completion: PR #182 merged. No gate criterion, threshold, decision of
+  §13.3, procedure, command or block changes; no acceptance checklist wording or criterion changes,
+  and no checklist item other than S6.7 changes its state; no entry of G6's exception register
+  changes, and none is added:
+  - **the merge** [USER-REPORTED; CONFIG]: as the operator gives it, and as GitHub's record of the
+    PR and `master`'s history in this repository show, PR #182,
+    https://github.com/pawelzajglicz/nimuairy/pull/182, the PR of revision 78's change, from the
+    branch `docs/s6-contract-revisions-77-78` at its head commit
+    `2910dd7f75e455909bf9d7d0742f612059abce10`, was merged into `master` on 2026-12-14 at 17:08:07
+    UTC, as the squash-merge commit `b0def3f0f5eff80d17b3a8f8c1267c4399c0ef06`, whose content is
+    the head commit's;
+  - **S6.7:** the documents that §12 names, as revision 78 updated them, are in the target branch,
+    so S6.7, the documentation close-out, is complete. Its meaning and scope are unchanged, and
+    `docs/DEFERRED_WORK.md` stays unchanged;
+  - **§17:** S6.7's item is ticked, as the operator directed [USER-REPORTED], on that merge; its
+    entry in the list after the checklist gives the squash-merge commit as the evidence. No other
+    box changes: S6.1, G6's register and the absence of the listed VPS operations stay unticked,
+    each with its reason;
+  - **revision 78's records:** its entry in this history, its paragraph in the status and §12's
+    paragraph on the close-out in this S6 stand as written, with the change for review and its own
+    PR not yet existing at revision 78; S6.7's entry in the list after the checklist keeps
+    revision 78's reason as the position at revision 78;
+  - **where:** the status (its revision and its opening sentence; a paragraph after revision 78's;
+    its closing sentence; and a bullet); §12 (a paragraph after the close-out in this S6, S6.7's
+    completion); §17 (S6.7's box, and its entry in the list after the checklist). The entries of
+    this history are not annotated;
+  - **unchanged:** every record of S6.1 to S6.5, their outcomes, exceptions, deviations and
+    limitations, each with its scope; C1 not confirmed; G6's PASS WITH RECORDED EXCEPTIONS, with E1
+    to E15 each unresolved; R-p of 2026-12-06 not met, under revision 50's exception, and G13b's
+    PASS WITH RECORDED EXCEPTION, never PASS; S6.4's recorded deviations, `up`'s exit status 1 and
+    the three one-time deviations of revision 54 among them; V14's two outcomes PASS WITH RECORDED
+    EXCEPTION, each on its own pair of exceptions, with the values they lack; V15 skipped, with no
+    result; R1's order, a one-time deviation (revision 58); R3 not evaluated as a whole and no
+    PASS; M1 to M7 and the operator's evaluations of them, M7 PASS WITH RECORDED EXCEPTION, never
+    PASS, and not measured or met in full; R4's outcome, `R4: PASS WITH RECORDED EXCEPTION (M7)`;
+    the STOP list and its record, no STOP detected in the available evidence, which is no evidence
+    that none occurred over the whole window, the root's two memory values assessed only in the
+    sampled interval, and the public URL's continuous availability not established; the six
+    revisit items, none closed, the last three unresolved / NOT EVALUATED; S6.5's acceptance,
+    `ACCEPT S6.5 WITH RECORDED EXCEPTIONS AND LIMITATIONS` (revision 77); the operator's decision
+    on §12's condition (revision 78); §4.1, §12's table and bullets, §13, §14 and D3; every other
+    box of §17; C5's scope, D4's freeze and the operator's consents. This revision records no VPS
+    operation and gives no consent, and draws no conclusion about S6 as a whole. S7 has not
+    started.
 
 ## 1. Purpose and scope
 
@@ -14986,6 +15055,21 @@ acceptance as a success.
   any entry of G6's register; no measurement supplied where one is missing; no VPS operation and
   no consent; and no start of S7.
 
+**S6.7's completion** (revision 79). PR #182
+(https://github.com/pawelzajglicz/nimuairy/pull/182), the close-out's own PR, from the branch
+`docs/s6-contract-revisions-77-78` at its head commit `2910dd7f75e455909bf9d7d0742f612059abce10`,
+was merged into `master` on 2026-12-14 at 17:08:07 UTC, as the squash-merge commit
+`b0def3f0f5eff80d17b3a8f8c1267c4399c0ef06`, whose content is the head commit's. So the
+documentation changes that this section requires, in the documents of the table above as revision
+78 updated them, are in the target branch, and S6.7 is complete. The close-out in this S6, above,
+stands as written: it gives S6's state at revision 78, when the documents were updated in the
+change that carries revision 78, for review in its own PR, which did not yet exist. S6.7's
+completion changes neither S6.7's meaning nor its scope, nor any of what that paragraph
+summarizes: every outcome, exception, deviation and limitation stays as recorded, each in its
+scope; no revisit item and no entry of G6's register is closed; no measurement is supplied; no VPS
+operation is recorded and no consent given. It draws no conclusion about S6 as a whole. S7 has not
+started.
+
 ## 13. Decisions
 
 ### 13.1 Accepted
@@ -15384,7 +15468,7 @@ box stays unticked until the close-out, it gives the position before revision 78
       running before and after the readout; R4 evaluated, with any revisit item reported.
 - [ ] No `down -v`, no prune, no ownership change, no added port, no changed limit, no edit of a
       tracked file on the VPS.
-- [ ] S6.7: the documents updated from the observed facts, in their own PR.
+- [x] S6.7: the documents updated from the observed facts, in their own PR.
 - [x] S7 not started.
 
 **Each item at the close-out** (revision 78) [REVIEW-INTERPRETATION: this revision's reading of
@@ -15444,8 +15528,14 @@ each item's wording against the records above, for the operator's review with th
   `StartedAt` unchanged at R3's step 4; but no record establishes the absence of each operation
   over the whole of S6, and no reading after G8 covers the tracked files. The tick needs the
   operator's statement.
-- **S6.7, unticked:** at revision 78 the documents are updated in a change prepared for review, and
-  its own PR does not exist yet. A local change is no PR.
+- **S6.7, ticked** (revision 79), as the operator directed [USER-REPORTED]: §12's documents were
+  updated in their own PR, PR #182 (https://github.com/pawelzajglicz/nimuairy/pull/182), from its
+  head commit `2910dd7f75e455909bf9d7d0742f612059abce10`, merged into `master` on 2026-12-14 at
+  17:08:07 UTC. The evidence of S6.7's completion is that merge, its squash-merge commit
+  `b0def3f0f5eff80d17b3a8f8c1267c4399c0ef06` in `master`'s history [CONFIG] (§12, S6.7's
+  completion). Revision 78 left the item unticked, for this reason: at revision 78 the documents
+  are updated in a change prepared for review, and its own PR does not exist yet. A local change is
+  no PR. This records the position at revision 78.
 - **S7 not started, ticked**, as the state at revision 78: no S7 design or approval is recorded;
   the repository holds no S7 design document and no production variant of the application's
   observability overlay, and the deploy workflow does not refer to the stack; and each revision
