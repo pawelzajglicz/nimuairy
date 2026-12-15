@@ -22,7 +22,7 @@ It does not authorize implementation, deployment, or production changes by itsel
 
 This revision records the S3 decisions D-1 to D-12 (§13.2). The project owner made and approved them after the S3 pre-implementation audit of 2026-12-14, whose report was delivered outside the repository. Their approval is approval of design decisions only (§12). Where this contract cites a finding of that audit, it states the evidence level: a reading of source code or documentation is not a runtime verification (§8.6).
 
-It also records clarifications that the project owner accepted after reviewing that update: manual provisioning versus automated restoration (D-4, D-7), fail-fast for each required secret (D-2), the identity of the tested DHI image (D-1, D-11), and the effective UID/GID and host versus container access (D-5, D-12). They make these decisions precise; like the decisions, they authorize no implementation.
+It also records clarifications that the project owner accepted after reviewing that update: manual provisioning versus automated restoration (D-4, D-7), fail-fast for each required secret (D-2), the identity of the tested DHI image (D-1, D-11), the effective UID/GID and host versus container access (D-5, D-12), and the Docker Socket Proxy access boundary and its verification (§4.1, §8.7, §9). They make these decisions precise; like the decisions, they authorize no implementation.
 
 ## 2. Background and security rationale
 
