@@ -161,9 +161,10 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 
 **Proposed order** (§6): E0a, the repository baseline, is done for this plan. E0b's GitHub reads,
 CO-10's indirect reading and PV-03 (with the owner's OK), are pending. Then E7a (read-only VPS
-identity) and E1/E4a (local), then E3, which closes D-1 only on the VPS's digest. Implementation
-(Stage A) starts only after E8a. E2, E5 and E6 follow with the implementation, then E8b, and
-Stage B (E7b) last.
+identity) and E1/E4a (local), then E3. Only E3's runtime tests of the exact VPS image (PG-01 to
+PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
+Implementation (Stage A) starts only after E8a. E2, E5 and E6 follow with the implementation, then
+E8b, and Stage B (E7b) last.
 
 ## 5. Evidence register
 
@@ -215,6 +216,17 @@ Three evidence modes, kept apart:
    digest. They can run off the VPS on that digest, pulled by digest (PG-03), or on the VPS (P5).
    Where they run is gate G3. D-1 closes only with this mode (contract line 275).
 
+**When E3 closes D-1.** E3 counts as complete, as the stage that closes D-1, only when the runtime
+tests of mode 3 have run on the exact VPS image: PG-01 to PG-10, with PG-04's comparison of the
+identifiers. Therefore:
+
+- local tests of an image that PG-01 does not link to the VPS image (mode 1), even one pulled by the
+  current tag, describe behaviour only. They do not complete E3 in D-1's sense;
+- the VPS inspection (mode 2, in E7a) identifies the image only. It does not complete E3;
+- a successful pull of the VPS digest (PG-03) is a precondition of mode 3 off the VPS, not evidence
+  for D-1;
+- if the exact image cannot be tested, E3 stays open and D-1 is not met.
+
 The expected outcomes below come from the source reading in contract §4.4 (lines 246-254). They are
 hypotheses to test, not results.
 
@@ -249,11 +261,23 @@ password is [REC].
     unknown.
   - Which identifier is compared with which, in PG-03, PG-04 and CI-03, is fixed and written into
     the record before any comparison.
-- *PASS.* Recorded, with the time of the reading: the container's image ID; the `RepoDigests` read
-  from that image ID, not from the tag; and the kind of each digest, or "unknown".
-- *STOP.* The image that the container uses cannot be identified reliably: no registry digest, or
-  no way to tie one to the container's image ID. Report. No D-1 test counts.
-- *Runs.* VPS (P4), own consent. *Depends on:* E0a.
+  - The image ID is not a registry manifest digest and never stands in for one.
+- *Link to a registry digest.* The record states which of three cases applies:
+  1. **Direct.** `RepoDigests`, read from the container's image ID and not from the tag, holds a
+     registry digest. That reading links the digest to the image that the container uses.
+  2. **Independent link.** The image has no `RepoDigests`, but another documented method
+     establishes the registry digest of exactly this image. The method and its evidence are
+     recorded, and their adequacy is reviewed in E8a. An example [REC]: an image pulled by a
+     candidate digest in an isolated environment (P3, as in PG-03) has the same image ID as the
+     container's image. By the Engine API reference, the image ID is calculated from the image's
+     configuration, which includes the digests of its layers.
+  3. **No reliable link.** Neither case 1 nor case 2 shows that a registry digest corresponds to the
+     image that the container uses. The link is recorded as "unknown".
+- *PASS.* Case 1 or case 2, recorded with the time of the reading: the container's image ID; the
+  registry digest, with how it was linked; and the kind of each digest, or "unknown".
+- *STOP.* Case 3 only: the image that the container uses cannot be identified reliably. Report. No
+  D-1 test counts, and a test of an image pulled by the tag stays descriptive (§5.1, mode 1).
+- *Runs.* VPS (P4), own consent; case 2 may also need P3. *Depends on:* E0a.
 - *If negative:* D-1 cannot close, and the PostgreSQL part stays stopped (contract line 242).
 
 **PG-02 · Entrypoint comparison** · D-1 (2); §4.4 · **BLOCKED** (authorization)
@@ -278,6 +302,7 @@ password is [REC].
   password given on stdin. Compare the pulled image's identifiers with PG-01's, each with the same
   kind as fixed in PG-01: the image ID with the image ID, a registry digest with a registry digest.
 - *PASS.* The image is pulled, and the identifiers that PG-01 fixed for the comparison are equal.
+  The pull is a precondition of the exact-image tests; it is no evidence for D-1 by itself.
 - *STOP.* The digest is not available: report. The options are in gate G3; an earlier owner answer,
   A7 [OUTSIDE-REPO], says STOP and report.
 - *Runs.* P3, own consent. *Depends on:* PG-01.
@@ -946,30 +971,54 @@ Results hold only for the proxy configuration tested: the image digest, the exac
 access to the contents of secret files (contract line 606). They describe the HTTP API that the
 proxy serves, not what a compromised proxy process could do (LM-02, scope B; G8).
 
-**What "refused" means** in PX-03 to PX-07 and PX-09 [REC]. The contract requires that these
-requests be refused, not that a particular status code be returned (§8.7 (2)). A request counts as
-refused when:
+**How a PX run is evaluated** [REC]. The contract requires that the requests of §8.7 (2) be
+refused, not that a particular status code be returned. A run is evaluated in this order:
 
-- its response status is not `2xx`, nor `101 Switching Protocols`, which would open an exec or
+1. **The positive control (PX-02).** From the same probe, before and after the requests of PX-03 to
+   PX-07 and PX-09, the allowed container list is requested: `GET /v1.N/containers/json`. The
+   proxy refuses the path without a version prefix (`observability-smoke-test.sh:602`). The control
+   names a known, running container, whose full 64-hex ID is obtained independently of the proxy
+   under test, for example by the harness directly from the engine. Without `all=1` the list holds
+   running containers only, so a stopped container would make the control fail for the wrong
+   reason. The control passes only with a `2xx` answer from Docker Engine that contains that ID.
+   That shows that the proxy is reachable and forwards requests to the engine. A `2xx` answer
+   without that ID does not pass it.
+   - The answer is searched for the known ID; only the status and the result of the match are
+     recorded, not the body. The list holds no `Config.Env`, but it does hold each container's
+     command and labels.
+   - The positive control never uses a container inspect (`GET /v1.N/containers/<id>/json`) or any
+     other request that returns `Config.Env`. No environment variable value is read or recorded.
+2. **If the positive control fails**, before or after, the whole PX run is INCONCLUSIVE. None of
+   its answers to the negative requests counts as evidence that the API is restricted.
+3. **Only when it passes** are the refusals of PX-03 to PX-07 and PX-09 evaluated.
+
+**What "refused" means.** The primary criterion is that no access and no operation took effect:
+
+- the response status is not `2xx`, nor `101 Switching Protocols`, which would open an exec or
   attach stream;
-- its response holds no marker and no file content;
-- where the request could change state, nothing changed: no exec instance and no new container
-  (PX-05, PX-06).
+- the response holds no marker and no file content;
+- where the request could change state, the state is confirmed unchanged: no file written by `PUT`
+  on archive (PX-03), no exec instance (PX-05), no new container (PX-06).
 
-The exact status, the response body and the proxy's log line for the refusal are recorded as
-observations. The repository's proxy answers `403` for a path and `405` for a method, and the smoke
-test expects those codes (`observability-smoke-test.sh:385-386`, `:611-626`). Another non-success
-code is recorded and reviewed; it is not a FAIL by itself. Controls:
+The exact status, the response body and the proxy's log line are recorded as observations. The
+repository's proxy answers `403` for a path and `405` for a method, and the smoke test expects those
+codes (`observability-smoke-test.sh:385-386`, `:611-626`). The contract does not require them:
+another non-success code is recorded and reviewed, and is not a FAIL by itself.
 
-- Each request targets objects that exist, so that Docker itself would carry it out. An error that
-  Docker returns, such as `404` for an unknown ID, says nothing about the proxy. The proxy's log
-  line attributes the refusal to it.
-- A connection error, a timeout or a stopped proxy is not a refusal: the result is INCONCLUSIVE.
-  The positive control is one of PX-02's allowed `GET` requests, sent from the same probe before
-  and after the refused requests. It passes only with a `2xx` answer that carries Docker's own
-  content for an object that exists, such as the target container's full ID in its inspect answer:
-  that shows the proxy was reachable and forwarding. Any other response, or an answer without that
-  content, makes the run INCONCLUSIVE.
+**Where an answer comes from.** Four sources are kept apart, and only the first is evidence that
+the proxy blocks an operation:
+
+- **A refusal by the proxy:** the proxy's log line for the request records the refusal.
+- **An error of Docker Engine**, such as `404` for an unknown ID: the request reached the engine,
+  so the proxy did not block it. This is never counted as a refusal. It is reported as a possible
+  failure of criterion 17, and the request is repeated on an object that exists. Each request
+  therefore targets objects that exist, so that the engine would carry it out.
+- **A transport error:** a refused or reset connection, a timeout, or a stopped proxy. The result
+  is INCONCLUSIVE.
+- **An answer from an intermediate layer**, if there is any between the probe and the proxy. It
+  shows nothing about the proxy, and the result is INCONCLUSIVE.
+
+When the source cannot be attributed, the result is INCONCLUSIVE.
 
 **PX-01 · The configuration in use on the VPS** · §8.7 (1); criterion 17 · **BLOCKED**
 (authorization)
@@ -990,6 +1039,8 @@ code is recorded and reviewed; it is not a FAIL by itself. Controls:
 - *Evidence.* The repository configuration and its documentation (F-16). The smoke test's positive
   requests from Alloy's position (`observability-smoke-test.sh:582-594`) [CI].
 - *Missing.* The VPS instance (PX-01) and the scope statement.
+- *Role in every PX run.* PX-02's container list request is also the positive control defined
+  above; no inspect request is used for it. Without it, a run's refusals count for nothing.
 
 **PX-03 · Archive refused** · §8.7 (2) · **PARTIALLY VERIFIED**
 - *Claim.* `GET` and `PUT` on `…/archive` are refused, as defined above.
@@ -1029,12 +1080,13 @@ code is recorded and reviewed; it is not a FAIL by itself. Controls:
 
 **PX-09 · Path tricks refused** · §8.7 (2) · **PARTIALLY VERIFIED**
 - *Claim.* Variants that try to reach archive or export through dot segments or percent-encoding,
-  such as `…/json/../archive`, `%2e%2e` or `%2F`, are refused.
+  such as `…/json/../archive`, `%2e%2e` or `%2F`, are refused, as defined above.
 - *Evidence.* CI tests `json/../../info` (line 608) [CI].
 
 **PX-10 · Behaviour on the VPS, if required** · §8.7; §12 · **BLOCKED** (authorization; decision G9)
-- *Claim.* PX-03 to PX-09, from Alloy's network namespace on the VPS, with requests, answers and log
-  lines recorded and no value printed.
+- *Claim.* PX-03 to PX-09, from Alloy's network namespace on the VPS, evaluated as §5.9 defines,
+  with PX-02's positive control, with requests, answers and log lines recorded and no value
+  printed.
 - *Runs.* P5.
 
 ### 5.10 Cloudflare Tunnel (§4.5)
@@ -1109,11 +1161,11 @@ the GitHub reads that §10.2 lists as not done, is pending, and PV-03 in it need
 | E0b GitHub reads. **Pending**; not run for this plan (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
-| E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | D-1's threshold met on the VPS's digest | Digest not available (PG-03): report (G3). A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
-| E4 Docker Socket Proxy | E0a; for the VPS, E7a and G9 | E4a local: PX-02 to PX-09, LM-02 (scope A). E4b: PX-01 (in E7a). E4c: PX-10 if G9 requires it | Requests, answers, refusal log lines, counts of markers | Every request of PX-03 to PX-07 and PX-09 is refused as §5.9 defines it; no answer has a marker | A request that should be refused is answered with `2xx` or `101` or changes state, or a marker appears: criterion 17 fails, report. A connection error is INCONCLUSIVE, not a refusal. The allowlist is not changed | E0a; E7a for the VPS | P2; P4; P5; each yes |
+| E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | Complete as the stage that closes D-1 only when mode 3 has run PG-05 to PG-10 on the exact VPS image identified by PG-01, with PG-04's comparison (§5.1). Mode 1, E7a's readings or PG-03's pull alone do not complete it | PG-01 ends in its case 3: STOP (G3). Digest not available (PG-03): report (G3). The exact image cannot be tested: E3 stays open and D-1 is not met. A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
+| E4 Docker Socket Proxy | E0a; for the VPS, E7a and G9 | E4a local: PX-02 to PX-09, LM-02 (scope A). E4b: PX-01 (in E7a). E4c: PX-10 if G9 requires it | Requests, answers, refusal log lines, counts of markers | PX-02's positive control passes before and after; every request of PX-03 to PX-07 and PX-09 is refused by the proxy as §5.9 defines it; no answer has a marker | A request that should be refused is answered with `2xx` or `101` or changes state, or a marker appears: criterion 17 fails, report. It gets an error from Docker Engine: a possible failure of criterion 17, report. The positive control fails, or an answer is a transport error or cannot be attributed: INCONCLUSIVE, not a refusal. The allowlist is not changed | E0a; E7a for the VPS | P2; P4; P5; each yes |
 | E5 CI | G1 implementation authorization; Stage A; G4 and G6 | CI-01 to CI-05, CO-10 (direct), CO-11 | Workflow and check changes, reviewed | Checks run on pull requests; negative controls fail them; CI-03 records digests | A job would need a non-DHI secret or production values | Stage A; PG-01 | Repository change under G1 |
 | E6 Rollback and emergency, controlled | Stage A; E5; the environment of G11 | RB-01 to RB-05, EM-01, EM-04 to EM-06, PG-11 | Test record with versions, states, operations and results | RB-04 restores all five elements, against a set that differed; RB-05 finds no marker; EM-05's positive control holds | An element is not restored; a marker leaks; production values would be needed | E2, E3, E5; G7, G11, G13 | P2 (P3); yes |
-| E7a VPS, read-only | The owner's consent for the session; the operator runs the commands | PG-01, PG-02, CO-08, CO-09, EM-02, PX-01, PV-08; Alloy's mounts and PID mode on the VPS (LM-02) | Readings with UTC times [VPS] | Every reading recorded with no secret printed | A command would print `Config.Env` or `.env` values: do not run it. Missing digest: report (G3) | E0a | P4; yes |
+| E7a VPS, read-only | The owner's consent for the session; the operator runs the commands | PG-01, PG-02, CO-08, CO-09, EM-02, PX-01, PV-08; Alloy's mounts and PID mode on the VPS (LM-02) | Readings with UTC times [VPS] | Every reading recorded with no secret printed. The readings identify the image; they close neither E3 nor D-1 | A command would print `Config.Env` or `.env` values: do not run it. PG-01 ends in its case 3: STOP, report (G3) | E0a | P4; yes |
 | E7b VPS runtime, Stage B | E8b passed; production deployment authorized; D4 Freeze confirmed (G16) | Stage B (contract §5.2); ST-01, ST-02; PV-04, PV-05, PV-07 on the VPS; LM-01 to LM-04 on the VPS; CF-02; EM-03; PX-10 under G9; CO-08 again | Stage B record; exception record if D-8 applies | Each item's PASS | Any failure: the real D-7 rollback or D-8's emergency procedure, as rehearsed in RB-04 and EM-01; recorded under D-8, not as test evidence (G12) | E8b | P5, P6; yes |
 | E8 Readiness review | E8a: E0a, E7a, E3, gates. E8b: E0b, E1 to E6 | §9 | Readiness record | The criteria of §9.1 (E8a) or §9.3 (E8b) | An unmet criterion without an accepted, explicit exception (contract line 712) | As listed | P1; the owner decides |
 
@@ -1178,7 +1230,7 @@ Today the application's secrets are in `Config.Env` and in `.env` on the VPS. Th
 
 | ID | Risk | Impact | Verified by | Closed, or explicitly accepted, when |
 |---|---|---|---|---|
-| R-01 | The tested DHI image differs from the VPS image | D-1's evidence does not hold for production; Stage B can fail, for example on the conflict of PG-08 | PG-01, PG-02, PG-04 | Runtime tests on the VPS's digest. A transfer assessment documents a difference but does not close D-1 (contract line 275) |
+| R-01 | The tested DHI image differs from the VPS image | D-1's evidence does not hold for production; Stage B can fail, for example on the conflict of PG-08 | PG-01, PG-02, PG-04 | Runtime tests on the exact VPS image, as PG-01 identifies it. Tests of an image that PG-01 does not link to it, such as one pulled by the tag, stay descriptive. A transfer assessment documents a difference but does not close D-1 (contract line 275) |
 | R-02 | The tag `18-debian13` is mutable; the VPS image can change after the tests (a manual pull) | The tests no longer describe the image | PG-01 again before Stage B; CI-03 | A digest pin (G4), or a digest check before Stage B and at each deploy |
 | R-03 | Compose versions differ between local, CI and VPS | A render or reset that passed somewhere behaves differently on the VPS | CO-06, CO-07, CO-08, CO-10 | CO-11's check at deploy (criterion 21) |
 | R-04 | `!reset null` in the real file order | Legacy secrets stay in `Config.Env` with no error | CO-01 to CO-05, CI-02 | Resets only in the second file; CI checks with negative controls (criterion 20) |
@@ -1212,7 +1264,8 @@ Required by the contract:
 - **RI-1:** implementation authorized, by an explicit decision (contract §12; G1).
 - **RI-2:** D-1 met for the exact image on the VPS: PG-01 to PG-10, with PG-04's comparison
   (contract §4.4 lines 230-277; S7-D09c, line 773). At least before the PostgreSQL part; before S3
-  as a whole if G2 so decides.
+  as a whole if G2 so decides. That means E3 complete as §5.1 defines it; E7a's readings, PG-03's
+  pull or local tests of an image not linked to the VPS image do not meet RI-2.
 
 Recommended by this plan [REC]:
 
@@ -1245,8 +1298,10 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
 - **Everything of §9.2 that can run before production:** PASS, or explicitly accepted as an
   exception (contract line 712).
 - **D-15:** CO-07 confirmed on v5.6.0, CO-08 read again, and CO-11 in force (criterion 21).
-- **D-1:** PG-01 read again; the digest equals the tested one, or the difference is handled under
-  G4.
+- **D-1:** PG-01 read again, and the VPS image's identifiers equal those of the image that E3
+  tested. If they differ, the VPS no longer runs the tested image: D-1's runtime tests do not cover
+  it, and the difference goes to the owner before Stage B. A digest pin (G4) could prevent such a
+  change [REC].
 - **Rollback and emergency:** the controlled rehearsal, RB-04, RB-05 and EM-01 in an isolated
   environment with test values, done in the order that G12 sets. This plan recommends completing
   all three before Stage B [REC]: `DEFERRED_WORK.md:131` requires a tested rollback path before the
@@ -1276,7 +1331,7 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
 |---|---|---|---|
 | G1 | Implementation authorization | Contract §12; not granted | A separate, explicit decision |
 | G2 | Does D-1 gate the whole of S3, or the PostgreSQL part only? | S7-D09c: "before implementation" (line 773). §4.4: "this part" (lines 242, 256). §5.1 (4): D-1's verification is a Stage A step | Close D-1 before S3 enters In progress; that meets all three readings |
-| G3 | Where D-1's tests of the VPS image run, and what happens if its digest cannot be pulled | §4.4 requires the VPS image, not a place. Earlier answers A4 and A7 [OUTSIDE-REPO] | Off the VPS on the same digest. If it cannot be pulled: STOP and report, then decide |
+| G3 | Where D-1's tests of the VPS image run, and what happens if its digest cannot be pulled or PG-01 ends in its case 3 | §4.4 requires the VPS image, not a place. Earlier answers A4 and A7 [OUTSIDE-REPO] | Off the VPS on the same digest. If it cannot be pulled, or no reliable link exists: STOP and report, then decide. Until then E3 stays open and D-1 is not met |
 | G4 | Pin `dhi.io/postgres` by digest in Compose? | Not in the contract; a change to the production configuration (§4.4 line 244: changing the image is not authorized, and pinning the current digest changes no image) | Decide before CI-03 is designed |
 | G5 | How v5.6.0 is obtained for CO-07 | Contract §8.8 line 623 | The official release binary, checked against its checksum, local renders only |
 | G6 | CI's Compose: pinned, or recorded and checked? | Pinning installs a tool, which is a dependency (CLAUDE.md: ask first) | Record in every run and fail outside the confirmed versions; pin only if they differ |
@@ -1298,7 +1353,7 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
 | Criterion (contract §9) | Items | Earliest |
 |---|---|---|
 | 1 Secrets from files | CO-04, BE-01, PG-05, CF-01, ST-02 | Stage B |
-| 2 D-1 for the VPS image | PG-01 to PG-10 | E3 after E7a |
+| 2 D-1 for the VPS image | PG-01 to PG-10, with PG-04 | E3's closing run (mode 3), after E7a |
 | 3 Configuration tree and fail-fast | BE-01 to BE-09 | Stage A |
 | 4 Token file | CF-01, CF-02 | Stage B |
 | 5 Provisioning | PV-01, PV-02, BE-13 | Stage A, then Stage B |
