@@ -76,7 +76,9 @@ would also need a decision on how results are reported and how failures are hand
 
 **Status:** Deferred
 
-**Origin:** Observability production rollout, S3 (Docker socket proxy for Alloy).
+**Origin:** Observability production rollout, S3 (Docker socket proxy for Alloy). This entry has
+the same name as that step but is separate work: the step added the proxy; this entry moves the
+application's secrets out of container environment variables.
 
 **Current state:**
 
@@ -84,20 +86,23 @@ would also need a decision on how results are reported and how failures are hand
   `POSTGRES_PASSWORD` (postgres), `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` (backend),
   `TUNNEL_TOKEN` (cloudflared).
 - `GET /containers/{id}/json` returns them in `Config.Env`. Anyone with Docker access on the host
-  can read them. Since S3 so can a compromised Alloy, through `docker-socket-proxy`: its allowlist
-  cannot restrict which container is inspected (see
+  can read them. Since the rollout's S3 step, so can a compromised Alloy, through
+  `docker-socket-proxy`: its allowlist cannot restrict which container is inspected (see
   [Docker API access](OBSERVABILITY.md#docker-api-access)).
 - The proxy limits Alloy to read-only calls. It does not hide environment variables.
 
-**Reason for deferral:** Reading secrets from files changes how the backend, Postgres and
-cloudflared are configured and how the deploy workflow provisions them on the VPS. That is a
-change to the application deployment that needs its own plan and tests. S3 changes only the
-observability stack.
+**Reason for deferral:** Reading secrets from files is a coordinated change to how the application
+is configured, deployed and rolled back: how the backend, Postgres and cloudflared read their
+secrets, how the deploy workflow works with secret files that the operator provisions on the VPS,
+and what a rollback must restore. That is a change to the application deployment that needs its
+own plan and tests. The rollout's S3 step changes only the observability stack.
 
 **Reconsider when:**
 
-- the residual risk is to be removed rather than accepted before Alloy collects the app's logs on
-  the VPS (S7);
+- before Alloy collects the app's logs on the VPS (S7): the accepted decision S7-D09 requires this
+  work to be resolved first, so it blocks that collection (see
+  [S3_DESIGN_CONTRACT.md](S3_DESIGN_CONTRACT.md#131-s7-d09)). The entry stays `Deferred` until
+  implementation starts;
 - another service or person gets access to the Docker API on the VPS;
 - a production secret is rotated or a new one is added.
 
@@ -108,12 +113,23 @@ observability stack.
 - For each consumer, verify what it supports at that time: `POSTGRES_PASSWORD_FILE` in the
   `dhi.io/postgres` image, Spring Boot's `configtree:` config import for the backend, and
   cloudflared's options for reading the tunnel token from a file.
-- The deploy workflow writes the secret files on the VPS instead of `.env` entries.
+- The operator provisions the secret files by hand, directly on the VPS, from the currently active
+  values, outside Git and GitHub Actions (decision D-4 of
+  [S3_DESIGN_CONTRACT.md](S3_DESIGN_CONTRACT.md#7-deployment-and-secret-provisioning-requirements)).
+- The deploy workflow is adapted to the secret files without receiving their values. Its rollback
+  restores a consistent set (D-7): the previous image, Compose files, environment configuration and
+  secret files. Today it restores only `APP_SHA`, then recreates the services and runs a smoke test.
+  Under D-7, the complete restoration must also be followed by service recreation and
+  post-rollback verification.
+- The workflow may start that rollback. A local procedure on the VPS then restores the secret files
+  and configuration from a set prepared there before the deploy. That restoration is not
+  provisioning: it brings back an earlier set and creates no new values.
 - Check with `docker inspect` that no secret is left in `Config.Env`.
 
 **Constraints:**
 
 - do not change the deploy workflow or the VPS `.env` without a tested rollback path;
+- never let application secret values pass through GitHub Actions, in a deploy or in a rollback;
 - never commit secret files; keep them out of the repository like `.env`.
 
 ## S3.3b — Alloy starting while the socket proxy is down
