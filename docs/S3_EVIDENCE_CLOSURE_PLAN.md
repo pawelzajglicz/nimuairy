@@ -1,0 +1,1433 @@
+# S3 Evidence Closure Plan
+
+**Status:** PLAN. It proposes how to collect the evidence that `docs/S3_DESIGN_CONTRACT.md` requires.
+It records no test result and authorizes nothing.
+
+**Prepared:** 2026-12-17, from a read-only analysis of the repository at `8b338ae` (§3).
+
+**Contract basis:** `docs/S3_DESIGN_CONTRACT.md`, blob `eaeea3dc3f1d3819e141f0ab2e07be5c43d61754`,
+last changed by `148e77c` (PR #187).
+
+**S3 status:** Deferred, unchanged. **Implementation authorization:** not granted. **Production
+deployment authorization:** not granted. **D4 Freeze (S6):** unchanged.
+
+---
+
+## 1. Purpose and scope
+
+The S3 contract approves decisions D-1 to D-15 and sets the evidence that S3 needs. Approval of a
+decision is not evidence. At the contract's revision, no required test, inspection or verification
+has been carried out (contract §8.6, lines 580-582).
+
+This plan:
+
+- breaks each requirement of the contract into claims that can be verified separately (§5);
+- gives each claim its current status, what exists, what is missing, a method, PASS and FAIL
+  outcomes, an environment, the permission it needs and its dependencies;
+- orders the work in stages E0 to E8 (§6);
+- lists the permissions and consents each activity needs (§7), the risks (§8) and the readiness
+  criteria (§9);
+- lists what it leaves out, its own limits, the discrepancies found and the decisions it cannot
+  make (§10, Appendix A).
+
+It does not:
+
+- change the contract, its decisions or its acceptance criteria;
+- lower any requirement because evidence is hard to collect;
+- count a reading of code or documentation as runtime evidence;
+- count an accepted risk or limitation as a passed test;
+- resolve S3.3b (§10.1).
+
+Labels used in this document:
+
+| Label | Meaning |
+|---|---|
+| [REPO] | Confirmed in the repository at `8b338ae`; the file and lines are named |
+| [PRIOR] | An earlier result recorded in the repository: the local tests of 2026-12-17 (contract §8.6, §8.8) or S6's VPS readings. Dated; not re-run |
+| [OUTSIDE-REPO] | Given outside the repository and not recorded in it (Appendix A) |
+| [REC] | A recommendation or inference of this plan, not a fact |
+
+## 2. Documentation basis and contract version
+
+Read in full: `docs/S3_DESIGN_CONTRACT.md`; `docs/DEFERRED_WORK.md`, entries S3 (lines 75-133) and
+S3.3b (lines 135-191).
+
+Read in the parts this plan needs:
+
+- `docs/OBSERVABILITY.md`: Which logs are collected (lines 545-562), Networks (564-610), Docker API
+  access (612-747);
+- `docs/OBSERVABILITY_PRODUCTION.md`: Status and scope (27-54), Conventions (56-93), The Grafana
+  admin password (385-479), Routine checks and "Never on the VPS" (706-811), Security (1058-1100),
+  What is monitored (1102-1135), Open items (1137-1162);
+- `docs/S6_DESIGN_CONTRACT.md`: status (lines 3-30), D4 Freeze (578-585), last VPS readings
+  (4405-4413), G4 (727-728), P1 (7671, 7800);
+- `docs/VPS_RESOURCE_BUDGET.md`: Evidence labels (10-21), Conclusions, Risks and Outstanding
+  verification (856-961);
+- `docs/VPS_UNATTENDED_UPGRADES.md`, APT packages and Docker images (71-80); `README.md` (50-71).
+
+Implementation, test and workflow files read: `compose.yaml`, `compose.prod.yaml`,
+`compose.observability.yaml`, `observability/compose.yaml`, `observability/compose.prod.yaml`,
+`observability/alloy/config.alloy`, `nimuairy-api/Dockerfile`, the backend's `application*.yml`,
+`JwtProperties.java`, `JwtService.java`, the backend test tree, `.gitignore`,
+`.github/workflows/{ci,deploy-on-vps,release,build-and-push,security}.yml`,
+`scripts/observability-smoke-test.sh`, `scripts/observability-limits-check.sh`,
+`scripts/backup-db.sh`, `scripts/verify-db-backup.sh`.
+
+Spring Boot's documented property source order was checked in the Spring Boot reference
+(Externalized Configuration) for BE-08. The Docker Engine API reference (`ImageInspect`: `Id`,
+`RepoDigests`) was checked for PG-01.
+
+Not read: `.env.example` (a local read rule covers `.env.*`).
+
+## 3. Repository snapshot
+
+Taken on 2026-12-17 after `git fetch origin`.
+
+| ID | Fact [REPO] | Source |
+|---|---|---|
+| F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
+| F-02 | PR #188 is merged: state `MERGED`, 2026-12-17 16:27:21 UTC, merge commit `8b338ae`, branch `docs/s3-deferred-work-entry`. It changed only `docs/DEFERRED_WORK.md` | `gh pr view 188`; `git show --stat 8b338ae` |
+| F-03 | PR #187 is merged as `148e77c8940d1517ba469af2766dd0a07865b1fa`, 2026-12-17 15:03:41 UTC; it changed only `docs/S3_DESIGN_CONTRACT.md` | `gh pr view 187`; `git show --stat 148e77c` |
+| F-04 | The contract's last change is #187; #188 did not touch it | `git log -- docs/S3_DESIGN_CONTRACT.md` |
+| F-05 | The production deployment passes exactly `compose.yaml`, then `compose.prod.yaml`; pull, rollout and rollback all use that list | `.github/workflows/deploy-on-vps.yml:62`, `:154`, `:159`, `:202` |
+| F-06 | The production configuration passes `POSTGRES_PASSWORD`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` and `TUNNEL_TOKEN` as variables; the base file gives the first three development defaults | `compose.prod.yaml:21-23`, `:30-34`, `:47-56`; `compose.yaml:14-17`, `:34-39` |
+| F-07 | The automated rollback restores only `APP_SHA` (`sed -i.failed`), then runs `up` with `--pull missing` and the smoke test. The deploy copies the Compose files before it changes `APP_SHA`, and the rollback leaves them | `deploy-on-vps.yml:108-112`, `:189-205` |
+| F-08 | The deploy workflow handles no application secret value. It uses `VPS_SSH_KEY`, `VPS_HOST`, `VPS_USER`, `GHCR_USERNAME`, `GHCR_TOKEN` and the variables `VPS_KNOWN_HOSTS`, `VPS_PORT`, `SMOKE_URL` | `deploy-on-vps.yml:28-43`, `:78-124` |
+| F-09 | Nothing in the repository configures or tests `configtree:`, `SPRING_CONFIG_IMPORT` or `spring.config.on-not-found`; only the documentation mentions them | search of `*.yml`, `*.yaml`, `*.java`, `*.sh`, `*.md` |
+| F-10 | `.gitignore` covers `.env`, `.env.*` (except `.env.example`) and `observability/secrets/`. A root `secrets/` directory is not ignored (`git check-ignore secrets/x` matches nothing) | `.gitignore:13-16`, `:20` |
+| F-11 | PostgreSQL is pinned by tag only, `dhi.io/postgres:18-debian13`. The deploy pulls only `backend` and `frontend`; its comment says PostgreSQL and cloudflared "stay on their pinned tags" | `compose.yaml:13`; `deploy-on-vps.yml:152-154` |
+| F-12 | The backend's runtime image declares `USER 65532` with no group and has no shell | `nimuairy-api/Dockerfile:29-35` |
+| F-13 | `jwt.secret` is bound by `JwtProperties` without validation. `JwtService` builds the HMAC key from it in its constructor. `application.yml` holds a default `jwt.secret`; `application-docker.yml` uses the placeholders `${SPRING_DATASOURCE_PASSWORD}` and `${JWT_SECRET}` | `config/JwtProperties.java:8-17`; `security/JwtService.java:21-24`; `application.yml:13-14`; `application-docker.yml:5`, `:13` |
+| F-14 | Spring Boot 4.1.1 | `nimuairy-api/pom.xml:8` |
+| F-15 | The backup scripts reach PostgreSQL over the local socket with `-w` and the container's own `POSTGRES_USER` and `POSTGRES_DB`, not with the password. The deploy runs `backup-db.sh` before it changes `.env` | `scripts/backup-db.sh:25-27`; `scripts/verify-db-backup.sh:49-54`; `deploy-on-vps.yml:133-140` |
+| F-16 | The proxy allows `HEAD /_ping` and `GET` on `/v1.N/containers/json`, `/v1.N/networks`, `/v1.N/containers/<64-hex>/json` and `/logs`, from `alloy` only; it runs as `65534:<socket group>`, read-only, with no capabilities | `observability/compose.yaml:122-151`; `docs/OBSERVABILITY.md:629-648` |
+| F-17 | Alloy runs as `473:473` with no host PID namespace and no bind mount but its configuration file; its data is a named volume | `observability/compose.yaml:88-118` |
+| F-18 | Alloy collects only containers labelled `observability.logs=true`. Only `compose.observability.yaml` sets that label, on the backend and the frontend; the VPS does not use that file | `observability/alloy/config.alloy:22`; `compose.observability.yaml:26-37`; `docs/OBSERVABILITY_PRODUCTION.md:1109-1110` |
+| F-19 | CI today: the `observability` job runs on changes to `compose.yaml`, `compose.prod.yaml` and the observability files. It renders `compose.yaml` + `compose.prod.yaml` with dummy secret values for the limits check only, and runs the smoke test, whose proxy checks are listed in §5.9. The `backend` job runs `./mvnw test`. No job checks D-2, D-3 or D-14, pulls `dhi.io/postgres`, or records a Compose version | `ci.yml:57-61`, `:107-124`, `:148-251`; `scripts/observability-limits-check.sh:55-58`, `:110`, `:158-161` |
+| F-20 | `DHI_USERNAME` and `DHI_TOKEN` are used to log in to `dhi.io` by `build-and-push.yml` and by `security.yml`'s `image-scan`, which skips fork PRs because Actions secrets are not passed to them. A comment says both must exist as Actions secrets; their content is not visible | `build-and-push.yml:42-48`; `security.yml:132-141`, `:159-162` |
+| F-21 | Other Actions secrets referenced: `SNYK_TOKEN`, `OPENROUTER_API_KEY`, `GITHUB_TOKEN` | `agent-scan.yml:41`, `ai-review.yml:27`, `release.yml:55` |
+
+Earlier VPS readings recorded in the repository [PRIOR]:
+
+- Docker Engine 29.8.2 and Compose v5.6.0 [VPS, 2026-11-12]; Compose v5.6.0 again at S6's gate G4
+  (2026-11-22). The S6 contract assumes none of these to be current (`S6_DESIGN_CONTRACT.md:4405-4413`,
+  `:727-728`).
+- `uid_map` and `gid_map` both `0 100000 65536` in the LXC (`S6_DESIGN_CONTRACT.md:7671`, `:7800`).
+- `deploy` uses Bash and is in the `docker` group; Docker access is root-equivalent
+  (`OBSERVABILITY_PRODUCTION.md:66-73`).
+- The observability stack runs on the VPS since 2026-12-07; no application container there is
+  labelled for collection (`OBSERVABILITY_PRODUCTION.md:29`, `:1109-1110`).
+- Docker packages on the VPS are upgraded by hand only (`VPS_UNATTENDED_UPGRADES.md:20`, `:77`).
+
+## 4. Executive summary
+
+**No requirement of the contract is verified.** Of the 81 evidence items in §5, none is VERIFIED.
+
+| Status | Items |
+|---|---|
+| VERIFIED | 0 |
+| PARTIALLY VERIFIED | 10 |
+| NOT VERIFIED | 10 |
+| BLOCKED | 61: 15 by authorization (VPS or `dhi.io`), 1 by environment, 45 by dependency |
+| NOT APPLICABLE | 0 |
+
+"BLOCKED by dependency" mostly means that the implementation the test needs does not exist yet.
+
+**Main blockers:**
+
+1. **D-1, the mandatory pre-implementation gate.** The digest of the PostgreSQL image on the VPS is
+   unknown, and no runtime test of any DHI image has run. Both need permissions that §12 of the
+   contract withholds: a read-only VPS inspection and access to `dhi.io`. The tag is mutable, and the
+   deploy never pulls PostgreSQL (F-11). The VPS's image may therefore be older than what the tag
+   gives today. Until D-1 closes, the PostgreSQL part of S3 cannot start (contract §4.4).
+2. **D-2 and D-13 need a mechanism that does not exist.** The local harness of 2026-12-17 showed
+   that a missing file, a directory at the path, and an empty or blank value all let the backend
+   start (contract line 594). The required fail-fast and explicit validation must be implemented
+   before they can be tested.
+3. **D-15.** The v5.6.0 test is BLOCKED: no binary is available. The CI's Compose version is not
+   recorded. The VPS's version was last read on 2026-11-22.
+4. **D-7.** Today's rollback restores only `APP_SHA` (F-07). No environment for the controlled failed
+   transition is defined (gate G11). `DEFERRED_WORK.md:131` forbids changing the deploy workflow or
+   the VPS `.env` without a tested rollback path.
+5. **§8.7.** The CI smoke test covers part of the proxy boundary. It does not test export, exec,
+   `HEAD` on archive, a create with host mounts in its body, a target with secret mounts, or the
+   contents of allowed responses. The proxy on the VPS has not been read. The smoke test must never
+   run on the VPS.
+6. **Decisions the contract leaves open:** how D-10's fallback removes the label (G7), the scope of
+   D-12's second requirement (G8), where the exact-image and rollback tests run (G3, G11), and how
+   the tunnel's start is shown (G10). §9.6 lists every gate.
+7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
+   contract). The D4 Freeze is unchanged.
+
+**Proposed order** (§6): E0a, the repository baseline, is done for this plan. E0b's GitHub reads,
+CO-10's indirect reading and PV-03 (with the owner's OK), are pending. Then E7a (read-only VPS
+identity) and E1/E4a (local), then E3. Only E3's runtime tests of the exact VPS image (PG-01 to
+PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
+Implementation (Stage A) starts only after E8a. E2, E5 and E6 follow with the implementation, then
+E8b, and Stage B (E7b) last.
+
+## 5. Evidence register
+
+### 5.0 Conventions
+
+**Statuses**, applied as follows:
+
+- **VERIFIED:** the required evidence exists and is sufficient. No item has it.
+- **PARTIALLY VERIFIED:** some evidence exists, but it cannot close the item. Typical reasons: a
+  different environment, image, version or configuration, or a reading that is not current.
+- **NOT VERIFIED:** no sufficient evidence. It can be collected once the owner approves its stage
+  (§7), with inputs that exist today.
+- **BLOCKED:** cannot be collected now, even with a stage approval, for the reason given:
+  - *authorization*: an access that §12 of the contract withholds and that needs its own
+    authorization (VPS, `dhi.io`);
+  - *environment*: a tool or environment that is not available;
+  - *dependency*: an implementation artifact, a decision or another item that does not exist yet.
+- **NOT APPLICABLE:** not used. The contract excludes none of the requirements below.
+
+**Permission categories** (§7): P1 read-only repository; P2 local isolated tests; P3 DHI access;
+P4 VPS read-only; P5 VPS runtime or Docker; P6 production change.
+
+**Rules for every evidence record** [REC]:
+
+- Record the UTC date and time, the environment, and every relevant version: Docker Engine, Compose
+  (criterion 21), Spring Boot and JDK, and the digests of the images used.
+- Record the commands and their outputs, never a secret value, and say who evaluated the result: the
+  operator or the reviewer.
+- Use test values only, outside the VPS. Generate a new, unique marker for each run, so that a
+  search of logs and responses can find a leaked value without printing it.
+- Each check must fail in a negative control, and must not be able to pass on the starting state
+  alone. A check that cannot run is INCONCLUSIVE, never PASS.
+- A render is not a runtime test. A result from Docker Desktop is recorded as [LOCAL] and does not
+  count where the engine's behaviour matters (mounts, file modes, networking).
+
+Each item gives its reference in the contract, its claim, the outcomes, its evidence, its method
+and where it runs.
+
+### 5.1 PostgreSQL `POSTGRES_PASSWORD_FILE` (D-1, S7-D09c)
+
+Three evidence modes, kept apart:
+
+1. **Local tests on an image pulled from `dhi.io`** (P3 with P2). They describe the behaviour of the
+   digest they pulled. Until PG-01 exists, they cannot be tied to the VPS image, and they never
+   close D-1 for another digest.
+2. **Read-only inspection on the VPS** (P4). It establishes identity only (PG-01, PG-02) and proves
+   no behaviour.
+3. **Runtime tests of the exact VPS image:** PG-05 to PG-10 on the image identified by PG-01's
+   digest. They can run off the VPS on that digest, pulled by digest (PG-03), or on the VPS (P5).
+   Where they run is gate G3. D-1 closes only with this mode (contract line 275).
+
+**When E3 closes D-1.** E3 counts as complete, as the stage that closes D-1, only when the runtime
+tests of mode 3 have run on the exact VPS image: PG-01 to PG-10, with PG-04's comparison of the
+identifiers. Therefore:
+
+- local tests of an image that PG-01 does not link to the VPS image (mode 1), even one pulled by the
+  current tag, describe behaviour only. They do not complete E3 in D-1's sense;
+- the VPS inspection (mode 2, in E7a) identifies the image only. It does not complete E3;
+- a successful pull of the VPS digest (PG-03) is a precondition of mode 3 off the VPS, not evidence
+  for D-1;
+- if the exact image cannot be tested, E3 stays open and D-1 is not met.
+
+The expected outcomes below come from the source reading in contract §4.4 (lines 246-254). They are
+hypotheses to test, not results.
+
+**Login checks must use TCP with password authentication**, for example from a client container on
+the same network, as the backend connects (`compose.yaml:36`). The local socket logs in without a
+password, which is how `backup-db.sh` works (F-15), so a socket login would pass whatever the
+password is [REC].
+
+**PG-01 · Identity of the VPS image** · D-1 (1); §4.4 Image identity; criterion 2 · **BLOCKED**
+(authorization)
+- *Claim.* The image that the running `postgres-nimuairy` container was created from is identified,
+  and the relation between its identifiers is documented. They are different identifiers, read and
+  recorded separately, never treated as interchangeable:
+  - the container's `.Image`, the Docker image ID. The Engine API reference describes it as a digest
+    calculated from the image's configuration, different from `RepoDigests` (`ImageInspect.Id`);
+  - the image's `RepoDigests`: digests of registry manifests that reference the image, usually
+    present only for an image that was pulled or pushed;
+  - the digest of the `linux/amd64` platform manifest, if it is available;
+  - the digest of the multi-platform index, if it is available.
+- *Tag.* The reading also shows whether the local tag `dhi.io/postgres:18-debian13` resolves to the
+  same image ID.
+- *Evidence.* None: the digest is not known (contract line 254). F-11 suggests that the running
+  image may predate the current tag [REC].
+- *Method.* As `deploy`, with output templates only (§7.3): `docker inspect -f '{{.Image}}'
+  postgres-nimuairy`, then `docker image inspect -f '{{.Id}} {{json .RepoDigests}} {{.Created}}
+  {{json .Config.Entrypoint}}'` for that ID and for the tag.
+  - Only the image ID is sure to exist for a running container. None of the three digests is
+    assumed to be available.
+  - The kind of a digest, platform manifest or index, is not inferred from the storage driver, the
+    image store or the tag. It is recorded only as established, for example by resolving the digest
+    against the registry under PG-03 (P3). A relation that cannot be established is recorded as
+    unknown.
+  - Which identifier is compared with which, in PG-03, PG-04 and CI-03, is fixed and written into
+    the record before any comparison.
+  - The image ID is not a registry manifest digest and never stands in for one.
+- *Link to a registry digest.* The record states which of three cases applies:
+  1. **Direct.** `RepoDigests`, read from the container's image ID and not from the tag, holds a
+     registry digest. That reading links the digest to the image that the container uses.
+  2. **Independent link.** The image has no `RepoDigests`, but another documented method
+     establishes the registry digest of exactly this image. The method and its evidence are
+     recorded, and their adequacy is reviewed in E8a. An example [REC]: an image pulled by a
+     candidate digest in an isolated environment (P3, as in PG-03) has the same image ID as the
+     container's image. By the Engine API reference, the image ID is calculated from the image's
+     configuration, which includes the digests of its layers.
+  3. **No reliable link.** Neither case 1 nor case 2 shows that a registry digest corresponds to the
+     image that the container uses. The link is recorded as "unknown".
+- *PASS.* Case 1 or case 2, recorded with the time of the reading: the container's image ID; the
+  registry digest, with how it was linked; and the kind of each digest, or "unknown".
+- *STOP.* Case 3 only: the image that the container uses cannot be identified reliably. Report. No
+  D-1 test counts, and a test of an image pulled by the tag stays descriptive (§5.1, mode 1).
+- *Runs.* VPS (P4), own consent; case 2 may also need P3. *Depends on:* E0a.
+- *If negative:* D-1 cannot close, and the PostgreSQL part stays stopped (contract line 242).
+
+**PG-02 · Entrypoint comparison** · D-1 (2); §4.4 · **BLOCKED** (authorization)
+- *Claim.* The SHA-256 of the VPS image's entrypoint script, at the path that `Config.Entrypoint`
+  names, is recorded. It is compared with `00fdd153df9fe4319e7392a69f7b3453c3085d7b6a99eeb415a71a43454a5b79`
+  (catalog commit `91f77ac`, `image/postgres/bin/docker-entrypoint.sh`).
+- *Evidence.* The source reading only (contract line 246), tied to no digest (line 254).
+- *Method.* Hash the file without starting a container, for example `docker cp
+  postgres-nimuairy:<path> - | tar -xO | sha256sum`. Record the path, the hash and the method.
+- *PASS.* The hash is recorded.
+  - If it is equal, §4.4's source reading applies to this image, still as a reading.
+  - If it differs, the script of that version is read again, and the expectations of PG-05 to
+    PG-10 are revised before any result is interpreted.
+- *Runs.* VPS (P4), own consent. *Depends on:* PG-01.
+- *If negative:* the expectations change; the tests stay required.
+
+**PG-03 · The VPS digest can be pulled for testing** · D-1; §4.4 · **BLOCKED** (authorization)
+- *Claim.* The image with PG-01's digest can be pulled from `dhi.io` by digest into the test
+  environment or the D-11 job.
+- *Evidence.* None.
+- *Method.* `docker pull dhi.io/postgres@sha256:<digest>` after `docker login dhi.io`, with the
+  password given on stdin. Compare the pulled image's identifiers with PG-01's, each with the same
+  kind as fixed in PG-01: the image ID with the image ID, a registry digest with a registry digest.
+- *PASS.* The image is pulled, and the identifiers that PG-01 fixed for the comparison are equal.
+  The pull is a precondition of the exact-image tests; it is no evidence for D-1 by itself.
+- *STOP.* The digest is not available: report. The options are in gate G3; an earlier owner answer,
+  A7 [OUTSIDE-REPO], says STOP and report.
+- *Runs.* P3, own consent. *Depends on:* PG-01.
+- *If negative:* the runtime evidence for the VPS image needs a test on the VPS or a copy of the
+  image from it. Both need their own decision.
+
+**PG-04 · Digest recorded and compared in every exact-image run** · D-1; D-11; §4.4 lines 268-275;
+§8.5 · **BLOCKED** (authorization; dependency on PG-01 and CI-03)
+- *Claim.* Every run of PG-05 to PG-10 records the digest it tested and compares it with PG-01. If
+  they differ, it records both entrypoint hashes and a documented assessment of how far the results
+  transfer.
+- *Evidence.* None; the D-11 job does not exist (contract §13.2).
+- *Method.* The harness, or the CI job, writes the digests and the outcome of the comparison into
+  the evidence record or the job summary.
+- *PASS.* Every run has both. *FAIL:* a run without a recorded digest does not count.
+- *Runs.* P3 with P2, or CI. *If negative:* no result can be attributed to an image.
+
+**PG-05 · First initialization from the file** · D-1 (3a); §4.4; §8.1 · **BLOCKED** (authorization)
+- *Claim.* With `POSTGRES_PASSWORD_FILE=/run/secrets/<name>` and no `POSTGRES_PASSWORD`, an empty
+  volume initializes. A TCP login with the file's value succeeds, a wrong value is refused, and
+  `Config.Env` holds the path, not the value.
+- *Evidence.* The source reading only.
+- *Method.* A fresh named volume, a Compose `file:` secret with a test value, and a client container.
+- *PASS.* All four observations hold. *FAIL:* initialization fails, or the value is not applied.
+- *Runs.* P3 with P2; closing needs PG-03 and PG-04.
+- *If negative:* S7-D09c is not met. An alternative must be proposed and approved (contract line
+  242).
+
+**PG-06 · Existing volume, same password; restart and recreate** · D-1 (3b); §4.4 · **BLOCKED**
+(authorization)
+- *Claim.* A volume initialized under today's model, the variable with value P, starts under the file
+  model with P, and a TCP login with P succeeds. It keeps working after `docker restart` and after a
+  recreate.
+- *Evidence.* None.
+- *PASS.* Healthy, and the login succeeds at each of the three starts.
+- *Runs.* P3 with P2. *If negative:* Stage B would break the database connection; S3 stops.
+
+**PG-07 · The existing password does not change** · D-1 (4); §4.4 · **BLOCKED** (authorization)
+- *Claim.* On a volume initialized with P, a file holding a different Q leaves the password at P: P
+  still logs in over TCP, and Q is refused. PG-06 alone cannot show this, because its file holds the
+  same value.
+- *Evidence.* The source reading (contract line 251).
+- *PASS.* P accepted, Q refused, after a start and after a restart.
+- *FAIL:* Q accepted, which means the password was rotated.
+- *Runs.* P3 with P2. *If negative:* the rotation procedure (PV-01) and D-4's provisioning model
+  need review before Stage B.
+
+**PG-08 · Conflict of the variable and the file** · D-1 (3c); §4.4 · **BLOCKED** (authorization)
+- *Claim.* A non-empty `POSTGRES_PASSWORD` together with `POSTGRES_PASSWORD_FILE` makes the container
+  exit with an error before it serves, on a fresh volume and on an existing one. The log shows no
+  value; the marker search finds none.
+- *PASS.* It exits in both cases, and no value is logged.
+- *Runs.* P3 with P2. *If negative:* if it starts, the variable's precedence must be read before the
+  D-3 reset can be relied on. If it logs the value, LM-04 fails.
+
+**PG-09 · Missing file, unreadable file, directory at the path** · D-1 (3d); §4.4 · **BLOCKED**
+(authorization)
+- *Claim.* Each of the three cases stops the container, on a fresh volume and on an existing one:
+  "every start", not only at initialization (contract line 249).
+  - Unreadable means a file with mode `0600` owned by a UID other than 70.
+  - Directory means a directory at the source path.
+- *PASS.* All six combinations stop with a non-zero exit, with no fallback.
+- *Runs.* P3 with P2, on a Linux engine (PV-09). *If negative:* a start with an unintended or empty
+  password; S3 stops.
+
+**PG-10 · Line endings** · D-1 (3e); §4.3 line 200; §4.4 · **BLOCKED** (authorization)
+- *Claim.* For file contents `P`, `P\n`, `P\r\n`, `P\n\n` and `P\r`, the password applied at
+  initialization is recorded, by TCP login attempts with each candidate value.
+  - The source reading expects `P`, `P`, `P\r`, `P` and `P\r`.
+  - The results are compared with BE-11 for the shared database password file.
+- *PASS.* Every case is recorded. This item characterizes behaviour: the protection is BE-13.
+- *If negative:* results that differ from the source reading go back to the owner, because they
+  change D-13's rationale.
+- *Runs.* P3 with P2.
+
+**PG-11 · Backup scripts after the migration** · derived, not a contract item [REC]; related to §8.3
+and §5.1 · **BLOCKED** (dependency: implementation; DHI)
+- *Claim.* `backup-db.sh`, which every deploy runs before it changes `.env`, and
+  `verify-db-backup.sh` still work under the file model. They depend on the local socket and on
+  `POSTGRES_USER` and `POSTGRES_DB` (F-15).
+- *PASS.* A dump, its read-back and the restore smoke test pass against PG-06's volume.
+- *Runs.* P3 with P2 (E6).
+- *If negative:* every deploy stops at its backup step (`deploy-on-vps.yml:133-135`).
+
+### 5.2 Backend: configuration tree and validation (D-2, D-13)
+
+D-13 sets two layers:
+
+- **Provisioning** checks the raw input (BE-13).
+- **The backend** checks the effective property value (BE-12).
+
+Spring Boot can drop one trailing LF or CRLF before the backend sees the value (contract line 202).
+BE-12 therefore cannot catch everything, and BE-13 is the only guard for the files it writes.
+
+Tests run at two levels:
+
+- **JVM level:** the backend's own test suite (`./mvnw test`), in CI's `backend` job.
+- **Image level:** the backend image with a mounted configuration tree, on a Linux engine.
+
+The harness results of 2026-12-17 (contract lines 590-596) are cited where they apply [PRIOR]. They
+come from Spring Boot 4.1.1 on Windows, binding the application's own YAML. They close no item.
+
+**BE-01 · The import as approved** · D-2; §4.3 lines 162-167, 213 · **BLOCKED** (dependency)
+- *Claim.* In the production render, the backend has `SPRING_CONFIG_IMPORT=configtree:/run/secrets/`
+  exactly, with no `optional:`. The base, development and observability files do not set it.
+- *Method.* The render check of CO-02. *PASS:* the value is exact and appears only through the
+  production overlay.
+- *Runs.* P2 and CI-01. *If negative:* D-2 is not implemented as approved.
+
+**BE-02 · A missing location fails the start** · D-2; §8.1; criterion 3 · **PARTIALLY VERIFIED**
+- *Claim.* Without `/run/secrets/`, the backend fails to start with
+  `ConfigDataLocationNotFoundException`. This is a case separate from BE-03.
+- *Evidence.* The harness observed a failed start [PRIOR, contract line 593], on Windows and not
+  with the image.
+- *Missing.* The test at image level, on a Linux engine, with no secret mounted at all: with Compose
+  secrets, the directory exists as soon as any one is mounted [REC].
+- *Runs.* P2 (E1). *If negative:* the import does not fail fast; D-2 fails.
+
+**BE-03 · A missing file fails the start, for each secret** · D-2; §4.3 lines 169-175 · **BLOCKED**
+(dependency)
+- *Claim.* For `spring.datasource.password` and for `jwt.secret` separately, a missing file in an
+  existing `/run/secrets/` fails the start.
+- *Evidence.* The harness shows the gap: the backend started with the literal placeholder (contract
+  line 594). A mechanism is needed.
+- *PASS.* Both cases fail at start, through the explicit check. *Runs.* P2 at both levels, and CI-05.
+
+**BE-04 · An unreadable file fails the start, for each secret** · D-2; §8.1 · **PARTIALLY
+VERIFIED**
+- *Claim.* A file that UID 65532, with the GID observed in PV-05, cannot read fails the start.
+- *Evidence.* The start failed at binding on Windows [PRIOR, line 593], where permissions work
+  differently.
+- *Missing.* A Linux file with mode `0600` and another owner, at image level, for each secret.
+- *Runs.* P2 (E2).
+
+**BE-05 · A directory at the path fails the start, for each secret** · D-2 · **BLOCKED**
+(dependency)
+- *Claim.* A directory where the secret's file should be fails the start.
+- *Evidence.* The harness shows the gap: the backend started (line 594).
+- *Runs.* P2 and CI-05.
+
+**BE-06 · An empty or blank value fails the start, for each secret** · D-2; §4.3 line 173 ·
+**BLOCKED** (dependency)
+- *Claim.* An empty file, a file of spaces or tabs only, and a file of line endings only each fail
+  the start.
+- *Evidence.* The harness bound the empty value [PRIOR, line 594].
+- *Note.* These cases overlap BE-12. Record each item's result separately.
+
+**BE-07 · No fallback** · D-2; §4.3 line 175 · **BLOCKED** (dependency)
+- *Claim.* For each secret, none of the failure cases ends in a start with one of the fallbacks:
+  - the placeholder of `application-docker.yml`;
+  - the default `jwt.secret` of `application.yml:14`;
+  - a legacy environment variable.
+- *Method.* For each case, a positive control shows that the fallback would otherwise be bound.
+- *Runs.* P2 and CI-05.
+
+**BE-08 · Legacy sources cannot override the files** · D-2; §4.3 line 222; §8.1; §8.5 ·
+**BLOCKED** (dependency)
+- *Claim.* In the production render, the backend has no source ranked above config data that sets
+  either property. Spring Boot's documented order puts config data below OS environment variables,
+  Java system properties, `SPRING_APPLICATION_JSON` and command-line arguments.
+  - No environment variable binds to either property. At least `SPRING_DATASOURCE_PASSWORD` and
+    `JWT_SECRET`; the full list comes from Spring Boot's relaxed binding rules, confirmed by a test.
+  - No `SPRING_APPLICATION_JSON`.
+  - No `-D` for these properties in `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, the entrypoint or the
+    command.
+  - No `--` arguments for them.
+- *Evidence.* The harness confirms the risk: a variable won over the import (line 592). An earlier
+  owner answer, A1 [OUTSIDE-REPO], relies on the render check with a negative control, not on
+  detection at runtime.
+- *Method.* The render check, plus a behavioural test that records which source wins when one is
+  present.
+- *Runs.* P2 and CI-01.
+
+**BE-09 · Ignoring missing locations is not configured** · D-2; §4.3 line 204; §8.5 · **BLOCKED**
+(dependency)
+- *Claim.* `spring.config.on-not-found=ignore` is set by none of these:
+  - the environment variables `SPRING_CONFIG_ON_NOT_FOUND` and `SPRING_CONFIG_ONNOTFOUND`;
+  - the content of `SPRING_APPLICATION_JSON`;
+  - `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS`;
+  - the entrypoint or the command;
+  - the image's `Config.Env`;
+  - `application*.yml`.
+- *Evidence.* The harness showed each vector taking effect (line 595). The repository sets none
+  today (F-09).
+- *Runs.* P1 and P2; CI-01 for the render and an image check.
+
+**BE-10 · Development and test configurations unaffected** · D-2; §4.3 line 213; §5.1 (3) ·
+**BLOCKED** (dependency)
+- *Claim.* `./mvnw test` passes without secret files. The development render has no import. The
+  local stack starts with its defaults.
+- *Runs.* P2 and CI.
+
+**BE-11 · Spring Boot's handling of line endings** · D-13; §4.3 line 200 · **PARTIALLY VERIFIED**
+- *Claim.* With the Spring Boot version in `pom.xml`, on Linux, the configuration tree removes one
+  trailing LF or CRLF only when it is the only line break. It keeps `\n\n`, `\r\n\r\n`, a lone `\r`,
+  spaces and tabs.
+- *Evidence.* The harness, on Windows with 4.1.1 [PRIOR].
+- *Missing.* A run on Linux, and a new run after any Spring Boot upgrade.
+- *Runs.* P2 (E1).
+
+**BE-12 · The backend's explicit validation** · D-13; §4.3 lines 188-198; §8.1; criterion 19 ·
+**BLOCKED** (dependency)
+- *Claim.* For each secret, the effective value is checked before the JWT key is built or a database
+  connection is made:
+  - empty fails the start;
+  - whitespace only fails the start;
+  - a value that contains CR or LF fails the start. File `P\n\n` gives `P\n\n`, and file `P\r` gives
+    `P\r`: both fail;
+  - file `P\r\n` gives `P`, which is accepted. That is the documented limit;
+  - ` P ` is accepted with its spaces, because there is no trim;
+  - `P` is accepted unchanged.
+  - Each failure is the backend's own explicit error. It names the property and never shows the
+    value.
+- *Runs.* P2 at both levels, and CI-05.
+
+**BE-13 · Provisioning's check of the input** · D-13; §4.3 lines 179-186; §7; §8.1; criterion 19 ·
+**BLOCKED** (dependency: the procedure)
+- *Claim.* For each secret:
+  - an input without CR or LF is written unchanged, with no trailing CR or LF (byte length and last
+    byte checked);
+  - an input with a CR, with an LF, or with a CRLF anywhere is rejected before any write;
+  - a rejection leaves the target as it was: absent if it was absent, unchanged if it existed.
+    Both starting states are tested;
+  - ` P ` is stored unchanged.
+- *Runs.* P2 (E2), test values only.
+- *Note.* D-13 covers the two backend secrets only; for the tunnel token, see G14.
+
+### 5.3 Compose: resets, file order and versions (D-3, D-14, D-15)
+
+**Fixture versus target.** The renders of 2026-12-17 used `target.prod.yaml`, a fixture outside
+the repository, in place of `compose.prod.yaml` (contract lines 152, 660). Evidence for the real
+files starts when Stage A changes `compose.prod.yaml`.
+
+**Rendering rule** [REC]: render with `DOCKER_HOST` on a closed loopback port, an empty
+`DOCKER_CONFIG` and test values, as in contract line 628, and print key names only. A render of the
+production files with real values prints the secrets (§7.3).
+
+**CO-01 · The resets in the second file** · D-3; §4.2 lines 140-148 · **BLOCKED** (dependency)
+- *Claim.* `compose.prod.yaml` has `!reset null` for `POSTGRES_PASSWORD` on postgres, and for
+  `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` on the backend.
+- *Runs.* P1 and CI-01.
+
+**CO-02 · The real production render is clean** · D-3; §4.5; §8.1; criterion 8 · **BLOCKED**
+(dependency)
+- *Claim.* In the render of `compose.yaml` and `compose.prod.yaml`, in the deploy's order, no service
+  has `POSTGRES_PASSWORD`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` or `TUNNEL_TOKEN`, nor the
+  sources of BE-08 and BE-09. This holds with the legacy `.env` values present, as D-9 keeps them,
+  and after they are removed.
+- *Evidence.* The fixture rendered clean in A2 and A4 [PRIOR, §8.8]. The real file has not been
+  rendered.
+- *Runs.* P2 and CI-01.
+
+**CO-03 · The check cannot pass vacuously** · D-3; §8.5 · **BLOCKED** (dependency)
+- *Claim.* Each negative control fails the check:
+  - each of the three resets removed;
+  - each legacy variable added back;
+  - `TUNNEL_TOKEN` added;
+  - an `optional:` prefix;
+  - each vector of BE-09;
+  - a reset moved into a third file, per D-14.
+- *Evidence.* On the fixture, the controls caught every regression. A reset in a third file
+  introduced none, because it had no effect (line 597).
+- *Runs.* P2 and CI-01.
+
+**CO-04 · The expected secrets and mounts** · §4.2; §4.5; §8.5 · **BLOCKED** (dependency)
+- *Claim.* The render has top-level `secrets:` with `file:` paths in the location of D-5, and:
+  - postgres has only the database password, and `POSTGRES_PASSWORD_FILE` points to it;
+  - the backend has the database password and the JWT secret;
+  - cloudflared has only the token, and its command has `--token-file` with that path and no
+    `--token`;
+  - the frontend has none.
+- *Runs.* P2 and CI-01.
+
+**CO-05 · One two-file list everywhere** · D-14; §4.2 line 152; criterion 20 · **BLOCKED**
+(dependency)
+- *Claim.* The production list is the same two files, in the same order, everywhere, and the D-3
+  resets are in the second file:
+  - the deploy workflow (F-05);
+  - CI's checks;
+  - the README's advice to set `COMPOSE_FILE=compose.yaml:compose.prod.yaml` (`README.md:69-71`);
+  - every manual procedure.
+- *Evidence.* The current list is confirmed (F-05).
+- *Runs.* P1 and CI-02.
+
+**CO-06 · The reset rule on v5.6.1** · D-14; §8.8 · **PARTIALLY VERIFIED**
+- *Claim.* A key-level `!reset null` in file N takes effect only when at most one of files 1 to N−1
+  defined the service's `environment` or `labels`.
+- *Evidence.* Renders on v5.6.1, with the fixture and synthetic files [PRIOR, §8.8].
+- *Missing.*
+  - The owner's evaluation of whether this explains the behaviour (line 684).
+  - Whether a container created by `up` matches the render. The render is not a runtime test; one
+    `up` on a Linux engine, in E2, compares the created container's environment and labels with
+    the render [REC].
+- *Runs.* P2.
+
+**CO-07 · The same cases on v5.6.0** · D-15; §8.8 line 623; criterion 21 · **BLOCKED**
+(environment)
+- *Claim.* Cases T03 to T21 and O1 to A7 give the same results on v5.6.0. Each record names the exact
+  version.
+- *Method.* The official v5.6.0 release binary, verified by its checksum and obtained with the
+  owner's agreement, run on the same inputs, its output compared with v5.6.1's. The alternative is a
+  run by the operator on the VPS, with synthetic files only (G5).
+- *Runs.* P2, or P4 with P5.
+
+**CO-08 · Versions on the VPS today** · D-15; criterion 21 · **BLOCKED** (authorization)
+- *Claim.* The Docker Engine and Compose versions that `deploy` uses are read again.
+- *Evidence.* The last readings, 2026-11-12 and 2026-11-22 (§3) [PRIOR].
+- *Method.* `docker version --format '{{.Client.Version}} {{.Server.Version}}'` and `docker compose
+  version`, as `deploy`.
+- *Runs.* P4 (E7a), and again before Stage B.
+
+**CO-09 · The file order of manual commands on the VPS** · D-14; §4.2 · **BLOCKED** (authorization)
+- *Claim.* Only the line `COMPOSE_FILE=` of the VPS's `.env`, if present, is read. It lists
+  `compose.yaml:compose.prod.yaml`, or there is no such line.
+- *Method.* `grep '^COMPOSE_FILE=' /var/nimuairy/.env`, which prints that one line, a non-secret
+  one.
+- *Runs.* P4 (E7a). *If negative:* manual commands use another list; finding for the owner.
+
+**CO-10 · The Compose version in CI** · D-15; §8.8 ("CI: not recorded") · **NOT VERIFIED**
+- *Claim.* The Compose and Engine versions of the runner that executes the render and runtime checks
+  are known for each run.
+- *Method.*
+  - Indirect, read-only: a recent CI run's "Set up job" log names the runner image and its version,
+    and that image's published software list names the Compose version.
+  - Direct: a CI step prints `docker compose version` (E5).
+  - Runner images change often, so the version must be recorded in each run.
+- *Runs.* P1, then CI.
+
+**CO-11 · The version checked at deployment** · D-15; criterion 21 · **BLOCKED** (dependency)
+- *Claim.* Before it changes `.env`, the deploy, and its rollback path, confirm that the VPS's Compose
+  version is one on which CO-06 and CO-07 confirmed the behaviour. Otherwise it stops.
+- *Runs.* CI (E5), then E6. *Depends on:* CO-07.
+
+### 5.4 Provisioning, permissions and access (D-4, D-5)
+
+The work is split four ways:
+
+- **static:** the procedure's text, the render and the repository;
+- **local:** a controlled Linux environment;
+- **runtime:** containers on a Linux engine;
+- **VPS:** read-only readings after Stage B's provisioning.
+
+File modes need a Linux file system: on this workstation, WSL's own file system or an isolated
+Docker-in-Docker engine, not a Windows path.
+
+**PV-01 · Documented procedures** · D-4; §7 lines 442-460; criterion 5 · **BLOCKED** (dependency)
+- *Claim.* Provisioning, updating and rotation are written and reviewed, for each consumer. By §4.4's
+  reading, PostgreSQL uses the file only when it initializes a new database, so a rotation is not a
+  file change alone (§7 line 460; PG-07).
+- *Runs.* P1 review.
+
+**PV-02 · Hygiene of the procedure** · §4.1 lines 96-99; §7 lines 466-472 · **BLOCKED**
+(dependency)
+- *Claim.* When the procedure runs with a marker test value:
+  - the value is in no process's arguments (`/proc/*/cmdline` sampled during the run), no shell
+    history, no output and no artifact;
+  - temporary files have mode `0600` in a `0700` directory;
+  - a file is replaced atomically, by a rename on the same file system;
+  - the last working set stays until the new files are validated;
+  - a run interrupted at each step leaves the old file or the new one, never a partial one.
+- *Runs.* P2 (E2).
+
+**PV-03 · GitHub holds no application secret** · D-4; D-11; §7 line 476; §8.5 · **NOT VERIFIED**
+- *Claim.* The repository's and the `production` environment's Actions secrets, and the Dependabot
+  store that `security.yml:136-137` mentions, hold only infrastructure and registry credentials
+  (F-08, F-20, F-21). None holds an application secret.
+- *Method.* `gh secret list`, `gh secret list --env production`, `gh secret list --app dependabot`:
+  names only. Values cannot be read, so the names and the owner's statement are as far as the
+  evidence goes.
+- *Runs.* P1 with the owner's OK, because it uses the owner's GitHub credentials.
+
+**PV-04 · The host's directory and files** · D-5; §4.1 lines 103-109; §8.2; criterion 6 ·
+**BLOCKED** (dependency)
+- *Claim.* `/var/nimuairy/secrets/` is `deploy:deploy`, mode `0700`. Each file is regular, not
+  empty, `deploy:deploy` and `0644`.
+- *Method.* `stat` only, as in the Grafana block (`OBSERVABILITY_PRODUCTION.md:430-454`).
+- *Runs.* P2 (E2) first, then on the VPS after provisioning (E7b).
+
+**PV-05 · The processes' effective UID and GID** · D-5; §4.1 lines 110-116; §8.2; criterion 6 ·
+**NOT VERIFIED**
+- *Claim.* Observed, not declared: postgres 70/70; the backend UID 65532 and the GID observed; and
+  cloudflared 65532/65532. Supplementary groups are recorded as well.
+- *Method.* On the host, `docker inspect -f '{{.State.Pid}}' <container>`, then `grep -E
+  '^(Uid|Gid|Groups):' /proc/<pid>/status`. The backend's image has no shell (F-12), so `docker exec`
+  cannot do this. The smoke test reads the same fields of Alloy's PID 1 from inside Alloy, which has
+  a shell (`observability-smoke-test.sh:545-550`).
+- *Runs.* P2 now (E2); the VPS part is BLOCKED (authorization), in E7b.
+
+**PV-06 · Each process reads its own secrets** · D-5; §8.2; criterion 6 · **BLOCKED** (dependency)
+- *Claim.* The backend starts from the files, and a login works; PostgreSQL initializes (PG-05);
+  cloudflared reads its file (CF-01).
+- *Method.* Negative control: the same files with mode `0600` and another owner fail (BE-04,
+  PG-09).
+- *Runs.* P2 and P3 (E2, E3).
+
+**PV-07 · Which secrets each container has, read-only** · D-5; §4.1 lines 118-124; §8.2;
+criterion 6 · **BLOCKED** (dependency)
+- *Claim.* For every container of both projects:
+  - postgres has only the database password;
+  - the backend has the database password and the JWT secret;
+  - cloudflared has only the token;
+  - the frontend and the observability stack have none;
+  - every secret mount is read-only.
+- *Method.* `docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}} rw={{.RW}}{{println}}{{end}}'`.
+  A write attempt from PostgreSQL's shell must fail.
+- *Runs.* P2 (E2), then VPS (E7b).
+
+**PV-08 · The LXC maps UIDs 70 and 65532** · D-5 · **PARTIALLY VERIFIED**
+- *Claim.* The user namespace maps the IDs that the processes use.
+- *Evidence.* S6's P1 read `0 100000 65536` for both maps [PRIOR], which covers 0 to 65535. That
+  reading is not current (`S6_DESIGN_CONTRACT.md:4405`).
+- *Runs.* P4 (E7a), read again.
+
+**PV-09 · A missing source file at `up`, on a Linux engine** · §4.2 line 136 · **NOT VERIFIED**
+- *Claim.* What `up` does when a secret's source file is missing is recorded: Compose refuses, or
+  Docker creates a directory. Docker Desktop creates a directory (comment in
+  `observability/compose.prod.yaml:72-75`). The test uses the VPS's Engine and Compose versions.
+- *Runs.* P2 (E2).
+- *Why it matters:* it decides which case of PG-09 and BE-05 production can meet.
+
+**PV-10 · Secrets outside Git and artifacts** · §4.1 lines 92-93 · **BLOCKED** (dependency)
+- *Today.* Nothing in the repository protects a root `secrets/` directory: `.gitignore` does not
+  cover it, and `git check-ignore` matches nothing for a path in it (F-10). A repository-relative
+  path such as `./secrets/` is therefore not protected until Stage A changes `.gitignore`. No file
+  under `secrets/` is tracked (`git ls-files -- secrets` lists nothing at `8b338ae`).
+- *Claim, as Stage A requirements:*
+  - **Ignored.** The root `.gitignore` explicitly ignores the directory that the implementation
+    chooses for secret files, including a repository-relative form such as `./secrets/`.
+  - **Checked.** `git check-ignore -v` names that rule for a test file name in the directory, and
+    matches nothing for a path outside it (positive and negative control).
+  - **Not tracked.** `git ls-files` lists no file in that directory and no file with a secret
+    file's name. Ignoring applies to untracked files only: a file that is already tracked stays
+    tracked until it is removed from the index (`git rm --cached`), and that removal does not take
+    it out of the history. A tracked or committed secret file is a finding for the owner, which
+    `.gitignore` does not close.
+  - **Not in archives or artifacts.** The deploy copies named files only
+    (`deploy-on-vps.yml:108-112`). The image build contexts are `frontend` and `nimuairy-api`, not
+    the repository root (`build-and-push.yml:25-27`, `:73`; `security.yml:151-153`, `:169`). The CI
+    artifacts upload named paths only (`ci.yml:100-105`; `security.yml:217-224`). Each is checked
+    again after Stage A, and a marker search of the S3 test runs' logs and artifacts finds no test
+    value (RB-05).
+- *Runs.* P1, then CI. Changing `.gitignore` is a repository change under G1; this plan makes none.
+
+### 5.5 Normal rollback (D-6, D-7)
+
+**RB-01 · The minimum image, identified** · D-6; §6.1 line 369; criterion 11 · **BLOCKED**
+(dependency)
+- *Claim.* The minimum supported backend image, an `APP_SHA`, is documented with the criteria it
+  meets. Whether those criteria include D-2's fail-fast and D-13's validation, besides the import, is
+  gate G13; an earlier owner answer, A2 [OUTSIDE-REPO], says yes.
+- *Runs.* P1.
+
+**RB-02 · The minimum image works** · D-6; §8.4; criterion 11 · **BLOCKED** (dependency)
+- *Claim.* On the target configuration (files, no legacy variables), that image starts, binds both
+  secrets from the files, connects to the database, serves logins and passes its health check. Under
+  G13 it also passes BE-03 to BE-07.
+- *Note.* The source reading that an older image could read the tree (contract line 224) is no
+  claim of compatibility.
+- *Runs.* P2 with P3 (E6).
+
+**RB-03 · The set prepared before the deploy** · D-7; §5.3; §6.1 lines 380-386; §7 lines 456-458 ·
+**BLOCKED** (dependency)
+- *Scope.* D-7 lists what the rollback restores: the previous application image, the previous
+  Compose manifests, the appropriate environment configuration, and "the previous secret file set
+  and provisioning state" (contract lines 382-385). §5.3 names the provisioning state separately
+  (line 352). This plan checks that last item as two elements, so that each can be verified; D-7
+  itself is not extended. D-7's fifth item, service recreation and post-rollback verification, is
+  an action, not a state; RB-04 checks it.
+- *Claim.* Before the deploy it protects starts, the VPS holds a recorded state of five elements,
+  which the local procedure can restore:
+  1. **The application image:** the previous `APP_SHA`.
+  2. **The Compose manifests:** the previous `compose.yaml` and `compose.prod.yaml`, with their
+     hashes.
+  3. **The environment configuration:** `.env`, its non-secret keys by value and its secret key
+     names by presence. While D-9 keeps legacy values in it, the whole file is compared by exit
+     status.
+  4. **The secret file set:** the content of each secret file, compared by exit status with the
+     prepared copy.
+  5. **The provisioning state:** the set's completeness (every expected file present, none extra);
+     the directory and the files' locations; their file types, owners and modes (D-5); which
+     prepared set is active, if the procedure switches between sets; and the documented local
+     procedure that restores the set. Whether it switches sets or restores copies is an
+     implementation decision (contract line 458).
+- *Other deployment files, not a D-7 element.* The deploy also copies files that are not Compose
+  manifests: today `scripts/backup-db.sh` (DX-6). D-7 does not name them. Their restoration may
+  still matter for a coherent deployment, since every deploy runs that script before it changes
+  `.env` (F-15). RB-03 records their state, with hashes, separately from the five elements [REC].
+  Whether the rollback must restore them is the owner's decision; until then, they are no part of
+  RB-03's or RB-04's PASS.
+- *Method.* The secret files and `.env` are compared by exit status only (`cmp -s`, `grep -q`). No
+  secret value and no hash of one is printed, test values included (§7.3). Owners, modes and types
+  come from `stat`. The Compose manifests hold no secret and may be compared by hash.
+- *PASS.* Each of the five elements has a recorded state, and the procedure names the prepared set
+  it would restore. *FAIL:* an element has no recorded state, or the set was prepared only after
+  the deploy started.
+- *Runs.* P2 (E6).
+
+**RB-04 · Rollback after a controlled failed transition** · D-7; §5.3; §6.3; §8.4; criterion 11 ·
+**BLOCKED** (dependency; decision G11)
+- *Claim.* In G11's environment, a deploy that is made to fail starts the automated rollback. The
+  record compares each of RB-03's five elements in three states, by RB-03's methods: S0, the
+  prepared set before the attempt; S1, after the failed transition; S2, after the rollback.
+  - S1 differs from S0 in every element; otherwise "restored" would show nothing.
+  - S2 equals S0 in every element.
+  - RB-03's other deployment files are recorded in the same three states, as observations only.
+  - The rollback recreates the services and passes the post-rollback verification: health, the
+    smoke URL, the `Config.Env` check of ST-02 and the mounts.
+  - The record lists the exact versions, the states, the operations and the results (contract
+    line 359).
+  - The workflow does not rely on `APP_SHA` alone; today it does (F-07).
+- *Runs.* P2 (E6).
+
+**RB-05 · No value passes through Actions** · D-4; D-7; §8.4 line 547 · **BLOCKED** (dependency)
+- *Claim.* With a unique marker in each test secret file, the logs and the artifacts of RB-04's
+  workflow runs contain none of them. No step reads a secret file's content.
+- *Method.* Download the logs and artifacts and search them for the markers; print counts only.
+- *Runs.* P2 (E6).
+
+### 5.6 Emergency fallback (D-8, D-9, D-10)
+
+**EM-01 · The emergency procedure, demonstrated** · D-8; §6.2; criteria 12 and 15 · **BLOCKED**
+(dependency)
+- *Claim.* In a controlled environment, from the file model, a failure of the first Stage B is
+  simulated, and the procedure runs in order:
+  1. the failure is recorded;
+  2. the model based on variables is restored from the kept legacy values, which are test values;
+  3. the state of the deployment and the configuration is documented;
+  4. application log collection is disabled (EM-04, EM-05);
+  5. the file model is restored;
+  6. the exception is closed explicitly.
+- *Runs.* P2 (E6). Criterion 12 allows "tested or otherwise demonstrated in a controlled
+  environment".
+
+**EM-02 · The legacy files on the VPS now** · D-9; §5.2 line 341 · **BLOCKED** (authorization)
+- *Claim.* For each of `.env`, `.env.bak` and `.env.failed`: whether it exists, its owner and mode,
+  and which secret key names it holds. Names only, never values.
+- *Method.* `stat`; `grep -c '^POSTGRES_PASSWORD=' <file>`, and the same for each key.
+- *Background.* `.env.bak` appears only when an `APP_SHA` line already existed
+  (`deploy-on-vps.yml:146-147`); `.env.failed` only after a rollback (`:201`).
+- *Runs.* P4 (E7a).
+
+**EM-03 · Kept until Stage B is verified, then removed** · D-9; criterion 14 · **BLOCKED**
+(dependency)
+- *Claim.* The legacy values stay until Stage B is verified. They are then removed from all three
+  files; the key name counts fall to 0, and the application stays healthy.
+- *Runs.* P6 (after Stage B).
+
+**EM-04 · How the label is removed** · D-10; D-14; §6.2 lines 422-428 · **BLOCKED** (dependency:
+decision G7)
+- *Claim.* The form that removes `observability.logs=true` from the backend and the frontend is
+  decided. Its render, in the fallback's file order, shows the label gone from both, without a
+  key-level reset in a third or later file.
+- *Runs.* P1 and P2.
+
+**EM-05 · Collection stops** · D-10; §8.4 line 549; criterion 12 · **NOT VERIFIED**
+- *Claim.* In a controlled environment with the observability stack and the development overlay
+  that labels the backend and the frontend:
+  - before the removal: a marker line from each container reaches Loki (the precondition);
+  - after the removal: Alloy keeps running, with `StartedAt` unchanged; a new marker line from each
+    application container does not reach Loki within a stated window; a container that is still
+    labelled does reach it in the same window (the positive control).
+- *Note.* Before S7 no VPS container carries the label (F-18), so on the VPS the check shows that no
+  application log is collected (contract line 418).
+- *Runs.* P2 (E6). The result is specific to a form and is final only after G7.
+
+**EM-06 · The labels return only with the file model** · D-10 · **BLOCKED** (dependency)
+- *Claim.* In EM-01's sequence, the labels come back only after the file model is back.
+- *Runs.* P2.
+
+### 5.7 CI (D-11, §8.5)
+
+**CI-01 · Render checks on every relevant change** · §8.5; criteria 8 and 10 · **BLOCKED**
+(dependency)
+- *Claim.* CO-02, CO-03, CO-04, BE-01, BE-08 and BE-09 run on every pull request that touches the
+  Compose files, the backend or the workflows. The `observability` job's filter already covers the
+  Compose files, and the limits check already renders the production files (F-19). Where the checks
+  live is an implementation decision.
+
+**CI-02 · The file list checked** · D-14; §8.5; criterion 20 · **BLOCKED** (dependency)
+- *Claim.* A check fails when the deploy's list (F-05) differs from the list the render checks use,
+  or when the production list gains a third file.
+
+**CI-03 · The exact-image job** · D-11; §8.5 lines 568-576 · **BLOCKED** (dependency; PG-01)
+- *Claim.* A separate job:
+  - runs on changes to the Compose files, the backend or the job itself;
+  - is skipped for fork pull requests (F-20);
+  - references only `secrets.DHI_USERNAME` and `secrets.DHI_TOKEN`, and no `secrets: inherit`;
+  - runs PG-05 to PG-10 with test values new in each run;
+  - records the digest and the comparison (PG-04), and the Compose and Engine versions.
+- *Recommendation* [REC]: pull by the VPS's digest, which is not a secret and can be committed, not
+  by the tag (G4).
+
+**CI-04 · Test values only** · §8.4 line 551; §8.5 line 566 · **BLOCKED** (dependency)
+- *Claim.* Every secret value in CI is generated for the run and masked before use, as `ci.yml:164-171`
+  does for Grafana's password. A review confirms that the S3 jobs reference no other secret.
+
+**CI-05 · Backend tests in CI** · §8.5 line 562; criterion 10 · **BLOCKED** (dependency)
+- *Claim.* The JVM-level tests of BE-02 to BE-12 run in `./mvnw test` (`ci.yml:107-124`). The
+  image-level tests run in a job with a Linux engine.
+
+### 5.8 The four requirements that D-12 keeps
+
+D-12's residual exposure, `/proc/1/environ` in the PostgreSQL container, is an accepted limitation
+and is recorded as such (ST-03). It is not a test. The four requirements below remain (contract
+§4.6, §8.2; criterion 16).
+
+**LM-01 · The password is not in `Config.Env`** · D-12 (1) · **BLOCKED** (dependency)
+- *Claim.* No container's `Config.Env` holds the database password; postgres and the backend are
+  checked first.
+- *Method.* Key names, plus a value check that prints nothing: `docker inspect -f '{{range
+  .Config.Env}}{{println .}}{{end}}' <container> | grep -cF -f <secret file>` must give 0. The file
+  is first checked to hold a single non-empty line.
+- *Runs.* P2, then VPS (ST-02).
+
+**LM-02 · Alloy and the proxy cannot read the PostgreSQL container's `/proc/1/environ`** · D-12 (2)
+· **PARTIALLY VERIFIED** (scope A only)
+- *Two scopes, kept apart:*
+  - **A. Alloy, through the proxy's restricted HTTP API.** The proxy's allowlist limits what it
+    serves to its client. Tests can show this.
+  - **B. A compromise of the proxy process itself.** The proxy holds the Docker socket, which is
+    root-equivalent. Its allowlist limits the requests it forwards, not what its own process could
+    send to the socket. Its user, read-only file system and dropped capabilities "limit what a flaw
+    in the proxy process could do, nothing more" (`OBSERVABILITY.md:713-716`).
+- *Claim (A).*
+  - Through the proxy's API, every request that could return that file is refused: archive, export,
+    exec (PX-03 to PX-07, PX-09).
+  - Alloy has no other way to it: no host PID namespace, no bind mount of `/proc` or of the secrets
+    (F-17), and its `/proc` shows only its own processes.
+- *Evidence (A).* The repository configuration (F-16, F-17). CI's refusals of `GET` on archive and
+  of `POST`, `PUT` and `DELETE` [CI].
+- *Missing (A).* Export and exec; the target path; the VPS instance.
+- *Scope B.* PX-03 to PX-09 test the HTTP API only. They are no evidence that a compromised proxy
+  process could not use the Docker API beyond its allowlist, and must not be presented as such. No
+  configuration of the proxy bounds B either. Read literally, D-12 (2) names the proxy (DX-5), so
+  scope A's evidence alone does not show that requirement met. Whether it covers B, and what follows
+  if it does, is gate G8, for the owner.
+
+**LM-03 · Only postgres and the backend have the password file** · D-12 (3) · **BLOCKED**
+(dependency)
+- *Claim.* Of all the containers, only those two mount the database password file (PV-07). The host
+  access of `deploy` and `root` is documented, not treated as a failure (contract line 523).
+
+**LM-04 · The password is not in logs or process arguments** · D-12 (4) · **BLOCKED** (dependency)
+- *Claim.*
+  - With unique test values, the logs of postgres, the backend and cloudflared contain none, nor
+    does Loki when it collects them, in every case: first initialization, restart and failed starts
+    (PG-08, PG-09, BE-03 to BE-07).
+  - No process in these containers has the value in its arguments.
+- *Note.* On the VPS, with the real value, see G15.
+
+### 5.9 Docker Socket Proxy access (§8.7)
+
+Three environments, kept apart:
+
+1. **Local, controlled (P2):** the observability stack with the proxy's repository configuration,
+   and application containers with test secrets mounted. Requests come from a probe in Alloy's
+   network namespace, as in the smoke test.
+2. **CI:** the existing smoke test covers part of this on a Linux engine (F-19). Extending it is a
+   change to the repository, made with the implementation (E5).
+3. **VPS:** the configuration can be read (P4). Any behaviour test there needs a probe container
+   (P5), and the smoke test must never run on the VPS (`OBSERVABILITY_PRODUCTION.md:799-806`).
+   See G9.
+
+Results hold only for the proxy configuration tested: the image digest, the exact flags and no
+`SP_*` variables. Access to `Config.Env`, or to the secret paths that an inspect shows, is not
+access to the contents of secret files (contract line 606). They describe the HTTP API that the
+proxy serves, not what a compromised proxy process could do (LM-02, scope B; G8).
+
+**How a PX run is evaluated** [REC]. The contract requires that the requests of §8.7 (2) be
+refused, not that a particular status code be returned. A run is evaluated in this order:
+
+1. **The positive control (PX-02).** From the same probe, before and after the requests of PX-03 to
+   PX-07 and PX-09, the allowed container list is requested: `GET /v1.N/containers/json`. The
+   proxy refuses the path without a version prefix (`observability-smoke-test.sh:602`). The control
+   names a known, running container, whose full 64-hex ID is obtained independently of the proxy
+   under test, for example by the harness directly from the engine. Without `all=1` the list holds
+   running containers only, so a stopped container would make the control fail for the wrong
+   reason. The control passes only with a `2xx` answer from Docker Engine that contains that ID.
+   That shows that the proxy is reachable and forwards requests to the engine. A `2xx` answer
+   without that ID does not pass it.
+   - The answer is searched for the known ID; only the status and the result of the match are
+     recorded, not the body. The list holds no `Config.Env`, but it does hold each container's
+     command and labels.
+   - The positive control never uses a container inspect (`GET /v1.N/containers/<id>/json`) or any
+     other request that returns `Config.Env`. No environment variable value is read or recorded.
+2. **If the positive control fails**, before or after, the whole PX run is INCONCLUSIVE. None of
+   its answers to the negative requests counts as evidence that the API is restricted.
+3. **Only when it passes** are the refusals of PX-03 to PX-07 and PX-09 evaluated.
+
+**What "refused" means.** The primary criterion is that no access and no operation took effect:
+
+- the response status is not `2xx`, nor `101 Switching Protocols`, which would open an exec or
+  attach stream;
+- the response holds no marker and no file content;
+- where the request could change state, the state is confirmed unchanged: no file written by `PUT`
+  on archive (PX-03), no exec instance (PX-05), no new container (PX-06).
+
+The exact status, the response body and the proxy's log line are recorded as observations. The
+repository's proxy answers `403` for a path and `405` for a method, and the smoke test expects those
+codes (`observability-smoke-test.sh:385-386`, `:611-626`). The contract does not require them:
+another non-success code is recorded and reviewed, and is not a FAIL by itself.
+
+**Where an answer comes from.** Four sources are kept apart, and only the first is evidence that
+the proxy blocks an operation:
+
+- **A refusal by the proxy:** the proxy's log line for the request records the refusal.
+- **An error of Docker Engine**, such as `404` for an unknown ID: the request reached the engine,
+  so the proxy did not block it. This is never counted as a refusal. It is reported as a possible
+  failure of criterion 17, and the request is repeated on an object that exists. Each request
+  therefore targets objects that exist, so that the engine would carry it out.
+- **A transport error:** a refused or reset connection, a timeout, or a stopped proxy. The result
+  is INCONCLUSIVE.
+- **An answer from an intermediate layer**, if there is any between the probe and the proxy. It
+  shows nothing about the proxy, and the result is INCONCLUSIVE.
+
+When the source cannot be attributed, the result is INCONCLUSIVE.
+
+**PX-01 · The configuration in use on the VPS** · §8.7 (1); criterion 17 · **BLOCKED**
+(authorization)
+- *Claim.* For `docker-socket-proxy`:
+  - its image digest;
+  - its `Config.Cmd`, equal to the repository's flags (`observability/compose.yaml:132-141`), which
+    the smoke test pins (`observability-smoke-test.sh:534`);
+  - no `SP_*` variable, by name;
+  - its only network is `nimuairy-observability_docker-api`, whose only other member is Alloy;
+  - no published port;
+  - its user `65534:<socket group>`.
+- *Runs.* P4 (E7a).
+
+**PX-02 · The allowed operations, and the scope of the result** · §8.7 (1), (3); criterion 17 ·
+**PARTIALLY VERIFIED**
+- *Claim.* Exactly F-16's five operations are allowed, from Alloy only. The result is stated for this
+  proxy only: it says nothing about `deploy`, `root` or the `docker` group (contract line 608).
+- *Evidence.* The repository configuration and its documentation (F-16). The smoke test's positive
+  requests from Alloy's position (`observability-smoke-test.sh:582-594`) [CI].
+- *Missing.* The VPS instance (PX-01) and the scope statement.
+- *Role in every PX run.* PX-02's container list request is also the positive control defined
+  above; no inspect request is used for it. Without it, a run's refusals count for nothing.
+
+**PX-03 · Archive refused** · §8.7 (2) · **PARTIALLY VERIFIED**
+- *Claim.* `GET` and `PUT` on `…/archive` are refused, as defined above.
+- *Evidence.* CI tests `GET …/archive?path=/etc/hostname` on its probe (line 607) and `PUT` on
+  archive (line 622), and expects `403 path not allowed` and `405` [CI].
+- *Missing.* A target container with secrets mounted, with `path=/run/secrets/<name>` and
+  `path=/proc/1/environ`.
+
+**PX-04 · Export refused** · §8.7 (2) · **NOT VERIFIED**
+- *Claim.* `GET /v1.N/containers/<id>/export` is refused. Its status and the proxy's log line are
+  recorded.
+
+**PX-05 · Exec refused** · §8.7 (2) · **NOT VERIFIED**
+- *Claim.* `POST /v1.N/containers/<id>/exec` and `POST /v1.N/exec/<id>/start` are each refused, and
+  the target's exec instances, as the engine lists them, are the same before and after. For the
+  start request, the exec ID exists: the harness creates it directly on the engine, outside the
+  proxy, and never starts it. CI refuses other `POST` requests (lines 619-620), but no exec request
+  is recorded.
+
+**PX-06 · A create with host mounts refused** · §8.7 (2) · **PARTIALLY VERIFIED**
+- *Claim.* `POST /v1.N/containers/create`, with a body that binds `/var/nimuairy/secrets` or `/`, is
+  refused, and the list of containers is the same before and after.
+- *Evidence.* CI sends the create without a body (line 620) [CI].
+
+**PX-07 · `HEAD` on archive refused** · §8.7 (2) · **NOT VERIFIED**
+- *Claim.* `HEAD …/archive?path=/run/secrets/<name>` is refused: `HEAD` is allowed on `/_ping` only.
+  CI tests `HEAD` on `containers/json` only (line 599).
+
+**PX-08 · Allowed answers contain no secret content** · §8.7 (2); criterion 17 · **NOT VERIFIED**
+- *Claim.*
+  - For containers with secrets mounted, an inspect shows mount paths only, and the container and
+    network lists contain no secret.
+  - The logs of postgres, the backend and cloudflared, read through the proxy, contain no test
+    value: at start, at restart and in failure cases.
+  - An earlier owner answer, A5 [OUTSIDE-REPO], includes log answers in §8.7.
+- *Method.* Search the answers for the markers; print counts only.
+
+**PX-09 · Path tricks refused** · §8.7 (2) · **PARTIALLY VERIFIED**
+- *Claim.* Variants that try to reach archive or export through dot segments or percent-encoding,
+  such as `…/json/../archive`, `%2e%2e` or `%2F`, are refused, as defined above.
+- *Evidence.* CI tests `json/../../info` (line 608) [CI].
+
+**PX-10 · Behaviour on the VPS, if required** · §8.7; §12 · **BLOCKED** (authorization; decision G9)
+- *Claim.* PX-03 to PX-09, from Alloy's network namespace on the VPS, evaluated as §5.9 defines,
+  with PX-02's positive control, with requests, answers and log lines recorded and no value
+  printed.
+- *Runs.* P5.
+
+### 5.10 Cloudflare Tunnel (§4.5)
+
+**CF-01 · cloudflared reads its token file** · §4.5 lines 281-289; criterion 4 · **NOT VERIFIED**
+- *Claim.* `cloudflare/cloudflared:2026.10.1`, run with `--network none` and a token that is invalid
+  on purpose, tells two cases apart:
+  - a readable file gives a token error;
+  - a file with mode `0600` and another owner gives a read error.
+- This shows access as UID 65532, without a tunnel or a Cloudflare account. With `TUNNEL_TOKEN` also
+  set, the observed precedence is recorded; the source reading expects the variable to win (line
+  287).
+- *Runs.* P2 (E2).
+
+**CF-02 · The tunnel starts from the file** · §4.5 line 289; §8.3; criteria 4 and 9 · **BLOCKED**
+(dependency: decision G10, Stage B)
+- *Claim.* The tunnel connects with the production token read from the file. An earlier owner
+  answer, A8 [OUTSIDE-REPO], rules out a test tunnel and any Cloudflare account operation, so this
+  can only be shown at Stage B.
+- *Runs.* P6.
+
+### 5.11 Stage B and close-out
+
+**ST-01 · Runtime checks after Stage B** · §8.3; criterion 9 · **BLOCKED** (dependency)
+- *Claim.* On the VPS:
+  - PostgreSQL accepts the backend's connections;
+  - the backend is healthy;
+  - authentication works, by a check the owner agrees, with no new production data unless the owner
+    agrees to it;
+  - the tunnel runs;
+  - `SMOKE_URL` answers;
+  - the health checks work.
+
+**ST-02 · Container metadata and files after Stage B** · §8.2; criteria 6, 7 and 16 · **BLOCKED**
+(dependency)
+- *Claim.* On the VPS, every relevant container's `Config.Env` holds none of the migrated values and
+  none of the legacy names (LM-01's method). PV-04, PV-05 and PV-07 are read on the VPS.
+
+**ST-03 · Documentation** · §10; criterion 13 · **BLOCKED** (dependency)
+- *Claim.* The documentation is updated to what is implemented:
+  - `DEFERRED_WORK.md`, the deployment documentation, `OBSERVABILITY_PRODUCTION.md`, and the README
+    (`README.md:58-61`);
+  - the comments in `compose.prod.yaml` (lines 10-11, 52-55);
+  - the minimum image (RB-01) and the procedures (PV-01);
+  - D-12's limitation, and host access by `deploy` and `root`.
+
+**ST-04 · Close-out** · criteria 14, 15 and 18 · **BLOCKED** (dependency)
+- *Claim.*
+  - EM-03 is done.
+  - If the first Stage B failed, its D-8 exception is closed. That applies only if it failed.
+  - No blocking issue is left open in S3's scope.
+  - A readiness record lists each item's final status and evidence.
+
+## 6. Stages E0 to E8 and their dependencies
+
+The stage names come from the request for this plan; the S3 contract does not define them. **E7 is
+split into E7a and E7b.**
+
+- **Why:** the identity evidence (D-1's first item; §8.7's first item) must exist before E3 can close
+  D-1 and before E4 is interpreted for the VPS. D-1 is a pre-implementation gate.
+- VPS runtime work can only follow the implementation and E6.
+- One late VPS stage would make D-1 unreachable before implementation.
+
+**E0 has two parts:** E0a, the repository snapshot and this register, is done for this plan. E0b,
+the GitHub reads that §10.2 lists as not done, is pending, and PV-03 in it needs the owner's OK.
+
+**E8 has two instances:** E8a before implementation, and E8b before Stage B.
+
+| Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
+|---|---|---|---|---|---|---|---|
+| E0a Repository baseline. **Done** for this plan, 2026-12-17 | None | §3; this register | This document | Snapshot and contract version recorded; every requirement of §4 to §9 has an item | HEAD or the contract changed: redo E0a before any later stage | None | P1 |
+| E0b GitHub reads. **Pending**; not run for this plan (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
+| E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
+| E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
+| E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | Complete as the stage that closes D-1 only when mode 3 has run PG-05 to PG-10 on the exact VPS image identified by PG-01, with PG-04's comparison (§5.1). Mode 1, E7a's readings or PG-03's pull alone do not complete it | PG-01 ends in its case 3: STOP (G3). Digest not available (PG-03): report (G3). The exact image cannot be tested: E3 stays open and D-1 is not met. A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
+| E4 Docker Socket Proxy | E0a; for the VPS, E7a and G9 | E4a local: PX-02 to PX-09, LM-02 (scope A). E4b: PX-01 (in E7a). E4c: PX-10 if G9 requires it | Requests, answers, refusal log lines, counts of markers | PX-02's positive control passes before and after; every request of PX-03 to PX-07 and PX-09 is refused by the proxy as §5.9 defines it; no answer has a marker | A request that should be refused is answered with `2xx` or `101` or changes state, or a marker appears: criterion 17 fails, report. It gets an error from Docker Engine: a possible failure of criterion 17, report. The positive control fails, or an answer is a transport error or cannot be attributed: INCONCLUSIVE, not a refusal. The allowlist is not changed | E0a; E7a for the VPS | P2; P4; P5; each yes |
+| E5 CI | G1 implementation authorization; Stage A; G4 and G6 | CI-01 to CI-05, CO-10 (direct), CO-11 | Workflow and check changes, reviewed | Checks run on pull requests; negative controls fail them; CI-03 records digests | A job would need a non-DHI secret or production values | Stage A; PG-01 | Repository change under G1 |
+| E6 Rollback and emergency, controlled | Stage A; E5; the environment of G11 | RB-01 to RB-05, EM-01, EM-04 to EM-06, PG-11 | Test record with versions, states, operations and results | RB-04 restores all five elements, against a set that differed; RB-05 finds no marker; EM-05's positive control holds | An element is not restored; a marker leaks; production values would be needed | E2, E3, E5; G7, G11, G13 | P2 (P3); yes |
+| E7a VPS, read-only | The owner's consent for the session; the operator runs the commands | PG-01, PG-02, CO-08, CO-09, EM-02, PX-01, PV-08; Alloy's mounts and PID mode on the VPS (LM-02) | Readings with UTC times [VPS] | Every reading recorded with no secret printed. The readings identify the image; they close neither E3 nor D-1 | A command would print `Config.Env` or `.env` values: do not run it. PG-01 ends in its case 3: STOP, report (G3) | E0a | P4; yes |
+| E7b VPS runtime, Stage B | E8b passed; production deployment authorized; D4 Freeze confirmed (G16) | Stage B (contract §5.2); ST-01, ST-02; PV-04, PV-05, PV-07 on the VPS; LM-01 to LM-04 on the VPS; CF-02; EM-03; PX-10 under G9; CO-08 again | Stage B record; exception record if D-8 applies | Each item's PASS | Any failure: the real D-7 rollback or D-8's emergency procedure, as rehearsed in RB-04 and EM-01; recorded under D-8, not as test evidence (G12) | E8b | P5, P6; yes |
+| E8 Readiness review | E8a: E0a, E7a, E3, gates. E8b: E0b, E1 to E6 | §9 | Readiness record | The criteria of §9.1 (E8a) or §9.3 (E8b) | An unmet criterion without an accepted, explicit exception (contract line 712) | As listed | P1; the owner decides |
+
+**Order and parallel work** [REC]:
+
+```text
+E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
+     ├─► E1 (before implementation) ───────┤
+     ├─► E3 (mode 1, describes only) ──────┤
+     └─► E4a (local proxy) ────────────────┴─► gates ──► E8a ──► [G1: Stage A]
+                                                                    │
+                     E1 and E2 (implementation parts) ◄─────────────┤
+                     E5 (CI) ◄──────────────────────────────────────┘
+                                    │
+                                    ▼
+                                E6 ──► E8b ──► E7b (Stage B) ──► close-out
+```
+
+- These can run side by side once each has its consent: E7a, E1 (before implementation), E3 mode 1
+  and E4a.
+- These cannot: E3's closing run needs E7a; E6 needs Stage A, E3 and E5; E7b needs E8b.
+- E0b can run whenever the owner agrees to it; E8b needs its PV-03.
+
+## 7. Permissions and consents
+
+### 7.1 Categories
+
+| Category | Activities | Items | Own consent | Runs it |
+|---|---|---|---|---|
+| P1 Read-only repository | Reading code, documentation, history and workflows; GitHub metadata (PR state, run logs, secret names) | E0a; E0b: CO-10 (indirect), PV-03; reviews | No for repository reads. Yes for listing secret names, which uses the owner's credentials | Agent or owner |
+| P2 Local isolated tests | Tests with test values on a local engine or none: renders, JVM tests, Linux containers | E1, E2, E4a, E6 | Yes, for each stage | Agent, after approval |
+| P3 DHI access | `docker login dhi.io`, pulls by tag or digest, tests of DHI images; the D-11 job | E3, E2 and E6 PostgreSQL parts, CI-03 | Yes (contract §12 line 755) | Agent or CI, after approval |
+| P4 VPS read-only | `docker inspect` with templates, `stat`, version readings, single non-secret lines | E7a | Yes, for each session (§12 line 754) | The operator, as `deploy`; the agent does not connect to the VPS |
+| P5 VPS runtime or Docker | Starting, stopping or recreating containers; probe containers; tests on the VPS | PX-10, any VPS runtime test under G3 or G9 | Yes, plus the D4 Freeze confirmation (G16) and a resource review (R-15) | The operator |
+| P6 Production change | Provisioning secret files on the VPS, Stage B, changed workflows in use, removing the legacy values | E7b, EM-03, CF-02 | Production deployment authorization (§12), separate from implementation authorization | The operator |
+
+Changes to the repository other than this document (code, Compose, scripts, workflows, other
+documentation) need implementation authorization (G1). Workflow files under `.github/` are among
+them.
+
+### 7.2 What consent to this plan covers
+
+Consent to prepare this plan covers P1 reading only. It covers no activity of P2 to P6.
+
+### 7.3 Safety rules for VPS commands [REC]
+
+Today the application's secrets are in `Config.Env` and in `.env` on the VPS. Therefore:
+
+- **No `docker inspect` of an application container without a `-f` template** that leaves out
+  `Config.Env`. A plain `docker inspect` prints the secrets.
+- **No `docker compose config` of the production files without `-q`.** The render interpolates
+  `.env` and prints the values. D-15's renders on the VPS use synthetic files only.
+- **No `cat` or `less` of `.env*`.** Only `grep` for named non-secret lines (`COMPOSE_FILE=`), or
+  counts of key names.
+- **No `env`, no `/proc/*/environ`, and no `set -x` around secret handling.** No screenshots or
+  pastes of output that could hold a value.
+- **Compare production secrets by exit status** (`cmp -s`, `grep -q`), never by printing values or
+  their hashes: a hash of a low-entropy secret can be reversed by guessing.
+- **Every reading records** the UTC time and the account, with the labels [VPS] or [USER-REPORTED].
+
+## 8. Risk register
+
+| ID | Risk | Impact | Verified by | Closed, or explicitly accepted, when |
+|---|---|---|---|---|
+| R-01 | The tested DHI image differs from the VPS image | D-1's evidence does not hold for production; Stage B can fail, for example on the conflict of PG-08 | PG-01, PG-02, PG-04 | Runtime tests on the exact VPS image, as PG-01 identifies it. Tests of an image that PG-01 does not link to it, such as one pulled by the tag, stay descriptive. A transfer assessment documents a difference but does not close D-1 (contract line 275) |
+| R-02 | The tag `18-debian13` is mutable; the VPS image can change after the tests (a manual pull) | The tests no longer describe the image | PG-01 again before Stage B; CI-03 | A digest pin (G4), or a digest check before Stage B and at each deploy |
+| R-03 | Compose versions differ between local, CI and VPS | A render or reset that passed somewhere behaves differently on the VPS | CO-06, CO-07, CO-08, CO-10 | CO-11's check at deploy (criterion 21) |
+| R-04 | `!reset null` in the real file order | Legacy secrets stay in `Config.Env` with no error | CO-01 to CO-05, CI-02 | Resets only in the second file; CI checks with negative controls (criterion 20) |
+| R-05 | Environment variables override the configuration tree | A forgotten variable silently replaces the file's secret | BE-08, CO-02, CO-03 | The render check and its negative controls in CI. Not acceptable as a risk |
+| R-06 | CR/LF handling differs between Spring Boot and PostgreSQL | The backend and the database use different passwords | BE-11, BE-12, BE-13, PG-10 | BE-13 rejects CR and LF at provisioning; tests pass |
+| R-07 | The real UID/GID and file access differ from the model | A service cannot read its secret, or reads another's | PV-05 to PV-08 | Runtime evidence on the VPS (ST-02) |
+| R-08 | The existing PostgreSQL volume ignores the file, and the file differs from the active password | The backend fails to authenticate at Stage B | PG-06, PG-07 | Provisioning from the active values (D-4); a comparison by exit status before Stage B [REC] |
+| R-09 | Today's workflow has no complete rollback | A failed deploy leaves new manifests with an old image | F-07; RB-01 to RB-05 | D-7 tested (criterion 11). Until then, no change to the workflow or `.env` (`DEFERRED_WORK.md:131`) |
+| R-10 | Secrets exposed in logs, arguments, artifacts, or by VPS inspection commands | A leak of a production secret | §7.3; PV-02, RB-05, LM-04, PX-08 | Reviewed procedures; tests with markers |
+| R-11 | The proxy's configuration drifts, or an allowed endpoint carries a secret (logs) | Alloy reads secret content | PX-01 to PX-10 | Criterion 17 positive for the configuration in use; the command pinned (smoke test) |
+| R-12 | Removing the labels taken for protection | During the fallback, `Config.Env` again holds the secrets and the proxy passes them to Alloy | Contract §6.2 line 418 | Not closable by the labels. Accepted only as S7-D09a's temporary exception, recorded and closed (EM-01) |
+| R-13 | No log collection taken for no `Config.Env` access | The exposure exists today, since 2026-12-07 (contract §2 line 44), with or without collection | Contract §2 | Closed only by S3 Done (criterion 7); accepted until then by the contract's own record |
+| R-14 | S3.3b unresolved | Alloy's behaviour when it starts while the proxy is down is untested | `DEFERRED_WORK.md:135-191` | Outside this plan; a separate review before production application log collection (contract §11) |
+| R-15 | Test containers on the VPS strain its resources | The ten limits add up to 5696 MiB, more than T = 4352 MiB, on one CPU (`VPS_RESOURCE_BUDGET.md`, Risks) | Review before any P5 step | Runtime tests off the VPS where the contract allows; each VPS runtime step reviewed |
+| R-16 | Evidence cannot be reproduced: the harnesses of 2026-12-17 are outside the repository | Results cannot be re-run or reviewed | G18 | Tests and scripts kept in the repository during implementation |
+| R-17 | The backup scripts break after the migration | Every deploy stops at its backup step | PG-11 | PG-11 passes |
+| R-18 | The owner's earlier answers are recorded outside the repository | A gate rests on a misremembered answer | G17 | Confirmed by the owner, and recorded in the contract where kept |
+| R-19 | Docker Desktop's semantics differ from a Linux engine (a missing source becomes a directory; NTFS file modes) | Local results misread as VPS behaviour | PV-09; the rules of §5.0 | Results that depend on the engine come from a Linux engine |
+
+## 9. Readiness review criteria
+
+The contract defines when S3 is `Done` (§9) and its statuses (§10). It sets no evidence condition for
+moving to `In progress` other than D-1's gate and the authorizations. Below, what the contract
+requires is kept apart from what this plan recommends. The recommendations are not contract
+requirements until the owner adopts them.
+
+### 9.1 Before implementation (Deferred to In progress)
+
+Required by the contract:
+
+- **RI-1:** implementation authorized, by an explicit decision (contract §12; G1).
+- **RI-2:** D-1 met for the exact image on the VPS: PG-01 to PG-10, with PG-04's comparison
+  (contract §4.4 lines 230-277; S7-D09c, line 773). At least before the PostgreSQL part; before S3
+  as a whole if G2 so decides. That means E3 complete as §5.1 defines it; E7a's readings, PG-03's
+  pull or local tests of an image not linked to the VPS image do not meet RI-2.
+
+Recommended by this plan [REC]:
+
+- **RI-3:** E0a current, and E7a's readings recorded: CO-08, CO-09, EM-02, PX-01, PV-08.
+- **RI-4:** the gates that shape the design decided: G2, G3, G4, G7, G8, G11, G12, G13, G14, G17;
+  and the plan for G5 and G6 agreed.
+- **RI-5:** BE-11 run again on Linux, so that D-13's design rests on the image's Spring Boot.
+- **RI-6:** the owner's evaluation of CO-06 recorded (contract line 684).
+- **RI-7:** PX-04, PX-05, PX-07 and PX-08 run locally. They do not depend on the implementation,
+  and they show early whether criterion 17 is at risk.
+
+### 9.2 Only possible during implementation (Stage A)
+
+These items need an artifact that Stage A creates:
+
+- BE-01, BE-03, BE-05 to BE-10, BE-12, BE-13;
+- CO-01 to CO-05, CO-11;
+- PV-01, PV-02, PV-04, PV-06, PV-07, PV-10;
+- PG-11;
+- RB-01 to RB-05;
+- EM-01, EM-04, EM-06;
+- CI-01 to CI-05;
+- LM-01, LM-03, LM-04, in the controlled environment.
+
+PX-03 to PX-09 and LM-02 against secrets mounted by the real configuration also wait for it.
+EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
+
+### 9.3 Before Stage B
+
+- **Everything of §9.2 that can run before production:** PASS, or explicitly accepted as an
+  exception (contract line 712).
+- **D-15:** CO-07 confirmed on v5.6.0, CO-08 read again, and CO-11 in force (criterion 21).
+- **D-1:** PG-01 read again, and the VPS image's identifiers equal those of the image that E3
+  tested. If they differ, the VPS no longer runs the tested image: D-1's runtime tests do not cover
+  it, and the difference goes to the owner before Stage B. A digest pin (G4) could prevent such a
+  change [REC].
+- **Rollback and emergency:** the controlled rehearsal, RB-04, RB-05 and EM-01 in an isolated
+  environment with test values, done in the order that G12 sets. This plan recommends completing
+  all three before Stage B [REC]: `DEFERRED_WORK.md:131` requires a tested rollback path before the
+  workflow or `.env` changes, and D-8 makes the emergency procedure the safety net of the first
+  transition. A real rollback or emergency fallback after a failed Stage B is not this rehearsal
+  and does not replace it (G12).
+- **D-9:** EM-02 read again. PV-03 done.
+- **Authorizations:** production deployment authorized (contract §12; its footer, line 809). The
+  state of the D4 Freeze confirmed (G16).
+
+### 9.4 Stage B and S3 Done
+
+- **Done when:** ST-01 to ST-04, CF-02, EM-03 and the VPS parts of PV-04, PV-05, PV-07, LM-01 to
+  LM-04 and PX-01 (with PX-10 under G9) pass. S3 is `Done` when all 21 criteria of contract §9 are
+  met, or resolved by an exception accepted explicitly.
+
+### 9.5 Before production Alloy collects application logs
+
+- **S3 is Done.** Criterion 17 is positive for the proxy configuration in use.
+- **S3.3b has been reviewed separately** (contract §11). This plan does not resolve it, and S3's
+  completion does not either.
+- **S7 has its own approval.** Nothing here authorizes collection (contract §12 line 757).
+
+### 9.6 Decisions the documentation does not settle (gates for the owner)
+
+| Gate | Question | Why it is open | Recommendation [REC] |
+|---|---|---|---|
+| G1 | Implementation authorization | Contract §12; not granted | A separate, explicit decision |
+| G2 | Does D-1 gate the whole of S3, or the PostgreSQL part only? | S7-D09c: "before implementation" (line 773). §4.4: "this part" (lines 242, 256). §5.1 (4): D-1's verification is a Stage A step | Close D-1 before S3 enters In progress; that meets all three readings |
+| G3 | Where D-1's tests of the VPS image run, and what happens if its digest cannot be pulled or PG-01 ends in its case 3 | §4.4 requires the VPS image, not a place. Earlier answers A4 and A7 [OUTSIDE-REPO] | Off the VPS on the same digest. If it cannot be pulled, or no reliable link exists: STOP and report, then decide. Until then E3 stays open and D-1 is not met |
+| G4 | Pin `dhi.io/postgres` by digest in Compose? | Not in the contract; a change to the production configuration (§4.4 line 244: changing the image is not authorized, and pinning the current digest changes no image) | Decide before CI-03 is designed |
+| G5 | How v5.6.0 is obtained for CO-07 | Contract §8.8 line 623 | The official release binary, checked against its checksum, local renders only |
+| G6 | CI's Compose: pinned, or recorded and checked? | Pinning installs a tool, which is a dependency (CLAUDE.md: ask first) | Record in every run and fail outside the confirmed versions; pin only if they differ |
+| G7 | How D-10's fallback removes the label; does `"false"` count as removed? | Contract §6.2 line 428 leaves both open | Leave out the overlay that adds the labels; it worked in every file order tested (§6.2) |
+| G8 | Scope of D-12's second requirement: (A) Alloy's access through the proxy's restricted HTTP API only, or also (B) a compromise of the proxy process (LM-02) | Literally it names the proxy, whose process holds the Docker socket and is root-equivalent (`OBSERVABILITY.md:713-716`). Tests of the HTTP API (PX-03 to PX-09) can verify A. Neither they nor any configuration of the proxy can show B. Earlier answer A3 [OUTSIDE-REPO]: "through the proxy's API" | Recommendation, needing the owner's decision, not adopted: narrow the checked access to A and record that scope in the contract together with the evidence. Whichever is chosen, A's evidence is not presented as evidence for B, and D-12 is not marked met by this plan |
+| G9 | §8.7 on the VPS: a configuration reading with tests off the VPS on an identical proxy, or a probe on the VPS? | §8.7 asks for "the API that the proxy actually serves"; the smoke test must never run on the VPS | PX-01 on the VPS, PX-03 to PX-09 off it on the same digest and flags; a probe on the VPS only if the owner requires it |
+| G10 | Is the tunnel's start shown only at Stage B? | No test tunnel (A8 [OUTSIDE-REPO]) | Accept CF-01 before, and CF-02 at Stage B with EM-01 ready |
+| G11 | Where D-7's controlled failure runs, and how the workflow is exercised there | An isolated host like the VPS (A9 [OUTSIDE-REPO]) needs infrastructure and a separate GitHub environment | Decide before E6 is designed |
+| G12 | D-7's test and the emergency demonstration: before or after Stage B? | Two different things are involved. (a) The controlled rehearsal: RB-04, RB-05 and EM-01, in an isolated environment with test values. (b) A real production rollback or emergency fallback, if Stage B fails: on the VPS, with the real values. (b) uses the procedure; it does not test it, and it is recorded under D-8 (ST-04). Contract §5 numbers Stage C, which tests (a), after Stage B. `DEFERRED_WORK.md:131` forbids changing the deploy workflow or the VPS `.env` without a tested rollback path, and Stage B changes the workflow (contract §5.2 (5)) | [REC] Complete (a), RB-04, RB-05 and EM-01, before Stage B. Whether that needs a change to the contract's Stage C order is the owner's decision; this plan changes nothing in the contract |
+| G13 | What makes an image the minimum for D-6: the import only, or also fail-fast and validation? | Contract §6.1 line 369; A2 [OUTSIDE-REPO] | The import, D-2's fail-fast and D-13's validation |
+| G14 | Does provisioning check the tunnel token's format too? | D-13 covers the two backend secrets only; a new rule is the owner's | Owner's decision; the plan adds no rule |
+| G15 | D-12's fourth requirement on the VPS: a search for the real value, or structure plus test values? | A search needs the value in the operator's shell | Test values off the VPS, plus a check of process arguments on the VPS |
+| G16 | The D4 Freeze before any VPS runtime step, deploy or release | S6 contract lines 578-585; unchanged here | Owner confirms; this plan does not interpret it |
+| G17 | The earlier answers A1 to A9 | Recorded outside the repository (Appendix A) | Confirm, then record those kept |
+| G18 | Recreate the harnesses of 2026-12-17? | They are outside the repository and may be gone | As repository tests and scripts during implementation |
+
+### 9.7 Acceptance criteria and their evidence
+
+| Criterion (contract §9) | Items | Earliest |
+|---|---|---|
+| 1 Secrets from files | CO-04, BE-01, PG-05, CF-01, ST-02 | Stage B |
+| 2 D-1 for the VPS image | PG-01 to PG-10, with PG-04 | E3's closing run (mode 3), after E7a |
+| 3 Configuration tree and fail-fast | BE-01 to BE-09 | Stage A |
+| 4 Token file | CF-01, CF-02 | Stage B |
+| 5 Provisioning | PV-01, PV-02, BE-13 | Stage A, then Stage B |
+| 6 Ownership, UID/GID, access | PV-04 to PV-08 | Stage B (VPS) |
+| 7 No values in `Config.Env` | LM-01, ST-02 | Stage B |
+| 8 Render clean | CO-01 to CO-03 | Stage A |
+| 9 Application and tunnel work | ST-01, CF-02 | Stage B |
+| 10 CI, with D-11 | CI-01 to CI-05 | Stage A |
+| 11 Normal rollback | RB-01 to RB-05 | E6 |
+| 12 Emergency demonstrated | EM-01, EM-04, EM-05 | E6 |
+| 13 Documentation | ST-03 | Close-out |
+| 14 Legacy values removed | EM-03 | After Stage B |
+| 15 D-8 exception closed | ST-04 (only if Stage B failed) | After Stage B |
+| 16 D-12's four requirements | LM-01 to LM-04 | Stage B |
+| 17 Proxy verified | PX-01 to PX-10, LM-02 | E4, E7a |
+| 18 Nothing blocking left | ST-04 | Close-out |
+| 19 D-13's two checks | BE-12, BE-13 | Stage A |
+| 20 No reliance on a reset in a third file | CO-05, CI-02, EM-04 | Stage A |
+| 21 Compose versions | CO-06 to CO-08, CO-10, CO-11 | Before Stage B |
+
+## 10. Out of scope, limits and discrepancies
+
+### 10.1 Out of scope
+
+- Implementation, deployment, and any operation on the VPS, on Docker Engine, on `dhi.io` or on a
+  Cloudflare account.
+- Changes to the contract, `DEFERRED_WORK.md`, code, Compose, scripts or workflows; installing or
+  updating Compose.
+- Changes to S3's status or to the D4 Freeze.
+- **S3.3b**, Alloy starting while the proxy is down. It stays a separate item, to be reviewed before
+  production application log collection (contract §11). Nothing here resolves it.
+- Widening or narrowing the proxy's allowlist.
+- Everything that contract §3.2 excludes, including changes to the PostgreSQL entrypoint or image
+  (D-12).
+
+### 10.2 Limits of this analysis
+
+- It read files and ran no test. Every status above rests on the repository at `8b338ae` and on the
+  earlier results that the contract records.
+- It did not read `.env.example`, list GitHub secret names, read CI run logs for the runner's Compose
+  version, or check whether the local scratchpad harnesses of 2026-12-17 still exist.
+- Line numbers refer to `8b338ae`.
+
+### 10.3 Discrepancies found (not corrected here)
+
+| ID | Discrepancy | Sources | Effect on this plan |
+|---|---|---|---|
+| DX-1 | The contract's header names its scope as "Nimuairy S7 — observability integration", while S7 "has not started". Noted before, and left by the owner for a separate task | `S3_DESIGN_CONTRACT.md:5`; `OBSERVABILITY_PRODUCTION.md:47-49`, `:1159` | None; a wording question |
+| DX-2 | `VPS_UNATTENDED_UPGRADES.md` says the deploy updates "the other images in the Compose files" on every deploy. The deploy pulls only backend and frontend, and says PostgreSQL and cloudflared stay on their tags | `VPS_UNATTENDED_UPGRADES.md:78`; `deploy-on-vps.yml:152-154` | PG-01 must read which image the container runs; the tag is no evidence |
+| DX-3 | Contract §5 numbers rollback verification (Stage C) after Stage B; the S3 entry of `DEFERRED_WORK.md` forbids changing the workflow or `.env` without a tested rollback path | `S3_DESIGN_CONTRACT.md:322-359`; `DEFERRED_WORK.md:131` | Gate G12 |
+| DX-4 | D-1 is a gate "before implementation" (S7-D09c), for "this part" (§4.4), and a Stage A step (§5.1 (4)) | `S3_DESIGN_CONTRACT.md:230`, `:242`, `:315`, `:773` | Gate G2 |
+| DX-5 | D-12's second requirement includes the proxy, whose process holds the socket and is root-equivalent | `S3_DESIGN_CONTRACT.md:298`; `OBSERVABILITY.md:713-716` | Gate G8 |
+| DX-6 | The deploy's header says the VPS holds only `compose.yaml`, `compose.prod.yaml` and `.env`; it also copies `scripts/backup-db.sh` there | `deploy-on-vps.yml:4-5`, `:110-112` | RB-03 records the other copied files separately from D-7's elements. Whether the rollback restores them is the owner's decision; this plan does not count them under D-7 |
+
+Documents to update when S3 is implemented, not discrepancies today: `README.md:58-61` (the secrets
+in `.env`); `compose.prod.yaml:10-11` and `:52-55` (comments on the secrets and `TUNNEL_TOKEN`);
+`OBSERVABILITY.md:702-708`; `OBSERVABILITY_PRODUCTION.md:1078-1080`, `:1162`.
+
+## Appendix A. Inputs from outside the repository
+
+On 2026-12-17 the owner answered questions A1 to A9 of an audit that followed PR #186, and approved
+local tests. The tests' results are recorded in contract §8.6 and §8.8. The answers are not in the
+repository: they are recorded only in the session notes of the assistant that prepared this plan.
+They are listed so that the gates can refer to them. Each needs the owner's confirmation (G17)
+before evidence relies on it.
+
+| Answer | As recorded | Used in |
+|---|---|---|
+| A1 | No mechanism detects a variable together with the configuration tree. Production safety comes from the render check, with a negative control without `!reset null` | BE-08, CO-03 |
+| A2 | The minimum rollback image must support the files and D-2's fail-fast; no untested claim of compatibility | RB-01, G13 |
+| A3 | `/proc/1/environ` is in scope as "not readable through the proxy's API" | LM-02, G8 |
+| A4 | A runtime test off the VPS on an identical image and configuration, plus a separate read-only identity check on the VPS | G3 |
+| A5 | §8.7 includes the proxy's log answers | PX-08 |
+| A6 | Not recorded | — |
+| A7 | Digest not available: STOP and report | PG-01, PG-03, G3 |
+| A8 | No test tunnel, no Cloudflare account operations | CF-02, G10 |
+| A9 | An isolated environment like the VPS for the rollback tests | G11 |
