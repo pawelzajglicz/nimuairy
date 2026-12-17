@@ -4,7 +4,7 @@
 **S3 status:** Deferred, until implementation actually starts (§10)  
 **Scope:** Nimuairy S7 — observability integration  
 **Related documentation:** `docs/DEFERRED_WORK.md`, `docs/OBSERVABILITY_PRODUCTION.md`, `docs/OBSERVABILITY.md`, `docs/S5_DESIGN_CONTRACT.md`  
-**Related decisions:** S7-D09 with S7-D09a to S7-D09c; S3 decisions D-1 to D-12 (§13)
+**Related decisions:** S7-D09 with S7-D09a to S7-D09c; S3 decisions D-1 to D-15 (§13)
 
 ---
 
@@ -23,6 +23,8 @@ It does not authorize implementation, deployment, or production changes by itsel
 This revision records the S3 decisions D-1 to D-12 (§13.2). The project owner made and approved them after the S3 pre-implementation audit of 2026-12-14, whose report was delivered outside the repository. Their approval is approval of design decisions only (§12). Where this contract cites a finding of that audit, it states the evidence level: a reading of source code or documentation is not a runtime verification (§8.6).
 
 It also records clarifications that the project owner accepted after reviewing that update: manual provisioning versus automated restoration (D-4, D-7), fail-fast for each required secret (D-2), the identity of the tested DHI image (D-1, D-11), the effective UID/GID and host versus container access (D-5, D-12), and the Docker Socket Proxy access boundary and its verification (§4.1, §8.7, §9). They make these decisions precise; like the decisions, they authorize no implementation.
+
+This revision also records the S3 decisions D-13 to D-15 (§13.3): the format and validation of the backend's secret values (D-13), a limitation of Compose's `!reset` (D-14), and the Compose versions that verification covers (D-15). The project owner accepted them after local tests outside the repository on 2026-12-17 (§8.6); §8.8 records the `!reset` tests that followed. Like D-1 to D-12, they are design decisions and authorize no implementation.
 
 ## 2. Background and security rationale
 
@@ -145,6 +147,16 @@ This is required because the base `compose.yaml` defines development defaults fo
 
 The requirement applies to the fully rendered production configuration, `compose.yaml` combined with `compose.prod.yaml`, not to the YAML of either file alone. Tests must check that render, not just its syntax (§8.1, §8.5).
 
+**`!reset` and the position of the file (D-14).** The production Compose configuration must not be designed so that removing an inherited value depends on `!reset null` in the third or a later Compose file, until that behaviour has been explained and confirmed by tests. This applies to the S3 production configuration, the future S7 overlay and the emergency fallback of D-10 (§6.2). Behaviour observed with one Compose version is not assumed for other versions or other combinations of files (D-15, §8.8).
+
+The production deployment passes Compose two files, in this order: `compose.yaml`, then `compose.prod.yaml` (`.github/workflows/deploy-on-vps.yml`). When the D-3 changes are implemented, their resets will therefore be in the second file. Under D-14, `compose.prod.yaml` must remain the second file. In the local render tests of §8.8 (Compose v5.6.1, render only), a key-level reset such as `JWT_SECRET: !reset null` removed the key while the service's mapping, `environment` or `labels`, came from at most one earlier file. Once two earlier files had defined the mapping, which is possible from the third file on, the reset was ignored, with no error and no warning, and the key stayed in the render. For the production files, those tests used a scratchpad fixture of the target configuration, `target.prod.yaml`, in place of `compose.prod.yaml`. S3's changes to `compose.prod.yaml` have not been made, and the resulting production configuration has not been rendered or tested.
+
+The following concerns production configurations that do not exist at this revision, such as one with an S7 overlay. §8.8 records the fixture renders it rests on:
+
+- An overlay between the two files that defines the backend's `environment`, as `compose.observability.yaml` does, moves the resets to the third position. There they had no effect: `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` stayed in the render, with the legacy `.env` and after the D-9 clean-up alike.
+- Overlays after the fixture that do not set the variables, `compose.observability.yaml` and `compose.observability.dev.yaml`, did not bring them back. Under the same behaviour, a key-level reset in such an overlay would have no effect on the backend's `environment`, which the first two files have already merged.
+- The D-10 fallback's removal of `observability.logs` is subject to the same behaviour (§6.2).
+
 ### 4.3. Backend — Spring Boot
 
 The mechanism is Spring Boot configuration tree support, configured as approved in D-2 (option B):
@@ -161,6 +173,33 @@ The import is required, not optional: missing secret configuration must fail sta
 - is empty, or contains only a disallowed empty value, such as only whitespace or line endings.
 
 There must be no fallback to a placeholder (for example the literal `${JWT_SECRET}` or `${SPRING_DATASOURCE_PASSWORD}` that an unresolved placeholder in `application-docker.yml` would leave), to a default value (for example `jwt.secret` in `application.yml`), or to a legacy secret environment variable. The mechanism that enforces this is an implementation decision. Tests must confirm the fail-fast behavior for each required secret and each of these cases (§8.1).
+
+**Format and validation of the secret values (D-13).** D-13 applies to both backend secrets, `jwt.secret` and `spring.datasource.password`. It sets two separate obligations: provisioning checks the raw input value before it writes the file, and the backend checks the effective property value that Spring Boot has read.
+
+At provisioning (D-4), the operator's procedure (§7):
+
+- rejects an input value that contains any CR or LF character, before it writes the file;
+- does not remove those characters by an automatic trim or any other normalization;
+- writes an accepted value without a trailing CR or LF;
+- rejects a value before it creates or replaces the target file, so that a rejection leaves no partially or incorrectly written secret file.
+
+Provisioning is responsible for the raw input value. It checks the value before Spring Boot, PostgreSQL or any other consumer reads the file.
+
+In the backend (D-2), the validation of the effective property value, after Spring Boot has read it from `configtree:/run/secrets/`:
+
+- rejects an empty value;
+- rejects a value made only of whitespace;
+- rejects a value that contains CR or LF, as far as these characters remain in the effective value;
+- applies no automatic `trim()` and no other silent normalization to the value;
+- is explicit and fails startup. It must not rely only on an incidental failure of the JWT library or of the database connection.
+
+The backend does not read the secret files itself: it adds no check of their bytes and no other path for reading the secrets.
+
+D-13 adds to the fail-fast requirements of D-2; it does not replace them. The mechanisms remain implementation decisions; tests confirm each requirement for each secret (§8.1).
+
+The reason is the format of the database password file, which PostgreSQL and the backend both read. In the local tests of §8.6, Spring Boot 4.1.1's configuration tree removed one trailing LF or CRLF when it was the value's only line break. It kept two trailing LFs, two trailing CRLFs, a lone trailing CR, spaces and tabs. By the source reading of §4.4, the DHI entrypoint removes trailing LF characters and not CR. A value without a line ending, or with exactly one trailing LF, therefore gives the same value without CR or LF in both. A trailing CRLF, or two trailing LFs, gives different values, and a lone trailing CR stays in both. This is observed for Spring Boot and read in the source for PostgreSQL.
+
+**The two obligations (D-13).** Spring Boot can remove a single trailing LF or CRLF when it loads a configuration tree file, before the backend sees the value. The backend's check of the effective value therefore cannot detect every CR or LF that the file held, and it does not replace the provisioning check. For the database password a trailing CRLF matters: by the source reading of §4.4, PostgreSQL would keep the CR when it initializes a database, while the backend would receive the value without it. For files that the procedure writes, the provisioning check prevents this; the backend's check does not.
 
 **Ignored locations.** Spring Boot's `spring.config.on-not-found` property, set to `ignore`, makes Spring Boot continue when a config data location is not found. It can be set through an environment variable such as `SPRING_CONFIG_ON_NOT_FOUND=ignore`, a system property, or default properties (Spring Boot documentation, Optional Locations). It would disable the import's own failure on a missing `/run/secrets/`. The production configuration must not set it, and the tests and CI checks must cover its absence (§8.1, §8.5).
 
@@ -380,6 +419,14 @@ Removing the label stops log collection. It does **not** prevent Docker Socket P
 
 The legacy values that this fallback needs are retained under D-9 until Stage B has been verified (§5.2).
 
+**Removing the labels and `!reset` (D-14).** The fallback must not depend on a key-level `!reset null` of `observability.logs` in the third or a later Compose file (§4.2). In the local tests of §8.8 such a reset removed the label while only `compose.observability.yaml` had defined the services' labels. It left `observability.logs=true` on the backend once a further file had also defined backend labels; that file was a hypothetical S7 production variant. These forms did not depend on the earlier files in those tests:
+
+- leaving out the overlay that adds the labels;
+- resetting or replacing a service's whole `labels` mapping (`!reset {}`, `!override`), which also removes the service's other labels;
+- overriding the label's value, for example with `"false"`. Alloy's discovery filter is the label `observability.logs=true` (`observability/alloy/config.alloy`); whether Alloy then stops collecting the application logs has not been tested.
+
+Whether a label with another value meets D-10's removal of the label is not decided. Which form the fallback uses is open. D-10's verification that the application logs are no longer collected applies whichever form it uses.
+
 ### 6.3. Rollback test evidence
 
 The rollback test must demonstrate that the documented procedure is executable.
@@ -422,6 +469,7 @@ Requirements:
 - Provisioning must use the permissions of D-5 (§4.1); temporary files use restrictive permissions.
 - The procedure must preserve the last known working secret files until new files are validated.
 - Failure during provisioning must not leave the application with partially written secret files.
+- Provisioning validates each input value before it writes the file, as D-13 requires (§4.3).
 - Deployment failure must trigger the documented rollback path (D-7, §6.1).
 - The workflow must not assume that restoring `APP_SHA` alone restores the previous working configuration.
 
@@ -446,6 +494,8 @@ In particular:
 - **Precedence (D-2):** legacy environment variables cannot silently override file-based secrets (§4.3).
 - **Required import (D-2):** a missing `/run/secrets/` location fails startup. This is tested as a separate case from a missing file in an existing location.
 - **Fail-fast for each required secret (D-2):** for `spring.datasource.password` and for `jwt.secret` separately, the backend fails startup when the file is missing, unreadable, or empty or holding only a disallowed empty value. No case may end in a start with a placeholder, a default value or a legacy environment variable (§4.3).
+- **Provisioning input validation (D-13):** for each secret, a value without CR or LF is written unchanged and without a trailing CR or LF; a value that contains CR, a value that contains LF and a value that contains CRLF are each rejected before the write; a rejection neither creates nor replaces the target file; no value is trimmed or otherwise normalized (§4.3, §7).
+- **Backend validation (D-13):** for `spring.datasource.password` and for `jwt.secret` separately, the backend's explicit validation fails startup when the effective property value is empty, holds only whitespace, or contains CR or LF; a valid value is accepted with its content unchanged (§4.3).
 - **Ignored locations (D-2):** the production configuration does not set `spring.config.on-not-found` to `ignore`, by environment variable, system property or otherwise (§4.3).
 - **Rendered configuration (D-3):** the fully rendered production configuration, not only its YAML syntax, contains none of `POSTGRES_PASSWORD`, `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` (§4.2) and no `TUNNEL_TOKEN` (§4.5).
 - **PostgreSQL (D-1):** the runtime tests of §4.4 on the exact image, with the digest of the tested image recorded and compared as §4.4 requires.
@@ -537,6 +587,15 @@ At this revision no test, inspection or verification that this contract requires
   - the current automated rollback, which restores only `APP_SHA` (§6.1).
 - **Required evidence not yet collected:** D-1's evidence, including the digests and their comparison (§4.4); the tests of D-2, including fail-fast for each required secret, and of D-3 (§8.1, §8.5); D-5's tests of effective UID/GID and per-service access, and D-12's four requirements (§8.2); the tests of D-6, D-7, including the VPS-side restoration, and D-10 (§8.4); the Docker Socket Proxy access verification (§8.7).
 - **Accepted residual limitation:** D-12 (§4.6).
+- **Local tests outside the repository, 2026-12-17.** They characterize behaviour; they are not the verification this contract requires:
+  - A Spring Boot 4.1.1 harness on Windows, binding the application's own `application.yml` and `application-docker.yml`:
+    - an import through `SPRING_CONFIG_IMPORT` took precedence over both files, and an environment variable over the import;
+    - a missing `/run/secrets/` location failed startup, and so did an unreadable file, at binding;
+    - a missing file, a directory at the file's path, and an empty or whitespace-only value did not fail startup: the literal placeholder or the empty value was bound;
+    - `spring.config.on-not-found=ignore` took effect through each of `SPRING_CONFIG_ON_NOT_FOUND`, `SPRING_CONFIG_ONNOTFOUND`, `SPRING_APPLICATION_JSON`, `JAVA_TOOL_OPTIONS` and a system property;
+    - the trailing line endings that D-13 rests on (§4.3).
+  - Compose renders with v5.6.1 (§8.8). The current production render contains all four legacy variables. A scratchpad fixture of the target configuration rendered without them. Checks of that render caught each regression that the negative controls introduced, including a missing `!reset null`. One control, a `!reset null` in a third file, introduced none, because the reset had no effect.
+- **Required evidence not yet collected for D-13 to D-15:** the tests of D-13 (§8.1); the v5.6.0 test of D-15, and the Compose version of each later test (§8.8).
 
 ### 8.7. Docker Socket Proxy access verification
 
@@ -549,6 +608,80 @@ It must cover:
 3. **The scope of the result.** The result applies only to the restricted proxy used by Alloy. It does not mean that `deploy` or `root` cannot read the secret files on the host (§4.1), and it does not make full Docker API access, such as membership of the host's `docker` group, equivalent to the restricted proxy.
 
 Expected result: the proxy allows only the read operations recorded in item 1 (at this revision, `HEAD /_ping` and `GET` for listing containers and networks, inspecting a container and reading its logs, from Alloy only), and no request through it returns the contents of a secret file. Results of earlier proxy checks count as evidence only where they cover these cases against the configuration in use. Any part that runs on the VPS needs its own authorization (§12).
+
+### 8.8. Compose `!reset` tests and versions (D-14, D-15)
+
+**Versions (D-15).** The Compose version on the VPS is not changed now. Verification of the Compose behaviour that the configuration relies on:
+
+- covers v5.6.1 and v5.6.0;
+- records the exact Compose version of each test, wherever it runs;
+- before deployment, requires the target environment's Compose version to be one on which that behaviour was confirmed.
+
+At this revision:
+
+- **v5.6.1:** tested locally, render only (below).
+- **v5.6.0:** BLOCKED, not run. No v5.6.0 binary is available locally, and installing or updating Compose is not authorized. The test needs a v5.6.0 binary, for example the official release, obtained with the owner's agreement. Or the operator runs it on the VPS, which needs its own authorization (§12). The VPS's v5.6.0 is a reading of 2026-11-12 (`docs/S6_DESIGN_CONTRACT.md`).
+- **CI:** its Compose version has not been recorded.
+
+**Test setup.** The tests ran on 2026-12-17, locally, in a scratchpad outside the repository:
+
+- Only `docker compose config --format json` ran, with `DOCKER_HOST` set to a closed loopback port and an empty `DOCKER_CONFIG`. No Docker Engine, container or image was used.
+- The synthetic files hold no secret. For the repository's files, only key names, label values and ports were printed.
+- The binary is Docker Desktop's `docker-compose.exe`, `Docker Compose version v5.6.1`. Its embedded build information names `github.com/compose-spec/compose-go/v2 v2.16.1` and Go 1.26.10.
+- Every render exited 0. Three renders in which a reset had no effect were checked for output on stderr: there was none, and `config -q` passed on one of them.
+- Two runs gave identical output.
+
+**Results, Compose v5.6.1.** Each case is one service. "Mapping" means the service's `environment` or `labels`.
+
+| Case | Files and reset | Key after the render |
+|---|---|---|
+| T03 | key of file 1, reset in file 2 | removed |
+| T08 | as T03, with T04's third file as file 2 | removed |
+| T06 | reset in file 2, then a third file | removed |
+| T04 | key of file 1; file 2 adds another key to the mapping; reset in file 3 | **kept** |
+| T05 | key added in file 2, mapping also in file 1; reset in file 3 | **kept** |
+| T07 | key overridden in file 2; reset in file 3 | **kept**, file 2's value |
+| T09 | mapping in files 1 to 3; reset in file 4 | **kept** |
+| T11 | label added in file 2, labels also in file 1; reset in file 3 | **kept** |
+| T14 | as T04, files given in `COMPOSE_FILE` | **kept** |
+| T15 | mapping only in file 2; reset in file 3 | removed |
+| T16 | mapping only in file 1; file 2 changes the service without it; reset in file 3 | removed |
+| T17 | as T16, for `labels` | removed |
+| T18 | labels only in file 3; reset in file 4 | removed |
+| T19 | labels in files 2 and 3; reset in file 4 | **kept** |
+| T12, T21 | whole `labels` in file 3 or 4: `!reset {}`, `!override` | removed; replaced |
+| T13 | `environment: !override` in file 3 | replaced |
+| T20 | label value overridden in file 4 after a merge | overridden |
+
+Rule that fits every case: a key-level `!reset null` in file N is effective when at most one of files 1 to N−1 defined that service's mapping. Otherwise it is ignored.
+
+The rule was stated as a hypothesis before T15 to T19 ran. Each of them matched its prediction. It agrees with the earlier renders of 2026-12-17 (§8.6), in which a reset in a third file after the fixture had no effect, and narrows that observation: the earlier merge decides, not the position alone.
+
+Repository combinations, Compose v5.6.1. `target.prod.yaml` is a scratchpad fixture of the target configuration, not a repository file.
+
+| Case | Files, in order | Result |
+|---|---|---|
+| O1 | `observability/compose.yaml`, `observability/compose.prod.yaml` | resets in the second file effective: no host ports but Grafana's, no `GF_SECURITY_ADMIN_PASSWORD` |
+| O2 | O1, then `observability/compose.test.yaml` | as O1; the test file then publishes its ports, as intended |
+| A1 | `compose.yaml`, `compose.prod.yaml` | the four legacy variables present: the current state |
+| A2 | `compose.yaml`, `target.prod.yaml`, `compose.observability.yaml`, `compose.observability.dev.yaml` | no secret variable; `observability.logs=true` on the backend and frontend |
+| A5 | `compose.yaml`, `compose.observability.yaml`, `target.prod.yaml` | backend's `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` present, with the legacy `.env` and after the D-9 clean-up alike; `POSTGRES_PASSWORD` removed |
+| A3 | `compose.yaml`, `target.prod.yaml`, `compose.observability.yaml`, a file resetting `observability.logs` | label removed from the backend and frontend |
+| A6 | as A3, with a hypothetical S7 production variant, adding a backend label, before the reset file | backend keeps `observability.logs=true`; frontend's removed |
+| A7 | as A6, with the value overridden to `"false"` in place of the reset | `false` on both |
+| A4 | `compose.yaml`, `target.prod.yaml` | no `observability.logs` |
+
+**Source reading, not runtime evidence.** In compose-go v2.16.1:
+
+- `loader/loader.go` applies each file's recorded `!reset` paths to the model merged from the earlier files, and then merges the file;
+- `override/merge.go` merges `services.*.environment` and `services.*.labels` with `mergeKeyValueSequence`, which turns both sides into a sequence of `KEY=VALUE` entries;
+- `loader/reset.go` deletes matching keys from mappings and skips the items of sequences (`TODO(ndeloof) support removal from sequence`).
+
+This is consistent with the rule above.
+
+Docker Compose v5.6.0 and v5.6.1 both require compose-go v2.16.1 in their `go.mod`. The comparison of the two tags shows one commit, which changes only the Go version, from 1.26.8 to 1.26.10. This is not a test of v5.6.0.
+
+**Status.** D-14 stays in force. This revision records no evaluation of whether these results explain the behaviour sufficiently, or for which versions; that evaluation is the owner's. A render is not a runtime test.
 
 ## 9. Acceptance criteria
 
@@ -572,6 +705,9 @@ S3 can be marked `Done` only when all of the following are satisfied:
 16. The four verification requirements of D-12 are met (§4.6). The residual `/proc/1/environ` exposure is recorded as an accepted limitation, not as a passed criterion.
 17. The Docker Socket Proxy access verification of §8.7 has a positive result, with its evidence recorded: the proxy's actually allowed API operations are documented, and no request through the proxy returned the contents of a secret file, on the host or mounted in a container. The result is stated for the restricted proxy used by Alloy only (§4.1).
 18. No unresolved blocking issue remains in the S3 scope.
+19. Both secret values are validated as D-13's two obligations require (§4.3). Provisioning rejects an input value that contains CR or LF before it writes the file, without creating or replacing the target file and without a trim or other normalization, and writes accepted values without a trailing CR or LF. The backend's explicit validation of the effective property values fails startup for an empty value, a value of only whitespace and a value that contains CR or LF, applies no trim or other normalization, and accepts a valid value unchanged.
+20. Removing inherited values in the production configuration, and the D-10 fallback, do not depend on a key-level `!reset null` in the third or a later Compose file (D-14, §4.2, §6.2).
+21. The Compose behaviour that the configuration relies on has been confirmed on v5.6.0 and v5.6.1, and each test records its exact Compose version. At deployment, the target environment's Compose version is one on which that behaviour was confirmed (D-15, §8.8).
 
 A documented exception may be accepted only through an explicit decision. It must not be silently treated as a passed criterion.
 
@@ -598,7 +734,7 @@ S3 status transitions:
 - `In progress` — implementation has started;
 - `Done` — all acceptance criteria have been met or explicitly resolved through an accepted exception.
 
-S3 stays `Deferred` until implementation actually starts. Approving D-1 to D-12 does not change its status.
+S3 stays `Deferred` until implementation actually starts. Approving D-1 to D-12 does not change its status. Approving D-13 to D-15 does not change it either.
 
 ## 11. Relationship with S3.3b
 
@@ -606,7 +742,7 @@ S3.3b concerns Alloy startup and recovery behavior when Docker Socket Proxy is u
 
 The existing proxy resilience test covers runtime proxy interruption but does not prove startup behavior after a daemon restart or when the proxy is unavailable during Alloy startup.
 
-S3.3b is not automatically included in this contract. It remains outside this S3 scope, and the decisions D-1 to D-12 do not resolve it. D-10 keeps Alloy running during an emergency fallback; it does not address Alloy starting while the proxy is unavailable.
+S3.3b is not automatically included in this contract. It remains outside this S3 scope, and the decisions D-1 to D-12 do not resolve it; nor do D-13 to D-15. D-10 keeps Alloy running during an emergency fallback; it does not address Alloy starting while the proxy is unavailable.
 
 Its status and risk must be reviewed separately before production Alloy application log collection is enabled.
 
@@ -623,6 +759,7 @@ Any expansion of S3 to include S3.3b requires an explicit decision.
 - Existing D4 Freeze restrictions remain unchanged. D4 here is the S6 contract's decision D4, not the S3 decision D-4.
 - All implementation tasks must be limited to the approved scope.
 - Approval of D-1 to D-12 is approval of the design decisions only. It is not approval to implement, deploy, operate on the VPS, merge unrelated PRs, or change the D4 Freeze.
+- Approval of D-13 to D-15 is likewise approval of design decisions only. D-15 changes no Compose version: the VPS keeps its current version for now.
 
 ## 13. Decision record
 
@@ -654,8 +791,19 @@ The project owner made and approved these decisions after the S3 pre-implementat
 | D-11 | Option A: a separate, conditional CI job for tests requiring `dhi.io/postgres:18-debian13`, authenticated with GitHub Secrets that hold only DHI registry credentials, using test values only. Each run records the digest of the image it tested (§4.4). | §4.4, §8.5, §9 (10) | Approved. The job does not exist. |
 | D-12 | The DHI entrypoint may export `POSTGRES_PASSWORD` into the PostgreSQL process environment (`/proc/1/environ`); no change to the entrypoint or image is required. Four verification requirements stay; the third limits container access to the intended services and does not claim exclusive access, since `deploy` and `root` can read the file on the host. | §4.6, §8.2, §9 (16) | Accepted residual limitation, not a passed test. The four requirements are not verified. |
 
+### 13.3. S3 decisions D-13 to D-15
+
+The project owner accepted these decisions after the local tests of 2026-12-17 (§1, §8.6). Like D-1 to D-12, they are design decisions: none of them records a completed verification. They leave D-1 to D-12 and their statuses unchanged. Their hyphenated numbers are likewise unrelated to the S6 contract's decisions.
+
+| Decision | Description | Recorded in | Status |
+|---|---|---|---|
+| D-13 | Format and validation of `jwt.secret` and `spring.datasource.password`, as two separate obligations. Provisioning (D-4) rejects an input value that contains CR or LF before it writes the file, creating or replacing no target file and applying no trim or other normalization, and writes accepted values without a trailing CR or LF. The backend validates the effective property value read from `configtree:/run/secrets/`: it rejects an empty value, a value of only whitespace and a value that contains CR or LF, applies no automatic `trim()` or other silent normalization, and fails startup through an explicit validation, not relying only on an incidental failure of the JWT library or of the database connection. The backend does not read the secret files itself; its check does not detect a trailing LF or CRLF that Spring Boot removed, and does not replace the provisioning check. Adds to D-2. | §4.3, §7, §8.1, §9 (19) | Approved. Not implemented; tests not run. |
+| D-14 | Removing inherited values in the production Compose configuration must not depend on `!reset null` in the third or a later file, until that behaviour has been explained and confirmed by tests. Applies to the S3 production configuration, the S7 overlay and the D-10 fallback. Behaviour observed in v5.6.1 is not assumed for all versions and combinations of files. | §4.2, §6.2, §8.8, §9 (20) | Approved; in force. Characterized locally on v5.6.1 only, render only (§8.8). |
+| D-15 | The Compose version on the VPS is not changed now. Verification covers v5.6.1 and v5.6.0 and records the exact version of each test. Before deployment, the target environment's version must be one on which the behaviour the configuration relies on was confirmed. | §8.8, §9 (21) | Approved. v5.6.1 tested locally, render only; v5.6.0 BLOCKED, not available locally. |
+
 **Contract approval:** Approved  
 **Decisions D-1 to D-12:** Approved, as design decisions only  
+**Decisions D-13 to D-15:** Approved, as design decisions only\
 **S3 status:** Deferred  
 **Implementation authorization:** Not granted  
 **Production deployment authorization:** Not granted
