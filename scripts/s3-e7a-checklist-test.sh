@@ -2,7 +2,8 @@
 # Tests the operator's command blocks in docs/S3_E7A_VPS_READ_ONLY_CHECKLIST.md without Docker or
 # the VPS, and changes nothing outside a temporary directory:
 # - every ```bash block passes bash -n and starts with `date -u +%FT%TZ`;
-# - PRE-1's bash version check, also under dash when it is installed;
+# - PRE-1's bash version check, also under dash, and with globasciiranges off in a locale such as
+#   en_US.UTF-8, when they are installed;
 # - PG-01a to PG-01c, PG-02m and PG-02a to PG-02c, taken verbatim from the runbook, run against a
 #   fake docker under each installed awk (mawk, gawk): the container ID that PG-01a keeps and
 #   PG-01b reads by, the exit codes of the reads (the fake can print a valid-looking value and
@@ -213,17 +214,25 @@ scenario=blocks out= log=
 check "the runbook has bash blocks" eval '((n > 0))'
 
 section "PRE-1's bash version check"
-run '. "$PRE1"; echo "left in the shell: [${v-}${maj-}${min-}${r-}]"' "this bash ($BASH_VERSION)"
+run '. "$PRE1"; echo "left in the shell: [${v-}${maj-}${min-}${rest-}${t-}${ok-}${r-}]"' \
+  "this bash ($BASH_VERSION)"
 check "passes" has 'bash 4.4 or later: yes'
 check "leaves no helper variable in the shell" has 'left in the shell: []'
 # Each case is "value|verdict". The numbers are compared as numbers: 4.10 is later than 4.4. After
-# the minor number only the end or "." and a digit may follow, so 4.4abc is not read as 4.4.
+# the minor number the value must end, or go on in bash's form ".patch", "(build)", "-status"
+# (each part after the patch optional), so 4.4abc and 4.4.1abc are not read as 4.4.
 version_cases=("4.3|NO" "4.4|yes" "4.9|yes" "4.10|yes" "5.0|yes" "5.3|yes" "4.10.0(1)-release|yes"
   "5.2.15(1)-release|yes" "4.4.20(1)-release|yes" "10.0.0(1)-release|yes" "5.2.15|yes" "08.0|yes"
   "4.3.48(1)-release|NO" "4.0.0(1)-release|NO" "3.2.57(1)-release|NO" "|NO" "abc|NO" "12abc|NO"
   "4.4abc|NO" "4.4foo|NO" "4.x|NO" "4.4(1)-release|NO" "4.4 |NO" "5.2.|NO" "5.2.abc|NO" "4.4.|NO"
   "5.x|NO" "4|NO" "4.|NO" ".5|NO" "x.5|NO" " 5.0|NO" "+5.0|NO" "5..0|NO" "-release|NO" "100.0|NO"
-  "4.100|NO" "99999999999999999999.0|NO" "4:4.4|NO")
+  "4.100|NO" "99999999999999999999.0|NO" "4:4.4|NO"
+  "4.4.1(1)-release|yes" "5.3.15(2)-release|yes" "5.2.15(1)|yes" "5.2.15(1)-rc1|yes"
+  "5.2.15(12)-maint|yes" "4.4.1abc|NO" "4.4.1.|NO" "5.2.15.3|NO" "5.2.15a|NO" "5.2.15 |NO"
+  "5.2.15)|NO" "5.2.15(|NO" "5.2.15(1|NO" "5.2.15(1-release|NO" "5.2.15()-release|NO"
+  "5.2.15(x)-release|NO" "5.2.15(1x)-release|NO" "5.2.15(1)release|NO" "5.2.15(1)-|NO"
+  "5.2.15(1)-rel ease|NO" "5.2.15(1)-release |NO" "5.2.15(1)-release-2|NO"
+  "5.2.15(1)-release(2)|NO" "5.2.15(1)-RELEASE|NO" "5.2.15(1)(2)|NO" "5.2.15(1))|NO")
 for c in "${version_cases[@]}"; do
   v=${c%|*} want=${c##*|}
   run "BASH_VERSION=$(printf %q "$v"); . \"\$PRE1\"" "PRE-1 with BASH_VERSION=[$v]"
@@ -234,6 +243,28 @@ done
 run 'unset BASH_VERSION; . "$PRE1"' "PRE-1 with BASH_VERSION unset"
 check "prints NO" has 'bash 4.4 or later: NO'
 
+# With globasciiranges off (the default before bash 5.0), a range such as [a-z] follows the locale,
+# and in en_US.UTF-8 it also matches capital letters; PRE-1 sets LC_ALL=C in its subshell. These
+# cases run only in a locale where the range does match R here, so that they can fail.
+range_locale=
+for loc in en_US.UTF-8 pl_PL.UTF-8 de_DE.UTF-8; do
+  if bash --noprofile --norc -c 'shopt -u globasciiranges; LC_ALL=$1; [[ R == [a-z] ]]' _ "$loc" \
+    2>/dev/null; then
+    range_locale=$loc
+    break
+  fi
+done
+if [[ -n $range_locale ]]; then
+  for c in "5.2.15(1)-RELEASE|NO" "5.2.15(1)-Release|NO" "5.2.15(1)-release|yes" "4.4.1abc|NO"; do
+    v=${c%|*} want=${c##*|}
+    setup="shopt -u globasciiranges; LC_ALL=$range_locale; BASH_VERSION=$(printf %q "$v")"
+    run "$setup; . \"\$PRE1\"; echo \"LC_ALL after: \$LC_ALL\"" \
+      "PRE-1, globasciiranges off, $range_locale, BASH_VERSION=[$v]"
+    check "prints $want" has "bash 4.4 or later: $want"
+    check "leaves LC_ALL as it was" has "LC_ALL after: $range_locale"
+  done
+fi
+
 # Outside bash, BASH_VERSION is empty, and the check must not take that for a version.
 posix_shells=()
 for sh in dash; do
@@ -243,7 +274,8 @@ for sh in dash; do
   check "runs there and prints NO" has 'bash 4.4 or later: NO'
   check "prints one verdict" count_is 'bash 4.4 or later:' 1
   for c in "4.3|NO" "4.4|yes" "4.10|yes" "5.3|yes" "5.2.15(1)-release|yes" "|NO" "abc|NO" "4.4abc|NO" \
-    "4.x|NO" "99999999999999999999.0|NO"; do
+    "4.x|NO" "99999999999999999999.0|NO" "4.4.1(1)-release|yes" "5.2.15(1)|yes" "4.4.1abc|NO" \
+    "4.4.1.|NO" "5.2.15(1)-|NO" "5.2.15(1x)-release|NO" "5.2.15(1)-release-2|NO"; do
     v=${c%|*} want=${c##*|}
     run_in "$p" "BASH_VERSION='$v'; . \"\$PRE1\"" "PRE-1 in $sh with BASH_VERSION=[$v]"
     check "prints $want" has "bash 4.4 or later: $want"
@@ -628,5 +660,6 @@ impl=- scenario="all scenarios" out=$(<"$work/unexpected") log= err=
 check "the fake docker got no call it does not know" same "$out" ""
 echo "awk tested: ${impls[*]}"
 echo "POSIX shells tested for PRE-1: ${posix_shells[*]:-none}"
+echo "locale for PRE-1's range test: ${range_locale:-none found, not run}"
 echo "$passed passed, $failed failed"
 ((failed == 0))

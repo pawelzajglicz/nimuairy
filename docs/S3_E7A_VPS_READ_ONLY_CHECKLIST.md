@@ -127,7 +127,7 @@ Run in order. Each step only reads. Any unmet condition = **STOP the session**.
 **PRE-1. Time, account, machine**
 
 ```bash
-date -u +%FT%TZ; cd / && pwd; id; hostname; uname -r; systemd-detect-virt; echo "shell=$0 bash=$BASH_VERSION"; ( v=${BASH_VERSION-}; maj=${v%%.*}; rest=${v#*.}; min=${rest%%[!0-9]*}; tail=${rest#"$min"}; r=NO; case $v in *.*) case $tail in ''|.[0-9]*) case $maj:$min in [0-9]:[0-9]|[0-9]:[0-9][0-9]|[0-9][0-9]:[0-9]|[0-9][0-9]:[0-9][0-9]) { [ "$maj" -gt 4 ] || { [ "$maj" -eq 4 ] && [ "$min" -ge 4 ]; }; } && r=yes ;; esac ;; esac ;; esac; echo "bash 4.4 or later: $r" ); test -d /var/nimuairy && echo "/var/nimuairy: exists"
+date -u +%FT%TZ; cd / && pwd; id; hostname; uname -r; systemd-detect-virt; echo "shell=$0 bash=$BASH_VERSION"; ( LC_ALL=C; v=${BASH_VERSION-}; maj=${v%%.*}; rest=${v#*.}; min=${rest%%[!0-9]*}; t=${rest#"$min"}; ok=no; case $t in '') ok=yes ;; .[0-9]*) t=${t#.}; t=${t#"${t%%[!0-9]*}"}; case $t in '') ok=yes ;; \([0-9]*\)*) t=${t#\(}; t=${t#"${t%%[!0-9]*}"}; t=${t#\)}; case $t in '') ok=yes ;; -[a-z0-9]*) case ${t#-} in *[!a-z0-9]*) ;; *) ok=yes ;; esac ;; esac ;; esac ;; esac; r=NO; case $ok:$v in yes:*.*) case $maj:$min in [0-9]:[0-9]|[0-9]:[0-9][0-9]|[0-9][0-9]:[0-9]|[0-9][0-9]:[0-9][0-9]) { [ "$maj" -gt 4 ] || { [ "$maj" -eq 4 ] && [ "$min" -ge 4 ]; }; } && r=yes ;; esac ;; esac; echo "bash 4.4 or later: $r" ); test -d /var/nimuairy && echo "/var/nimuairy: exists"
 ```
 
 - `cd /`: `deploy` cannot write in `/`. If a command tried by mistake to create a file in the
@@ -135,9 +135,13 @@ date -u +%FT%TZ; cd / && pwd; id; hostname; uname -r; systemd-detect-virt; echo 
 - The version check reads only `BASH_VERSION`, in a subshell `( … )`, so its helper variables do
   not stay in the shell. It takes the major number before the first `.` and the minor number from
   the digits after it, and compares them as numbers, not as text: 4.4 or later prints `yes`, 4.10
-  and 5.0 included. Each number must have one or two digits. After the minor number only the end
-  of the value, or a `.` followed by a digit, may come, as in `5.2.15(1)-release`; a value such as
-  `4.4abc` is not taken for 4.4. An empty, unset or other value prints `NO`. It uses only POSIX
+  and 5.0 included. Each number must have one or two digits. The rest of the value must have the
+  form bash gives it: nothing, or `.` and a patch number, then optionally a build number in
+  parentheses, then optionally `-` and a status of lowercase letters and digits, as in
+  `5.2.15(1)-release`. A value such as `4.4abc` or `4.4.1abc` is therefore not taken for 4.4. An
+  empty, unset or other value prints `NO`. The subshell sets `LC_ALL=C` first: bash before 5.0,
+  or any bash with `globasciiranges` off, matches a range such as `[a-z]` by the locale, and in a
+  locale such as `en_US.UTF-8` the range then also matches capital letters. It uses only POSIX
   shell syntax, so outside bash, where the variable is empty, it also prints `NO`. PG-02 needs
   bash 4.4 or later (`BASHPID` and `${…@a}`).
 - Expected: `/` from `pwd`; `uid=…(deploy)` with the group `docker`; a `hostname` the operator
@@ -1082,8 +1086,11 @@ PRE-1's bash version check, and PG-01a to PG-01c, PG-02m and PG-02a to PG-02c ve
 fake `docker`, under each of `mawk` and `gawk` that is installed. It checks the calls the fake
 receives, not only the messages:
 
-- PRE-1: the version check with 4.3, 4.4, 4.9, 4.10, 5.0 and 5.3, and with empty, unset and
-  invalid values; also under `dash` when it is installed;
+- PRE-1: the version check with 4.3, 4.4, 4.9, 4.10, 5.0 and 5.3, with full values such as
+  `4.4.1(1)-release` and `5.2.15(1)-release`, and with empty, unset and invalid values, among them
+  invalid endings such as `4.4abc`, `4.4.1abc` and `5.2.15(1)-`; also under `dash` when it is
+  installed, and with `globasciiranges` off in a locale where `[a-z]` matches capital letters, when
+  one is installed (the harness prints which);
 - PG-01: PG-01b reads by PG-01a's ID and never by name, and stops on a missing or invalid container
   ID or image ID; PG-01c reads the tag independently;
 - exit codes: the fake can print a valid-looking value and then exit 1. After such a read, PG-01a,
