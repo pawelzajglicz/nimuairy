@@ -1189,6 +1189,21 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
 - These cannot: E3's closing run needs E7a; E6 needs Stage A, E3 and E5; E7b needs E8b.
 - E0b can run whenever the owner agrees to it; E8b needs its PV-03.
 
+**E7a runbook.** The operator's commands for E7a are in `docs/S3_E7A_VPS_READ_ONLY_CHECKLIST.md`.
+
+- It covers seven of the eight items of the E7a row above: PG-01, PG-02, CO-08, CO-09, EM-02, PX-01
+  and PV-08. LM-02 is not in it; its reading on the VPS awaits a later decision by the owner.
+  Finishing the runbook therefore does not complete E7a.
+- This plan keeps the items, their outcomes and the gates. The runbook gives the commands and how to
+  read their output, under the rules of §7.3.
+- Before PG-02 reads the file, the runbook adds safeguards: a check that no mount shadows the
+  entrypoint, the container ID kept from PG-01a, and the owner's decision on symbolic links in the
+  entrypoint's path. If one of them fails, the file is not read and the runbook records PG-02 as
+  STOP or INCONCLUSIVE.
+- The runbook is a draft, not approved for execution, and records no result. Its PG-01 and PG-02
+  blocks are tested locally by `scripts/s3-e7a-checklist-test.sh`. Both files are kept under the
+  exception in §7.1.
+
 ## 7. Permissions and consents
 
 ### 7.1 Categories
@@ -1205,6 +1220,12 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
 Changes to the repository other than this document (code, Compose, scripts, workflows, other
 documentation) need implementation authorization (G1). Workflow files under `.github/` are among
 them.
+
+Exception, decided by the owner on 2026-12-17: the E7a runbook
+(`docs/S3_E7A_VPS_READ_ONLY_CHECKLIST.md`) and its local harness
+(`scripts/s3-e7a-checklist-test.sh`) may be created and maintained without G1. They describe and
+test the commands of an evidence stage and implement nothing of S3. This exception authorizes no
+other repository change, no Stage A work, no VPS session and no change to an item's status.
 
 ### 7.2 What consent to this plan covers
 
