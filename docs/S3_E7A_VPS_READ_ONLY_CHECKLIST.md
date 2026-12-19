@@ -13,6 +13,14 @@ access. It records no result and changes no item's status, in E7a or in S3. It c
 eight items of E7a, so finishing it does not complete E7a (Scope). It is kept in the repository
 under the owner's exception to G1 recorded in the plan's §7.1.
 
+**Approved version.** The approval was given for the runbook at `902f007` (`origin/master`). On
+2026-12-19 the owner confirmed that it stays in force for the revision that adds the records of
+that day (the status above, this paragraph, and the owner's decisions in §D.3 items 5 and 11 with
+their references in PG-02 and §F), and that this revision changes no command and no execution
+criterion. The scope stays the same: the seven items, without LM-02. The confirmation names that
+revision only; a later change to a command or to an execution criterion is not automatically
+covered by the approval. Neither the approval nor this confirmation is P4 consent for a VPS session.
+
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
 items, their claims, outcomes and gates. This runbook gives the exact commands, what each one prints
