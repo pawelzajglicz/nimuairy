@@ -1,10 +1,17 @@
 # S3 E7a: VPS Read-Only Checklist
 
-**Status:** DRAFT for review. **Not approved for execution.** It records no result and authorizes
-nothing. Each E7a session needs the owner's own consent (P4 in the plan's
-[§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)). It covers seven of the eight items of E7a, so
-finishing it does not complete E7a (Scope). It is kept in the repository under the owner's
-exception to G1 recorded in the plan's §7.1.
+**Status:** APPROVED FOR EXECUTION by the owner's decision of 2026-12-19, for its seven items only:
+PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08. LM-02 stays outside this runbook and is not
+covered by the approval (§0.2, note 1). The approval is of the procedure, not of a session: each
+E7a session still needs the owner's own, explicit consent (P4 in the plan's
+[§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)), and before any reading the preflight PRE-1 to
+PRE-4 (§A) and the safety rules of the plan's
+[§7.3](S3_EVIDENCE_CLOSURE_PLAN.md#73-safety-rules-for-vps-commands-rec) still apply. Beyond the
+procedure it authorizes nothing: no Stage A, no change on the VPS or in production, no container
+started, no pull, no configuration change, no runtime test of the proxy, no Docker Hub or DHI
+access. It records no result and changes no item's status, in E7a or in S3. It covers seven of the
+eight items of E7a, so finishing it does not complete E7a (Scope). It is kept in the repository
+under the owner's exception to G1 recorded in the plan's §7.1.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
