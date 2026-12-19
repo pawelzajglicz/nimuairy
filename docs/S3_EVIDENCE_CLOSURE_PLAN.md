@@ -83,6 +83,9 @@ Not read: `.env.example` (a local read rule covers `.env.*`).
 
 Taken on 2026-12-17 after `git fetch origin`.
 
+Re-checked on 2026-12-19 at `2de5556`: since `8b338ae` only this plan, the E7a runbook and its
+harness changed; the contract's blob is unchanged.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
