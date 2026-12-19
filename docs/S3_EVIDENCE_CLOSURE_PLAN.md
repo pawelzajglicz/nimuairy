@@ -1200,9 +1200,10 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
   entrypoint, the container ID kept from PG-01a, and the owner's decision on symbolic links in the
   entrypoint's path. If one of them fails, the file is not read and the runbook records PG-02 as
   STOP or INCONCLUSIVE.
-- The runbook is a draft, not approved for execution, and records no result. Its PG-01 and PG-02
-  blocks are tested locally by `scripts/s3-e7a-checklist-test.sh`. Both files are kept under the
-  exception in §7.1.
+- The owner approved the runbook for execution on 2026-12-19, for those seven items only; LM-02 is
+  not covered. The approval is of the procedure, not of a session: each E7a session still needs its
+  own P4 consent (§7.1). The runbook records no result. Its PG-01 and PG-02 blocks are tested
+  locally by `scripts/s3-e7a-checklist-test.sh`. Both files are kept under the exception in §7.1.
 
 ## 7. Permissions and consents
 

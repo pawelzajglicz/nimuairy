@@ -1,10 +1,25 @@
 # S3 E7a: VPS Read-Only Checklist
 
-**Status:** DRAFT for review. **Not approved for execution.** It records no result and authorizes
-nothing. Each E7a session needs the owner's own consent (P4 in the plan's
-[§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)). It covers seven of the eight items of E7a, so
-finishing it does not complete E7a (Scope). It is kept in the repository under the owner's
-exception to G1 recorded in the plan's §7.1.
+**Status:** APPROVED FOR EXECUTION by the owner's decision of 2026-12-19, for its seven items only:
+PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08. LM-02 stays outside this runbook and is not
+covered by the approval (§0.2, note 1). The approval is of the procedure, not of a session: each
+E7a session still needs the owner's own, explicit consent (P4 in the plan's
+[§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)), and before any reading the preflight PRE-1 to
+PRE-4 (§A) and the safety rules of the plan's
+[§7.3](S3_EVIDENCE_CLOSURE_PLAN.md#73-safety-rules-for-vps-commands-rec) still apply. Beyond the
+procedure it authorizes nothing: no Stage A, no change on the VPS or in production, no container
+started, no pull, no configuration change, no runtime test of the proxy, no Docker Hub or DHI
+access. It records no result and changes no item's status, in E7a or in S3. It covers seven of the
+eight items of E7a, so finishing it does not complete E7a (Scope). It is kept in the repository
+under the owner's exception to G1 recorded in the plan's §7.1.
+
+**Approved version.** The approval was given for the runbook at `902f007` (`origin/master`). On
+2026-12-19 the owner confirmed that it stays in force for the revision that adds the records of
+that day (the status above, this paragraph, and the owner's decisions in §D.3 items 5 and 11 with
+their references in PG-02 and §F), and that this revision changes no command and no execution
+criterion. The scope stays the same: the seven items, without LM-02. The confirmation names that
+revision only; a later change to a command or to an execution criterion is not automatically
+covered by the approval. Neither the approval nor this confirmation is P4 consent for a VPS session.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
@@ -347,7 +362,8 @@ tag is not present locally.
    **STOP PG-02**. Do not substitute another path on the VPS; return to review with a new command.
 2. The owner has recorded decision D.3 item 5 = **A** (an explicit exception for symbolic links in
    the entrypoint's path) before the operator runs PG-02a. Decision **B**, or no recorded decision:
-   PG-02a to PG-02c are not run, and PG-02 = INCONCLUSIVE. PG-02m runs in both cases.
+   PG-02a to PG-02c are not run, and PG-02 = INCONCLUSIVE. PG-02m runs in both cases. The owner
+   recorded **A** on 2026-12-19 (D.3 item 5).
 3. PG-01a and PG-02m ran in the same shell, each typed at its prompt, and PG-02m printed
    `PG-02m: gate OPEN for container <ID>`. PG-02m opens the gate only for the container ID that
    PG-01a kept in `PG01A_ID`, and only in the shell's main process. PG-02a to PG-02c check the gate
@@ -923,12 +939,25 @@ holds LM-02, which stays undecided and outside this runbook (§0.2, note 1).
      Information for the decision, not a recommendation: a link in the path matters only when the
      resolved path of the file lies on or under a mount. If PG-02m shows only the database's
      volume, the resolved path would have to lead into `/var/lib/postgresql`.
+
+     **Decided by the owner on 2026-12-19: A.** The limitation is accepted as an explicit
+     exception: PG-02a to PG-02c may run after PG-02m opens its gate, once PG-02's other
+     preconditions hold. It does not mean that the three directories were found not to be links,
+     nor that the file was shown to come from the image layer. PG-02m compares literal mount paths
+     and does not show whether the parent directories are links; PG-02a shows the type of the file
+     itself; PG-02b computes its hash and compares it with the reference; PG-02c shows changes in
+     the writable layer. None of them reads the image layer directly. PG-02's result keeps the
+     exception in the register's notes. PG-02's STOP and INCONCLUSIVE conditions are unchanged.
 6. CO-08: versions other than those that D-15 checks (CO-07, criterion 21).
 7. CO-09: another list or form; `COMPOSE_FILE` set in the shell.
 8. EM-02: modes, owners, other `.env*` files (if EM-02b was run), counts other than 1.
 9. PX-01: every deviation (G9, criterion 17).
 10. PV-08: a changed map, `NOT MAPPED`, an extra namespace.
 11. Whether to run the optional steps [REC] (PG-01e, PG-02c, CO-08b, CO-09c, EM-02b).
+    **Decided by the owner on 2026-12-19:** all five are accepted for running. They keep their
+    `[REC, optional]` label, their place and their evaluation criteria; PG-02c still runs only
+    with decision A (item 5). The acceptance runs none of them, gives no P4 consent for a session
+    and changes no item's status.
 12. LM-02, which this runbook does not cover: how its reading on the VPS is done (§0.2, note 1).
     Until then E7a stays incomplete. This runbook decides nothing about LM-02 or G8.
 
@@ -1046,7 +1075,8 @@ CO-09a and CO-09b, EM-02a, PX-01a to PX-01g, PV-08a to PV-08d.
 - EM-02 and CO-09: the only reads of `.env*`; copy them exactly.
 - PX-01e: the only template that iterates over `Config.Env`; it prints only the `SP_*` names and
   their count.
-- The optional steps [REC]: PG-01e, PG-02c, CO-08b, CO-09c, EM-02b. Each needs acceptance in review.
+- The optional steps [REC]: PG-01e, PG-02c, CO-08b, CO-09c, EM-02b. All five were accepted by the
+  owner on 2026-12-19 (D.3 item 11).
 
 **Possible STOPs:**
 
