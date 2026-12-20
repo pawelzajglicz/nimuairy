@@ -208,8 +208,8 @@ and not in the repository:
   for `902f007` and confirmed for `c76d8da`. O-8: the runbook's extension of the acceptance names
   its revision "this documentation revision", not by blob. O-9: the decisions that the register of
   the session of 2026-12-20 leaves to the owner were not named as open in this plan. The change
-  that records this audit addresses O-9 (§6). O-3 to O-6 of the audit at `cc42830` remain; PR #196
-  addressed O-1 and O-2.
+  that records this audit addresses O-9 (§6). O-3 to O-6 of the audit at `cc42830`, and O-7 and
+  O-8, remain open; PR #196 addressed O-1 and O-2.
 
 | ID | Fact [REPO] | Source |
 |---|---|---|
@@ -1403,14 +1403,24 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
   does not cover. On 2026-12-20 the owner accepted the revision of `cc42830` for execution, for
   the same seven items, without requiring a test on a real Docker CLI 29.8.2 first. The acceptance
   keeps the evidence limitations and is not P4 consent (the runbook's "Approved version").
-- Later on 2026-12-20, after the E0a at `cccbc32`, the owner decided the runbook's §D.3 item 8:
-  EM-02 stays in E7a, and reads only whether `.env`, `.env.bak` and `.env.failed` exist, their
-  metadata, and key names with the number of their occurrences. Values, the content of secrets,
-  the exact sizes of files that hold secrets and hashes of secrets stay forbidden (§7.3; the
-  runbook's §0.3). The owner's acceptance of the five optional steps of 2026-12-19 stays in force
-  (the runbook's §D.3 item 11). No command or criterion changes. Whether the acceptance of
-  2026-12-20 also covers the revision of the runbook that records the decision is the owner's
-  decision, not yet recorded.
+- Later on 2026-12-20, after the E0a at `cccbc32`, the owner decided the runbook's §D.3 item 8,
+  and made it precise later that day. EM-02 stays in E7a and reads only `.env`, `.env.bak` and
+  `.env.failed`: whether each exists, its metadata (with `mtime` and whether its size is
+  non-zero), and the number of occurrences of the four key names that EM-02a counts. Values,
+  fragments of values, the content of secrets, the exact sizes of files that hold secrets and
+  hashes of secrets stay forbidden (§7.3; the runbook's §0.3). The owner's acceptance of the five
+  optional steps of 2026-12-19 stays in force (the runbook's §D.3 item 11).
+  - EM-02b's command changes: it reads the three files only, and no other `.env*` file. The
+    acceptance of 2026-12-20 does not cover a changed command, so the runbook's revision with it
+    needs the owner's acceptance before a session (the runbook's status).
+  - EM-02a's command and criteria do not change: it reads the number of occurrences of four named
+    keys only. An inventory of every key name is not required now (the runbook's §D.3 item 8).
+  - After a read-only security review of EM-02b's command, whose direction (accept with
+    conditions) the owner accepted, the same revision sets the criteria for reading EM-02b's
+    output; the command does not change. EM-02b is an optional cross-check of EM-02a and does not
+    change EM-02a's result. A missing, extra or mismatched line, a `find:` message, a non-zero exit
+    status or any ambiguity makes EM-02b INCONCLUSIVE; a `find:` message alone is not an incident
+    (the runbook's EM-02, points 3 to 6).
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
@@ -1444,13 +1454,16 @@ event, and it changes no item's status.
   - PG-02's result from it stays INCONCLUSIVE. It is not raised to PASS on that session's
     incomplete evidence: the alternative in its register, to accept that PG-02a to PG-02c ran
     without precondition 1, is not taken. PG-02's status in §5 stays BLOCKED (authorization).
+    The two do not conflict: INCONCLUSIVE is PG-02's result in that historical session, and
+    BLOCKED (authorization) is its current status in this plan's register.
   - EM-02: the decision on the runbook's §D.3 item 8 is in "E7a runbook" above.
 - **The next session:** a new E7a session reads the runbook's seven items again in full: PG-01,
   PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08. The five optional steps stay accepted for running
-  and keep their `[REC, optional]` label and criteria; PG-02c still needs decision D.3 item 5 = A
-  and PG-02's other preconditions. The session needs its own P4 consent (§7.1), and PRE-1 to
-  PRE-4 before any reading. LM-02 stays outside the runbook, so the seven items do not complete
-  E7a.
+  and keep their `[REC, optional]` label and criteria, with EM-02b limited to the three files;
+  PG-02c still needs decision D.3 item 5 = A and PG-02's other preconditions. The session needs its
+  own P4 consent (§7.1), and PRE-1 to PRE-4 before any reading. It also needs the owner's
+  acceptance of the runbook's revision with the changed EM-02b ("E7a runbook" above). LM-02 stays
+  outside the runbook, so the seven items do not complete E7a.
 
 ## 7. Permissions and consents
 

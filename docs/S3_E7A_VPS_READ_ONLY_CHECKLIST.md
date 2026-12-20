@@ -1,14 +1,15 @@
 # S3 E7a: VPS Read-Only Checklist
 
-**Status:** APPROVED FOR EXECUTION, for its seven items only: PG-01, PG-02, CO-08, CO-09, EM-02,
-PX-01 and PV-08. The approval in force is the owner's acceptance of 2026-12-20 of the revision at
-`cc42830` (PR #195), with the evidence limitations recorded under "Approved version" below. The
-approval of 2026-12-19 was given for an earlier revision, whose PG-01b, PG-01c and PX-01b commands
-differ, and it does not cover the current commands. Whether the acceptance of 2026-12-20 also
-covers the revision that records the owner's later decisions of that day (§D.3 item 8) awaits the
-owner's confirmation ("Approved version"). LM-02 stays outside this runbook and is not
-covered by the approval (§0.2, note 1). The approval is of the procedure, not of a session: each
-E7a session still needs the owner's own, explicit consent (P4 in the plan's
+**Status:** AWAITING THE OWNER'S ACCEPTANCE of this revision. It changes the command EM-02b (§D.3
+item 8) and the criteria for reading its output (EM-02), which the approval in force does not
+cover. That approval, for execution of the seven
+items only (PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08), is the owner's acceptance of
+2026-12-20 of the revision at `cc42830` (PR #195), extended to the revision at `cccbc32`, with the
+evidence limitations recorded under "Approved version" below. The approval of 2026-12-19 was given
+for an earlier revision, whose PG-01b, PG-01c and PX-01b commands differ, and it does not cover the
+current commands. LM-02 stays outside this runbook and is not covered by the approval (§0.2,
+note 1). The approval is of the procedure, not of a session: each E7a session still needs the
+owner's own, explicit consent (P4 in the plan's
 [§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)), and before any reading the preflight PRE-1 to
 PRE-4 (§A) and the safety rules of the plan's
 [§7.3](S3_EVIDENCE_CLOSURE_PLAN.md#73-safety-rules-for-vps-commands-rec) still apply. Beyond the
@@ -50,6 +51,24 @@ and no scope of execution. The extension of the acceptance recorded above named 
 revision of `cccbc32`, blob `cabfd7c8aaf792c3721cd1a9754784e40f9481ab`; whether the acceptance also
 covers this later revision is the owner's decision and is not recorded here. Neither the decision
 nor this record is P4 consent for a VPS session.
+
+The owner then made decision §D.3 item 8 precise, still on 2026-12-20. The revision recorded in
+PR #197 (blob `a2bac57dd6f983b5e7271ab25751cc2499606c4e`) changed no command. The revision that
+records the precise decision changes the command EM-02b, which now reads only `.env`, `.env.bak`
+and `.env.failed`, and the text that describes it. No other command block or scope of execution
+changes, and no execution criterion other than EM-02b's (below). The acceptance of 2026-12-20 does
+not cover a changed command, so this
+revision needs the owner's acceptance before a session. EM-02a keeps its four named keys and the
+number of their occurrences; an inventory of every key name is not required now (§D.3 item 8).
+Neither the decision nor this record is P4 consent for a VPS session.
+
+A read-only security review of EM-02b's command followed, still on 2026-12-20, and the owner
+accepted its direction: accept with conditions. The same revision therefore also sets the criteria
+for reading EM-02b's output (EM-02, points 3 to 6, and the register's notes), with EM-02b's command
+and EM-02a unchanged. EM-02b is an optional cross-check of EM-02a and does not change its result; a
+read error, a mismatch or any ambiguity makes it INCONCLUSIVE, and a diagnostic message of `find`
+alone is not an incident. Accepting the direction is not the acceptance of this revision. Neither
+that acceptance nor this record is P4 consent for a VPS session.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
@@ -709,16 +728,21 @@ EM-02a:
 date -u +%FT%TZ; for f in /var/nimuairy/.env /var/nimuairy/.env.bak /var/nimuairy/.env.failed; do echo "== $f"; if [ ! -e "$f" ] && [ ! -L "$f" ]; then echo "does not exist"; continue; fi; stat -c 'type=%F owner=%U:%G (%u:%g) mode=%a mtime=%y' "$f"; if [ -s "$f" ]; then echo "size: non-zero"; else echo "size: ZERO"; fi; for k in POSTGRES_PASSWORD JWT_SECRET CLOUDFLARED_TOKEN APP_SHA; do printf '%s exact=%s loose=%s\n' "$k" "$(grep -c "^$k=" "$f")" "$(grep -c -E "^[[:space:]]*(export[[:space:]]+)?$k[[:space:]]*=" "$f")"; done; done
 ```
 
-EM-02b — [REC, optional] only the names of other `.env*` files in the directory:
+EM-02b — [REC, optional] only the names and metadata of the three files, as the directory lists
+them; no other `.env*` file (§D.3 item 8):
 
 ```bash
-date -u +%FT%TZ; find /var/nimuairy -maxdepth 1 -name '.env*' -printf '%f | type=%y | %u:%g | mode=%m\n'
+date -u +%FT%TZ; find /var/nimuairy -maxdepth 1 \( -name .env -o -name .env.bak -o -name .env.failed \) -printf '%f | type=%y | %u:%g | mode=%m\n'
 ```
 
 **3. What they do.** `stat` reads metadata. `[ -s ]` checks only whether the size is non-zero; the
 size is not printed, because it is derived from the lengths of the secrets. `grep -c` prints only a
 number of lines: `exact` is the plan's form (`^KEY=`), `loose` allows `export` and spaces. `APP_SHA`
-is counted but is not a secret. EM-02b prints only names and metadata, no content.
+is counted but is not a secret. EM-02b prints only the names and metadata of `.env`, `.env.bak`
+and `.env.failed`, no content and no size; `%y` shows a symbolic link as `l` without following it.
+EM-02b is an optional cross-check of EM-02a. It does not replace EM-02a or change its result, and
+it is neither an inventory of its own nor a basis for any conclusion about the content of the
+secrets. The block does not print `find`'s exit status.
 
 **4. Expected result.** `.env`: exists, `regular file`, the owner recorded (expectation:
 `deploy:deploy`), the mode recorded, `size: non-zero`, `exact=1 loose=1` for each key. `.env.bak`:
@@ -728,14 +752,45 @@ normal. The plan gives no expected mode; a mode other than `600` is recorded and
 **PASS**: for each of the three files, whether it exists, and for the existing ones the metadata and
 counts.
 
+EM-02b, if run, is consistent with EM-02a, and its register line may be PASS, only when all of
+these hold:
+
+- besides the `date` line, exactly one line for each file that EM-02a showed as existing, in any
+  order, and no other line;
+- on each line, the type, the owner and group, and the mode are those that EM-02a gives for the same
+  file: `f` = `regular file` or `regular empty file`, `d` = `directory`, `l` = `symbolic link`,
+  `p` = `fifo`; the owner and group by name, or by number where there is no name; the same digits
+  after `mode=`;
+- no `find:` message.
+
+An output with no line besides the `date` line is correct only when EM-02a showed none of the
+three files as existing.
+
 **5. A negative result may mean.** `exact` ≠ `loose`: the key in another form. INCONCLUSIVE for
 that key; do not print the line. A count above 1: duplicates, a finding. A count of 0 for a secret
 key in `.env`: the next `up` will stop on `:?` from `compose.prod.yaml`; the running containers were
 created earlier. A finding, no repair. An owner other than `deploy`: a finding. `Permission denied`
 and empty counts: INCONCLUSIVE.
 
+EM-02b is INCONCLUSIVE if any of these occurs:
+
+- a missing, extra or duplicate line, or a line in another form;
+- a type, owner, group or mode that differs from EM-02a's, or a type not paired in point 4;
+- a `find:` message on stderr;
+- a non-zero exit status of `find`, if the operator sees one (the block does not print it);
+- any other ambiguity.
+
+Lines printed together with an error are not a complete result. After an error, or with any
+ambiguity, an output with no line does not show that the files are absent. An INCONCLUSIVE EM-02b
+changes neither EM-02a's result nor its status: EM-02a is read by its own criteria above, and the
+reason goes in EM-02b's notes.
+
 **6. When to stop.** If anything other than key names, counts and metadata appears on screen:
-incident.
+incident. For EM-02b, a diagnostic message of `find` on stderr (a line that starts with `find:`),
+such as `Permission denied` or `No such file or directory` for `/var/nimuairy` or one of the three
+files, is not by itself an incident: it is a read error, and EM-02b is INCONCLUSIVE (point 5). If
+such a message shows anything that may be a secret value, a fragment of one or the content of a
+file, it is an incident (§0.3).
 
 ### PX-01 · Configuration of the running Docker Socket Proxy
 
@@ -944,7 +999,7 @@ evaluated. Allowed statuses: PASS, PARTIALLY VERIFIED, NOT VERIFIED, STOP, INCON
 | EM-02 | | EM-02a `.env` | | | |
 | EM-02 | | EM-02a `.env.bak` | | | |
 | EM-02 | | EM-02a `.env.failed` | | | |
-| EM-02 | | EM-02b (optional) | | | |
+| EM-02 | | EM-02b (optional) | | | A cross-check of EM-02a only; it changes neither EM-02a's result nor its status. INCONCLUSIVE and incident: EM-02, points 5 and 6 |
 | PX-01 | | PX-01a | | | |
 | PX-01 | | PX-01b | | | `PX-01b: INCOMPLETE`, or no `PX-01b:` line: the identifiers not recorded |
 | PX-01 | | PX-01c (two commands) | | | |
@@ -1021,15 +1076,25 @@ holds LM-02, which stays undecided and outside this runbook (§0.2, note 1).
 7. CO-09: another list or form; `COMPOSE_FILE` set in the shell.
 8. EM-02: modes, owners, other `.env*` files (if EM-02b was run), counts other than 1.
 
-   **Decided by the owner on 2026-12-20:** EM-02 stays in E7a's scope. It may read only:
-   - whether `.env`, `.env.bak` and `.env.failed` exist;
-   - their metadata, among them the type, owner, group and mode;
-   - key names and the number of their occurrences.
+   **Decided by the owner on 2026-12-20, and made precise later that day:** EM-02 stays in E7a's
+   scope. It reads only the three files `.env`, `.env.bak` and `.env.failed`, and for each only:
+   - whether it exists;
+   - its metadata, among them the type, owner, group, mode and `mtime`, and whether its size is
+     non-zero (`size: non-zero`), never the exact size;
+   - the number of occurrences of the four key names that EM-02a counts: `POSTGRES_PASSWORD`,
+     `JWT_SECRET`, `CLOUDFLARED_TOKEN` and `APP_SHA`.
 
-   Reading or printing values, the content of secrets, the exact size of a file that holds secrets,
-   or a hash of a secret stays forbidden (§0.3). The commands and evaluation criteria of EM-02a and
-   EM-02b are unchanged. The decision runs no command, gives no P4 consent for a session and
-   changes no item's status. A session's findings that this item names still go to the owner.
+   EM-02b reads these three files only, and no other `.env*` file, so the other `.env*` files that
+   the first line of this item names no longer arise in a new session. Reading or printing values,
+   fragments of values, the content of secrets, the exact size of a file that holds secrets, or a
+   hash of a secret stays forbidden (§0.3).
+
+   - EM-02b's command is changed to the three files ("Approved version").
+   - EM-02a's command and criteria are unchanged: it reads the number of occurrences of the four
+     named keys only. An inventory of every key name is not required now.
+
+   The decision runs no command, gives no P4 consent for a session and changes no item's status. A
+   session's findings that this item names still go to the owner.
 9. PX-01: every deviation (G9, criterion 17).
 10. PV-08: a changed map, `NOT MAPPED`, an extra namespace.
 11. Whether to run the optional steps [REC] (PG-01e, PG-02c, CO-08b, CO-09c, EM-02b).
@@ -1105,7 +1170,7 @@ The column "Local check": **H** = the harness of §G.1 runs the block verbatim a
 | CO-09b | a number only | none | — | — |
 | CO-09c | two named labels, never `config-hash` | none | P | the Compose labels present |
 | EM-02a | numbers and metadata only; the size not printed | none | — | GNU `stat` |
-| EM-02b | names only | none | — | GNU `find` |
+| EM-02b | the names and metadata of the three files only; no other `.env*` file | none | — | GNU `find` |
 | PX-01a to PX-01d, PX-01f | only the named fields | none; no request to the proxy | P; PX-01c's string = the smoke test's pin | — |
 | PX-01e | only names with the prefix `SP_`, filtered in the template; other names and the values do not leave `docker` | none | P; F | environment entries of the form `KEY=…`; the Go template builtin `slice` |
 | PX-01g | member names only | none | P | the network's name from the project `nimuairy-observability` |
