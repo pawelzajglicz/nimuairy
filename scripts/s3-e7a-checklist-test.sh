@@ -26,7 +26,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin" "$work/blocks"
 export MOCK_LOG=$work/calls MOCK_DIR=$work MOCK_NAME_ID= MOCK_EXISTING= MOCK_MOUNTS= MOCK_IMAGE=own \
-  MOCK_FAIL=
+  MOCK_FAIL= MOCK_IMAGE_ERROR=
 : >"$MOCK_LOG"
 : >"$work/unexpected"
 
@@ -59,7 +59,9 @@ export PRE1 PG01A PG01B PG01C PG02M PG02A PG02B PG02C
 # lines in the shape of PG-02m's template, and MOCK_IMAGE the `.Image` of every container (`own`:
 # sha256:<the container's ID>, so each container has its own image). MOCK_FAIL names one kind of
 # read (id, image, fields, mounts, image-inspect) that prints its full, valid-looking output and
-# then exits 1, like a command that fails after writing to stdout. Every call is logged to
+# then exits 1, like a command that fails after writing to stdout. MOCK_IMAGE_ERROR, when set, is
+# the error that `image inspect` prints instead of its output: an empty line on stdout, the error on
+# stderr, exit 1, as Docker CLI does for an image it cannot read. Every call is logged to
 # MOCK_LOG; a call it does not expect also goes to $MOCK_DIR/unexpected.
 cat >"$work/bin/docker" <<'EOF'
 #!/usr/bin/env bash
@@ -94,9 +96,14 @@ case "$1 $2" in
     partial "$kind"
     ;;
   "image inspect")
-    [[ $3 == -f && $# == 5 && $4 == 'Id={{.Id}}'* ]] || unexpected "$@"
+    [[ $3 == -f && $# == 5 && $4 == 'Id={{.ID}}'* ]] || unexpected "$@"
     echo "image-inspect $5" >>"$MOCK_LOG"
-    printf 'Id=%s\n\n' "$5"
+    [[ -z $MOCK_IMAGE_ERROR ]] || { echo; printf '%s\n' "$MOCK_IMAGE_ERROR" >&2; exit 1; }
+    # The lines of PG-01b's template: PG-01b and PG-01c complete only with a full Id and Platform.
+    # A tag gets an image ID, as inspect shows the ID of the image it names.
+    id=$5
+    [[ $id == sha256:* ]] || id=sha256:$(printf 'c%.0s' {1..64})
+    printf 'Id=%s\nRepoTags=[]\nRepoDigests=[]\nDescriptor=null\nCreated=\nPlatform=linux/amd64\nConfig.Entrypoint=null\nConfig.Cmd=null\n\n' "$id"
     partial image-inspect
     ;;
   "container diff")
@@ -198,7 +205,7 @@ irun() {
   err=$(<"$work/stderr")
   log=$(<"$MOCK_LOG")
 }
-state() { MOCK_NAME_ID=$1 MOCK_EXISTING=$2 MOCK_MOUNTS=$3 MOCK_IMAGE=own MOCK_FAIL=; }
+state() { MOCK_NAME_ID=$1 MOCK_EXISTING=$2 MOCK_MOUNTS=$3 MOCK_IMAGE=own MOCK_FAIL= MOCK_IMAGE_ERROR=; }
 
 section "every bash block of the runbook"
 n=0
@@ -424,12 +431,39 @@ for impl in "${impls[@]}"; do
   check "inspects exactly that image" calls_are "$(lines "inspect image $ID1" "image-inspect sha256:$ID2")"
 
   section "$impl: PG-01c"
+  NO_TAG='PG-01c: no local tag: No such image (exit=1)'
+  NOT_READ="PG-01c: INCOMPLETE: the tag's image not read (exit=1)"
   state "$ID1" "$ID1" "$VOLUME"
   run '. "$PG01C"' "PG-01c without PG-01a"
   check "reads the tag" calls_are "image-inspect dhi.io/postgres:18-debian13"
+  check "says it completed" has 'PG-01c: complete'
   state "$ID1" "$ID1 $ID2" "$VOLUME"
   run '. "$PG01A"; export MOCK_NAME_ID=$ID2; : >"$MOCK_LOG"; . "$PG01C"' "PG-01c after PG-01a"
   check "still reads only the tag" calls_are "image-inspect dhi.io/postgres:18-debian13"
+  # Docker CLI's message for this tag missing, then failures that must not pass for it: the
+  # daemon not reachable, no permission, a template error, and No such image in other forms.
+  for c in "$NO_TAG|Error response from daemon: No such image: dhi.io/postgres:18-debian13" \
+    "$NOT_READ|Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" \
+    "$NOT_READ|permission denied while trying to connect to the docker API at unix:///var/run/docker.sock" \
+    "$NOT_READ|template parsing error: template: :1:215: executing \"\" at <.Variant>: map has no entry for key \"Variant\"" \
+    "$NOT_READ|Error response from daemon: No such image: dhi.io/postgres:latest" \
+    "$NOT_READ|Error: No such image: dhi.io/postgres:18-debian13" \
+    "$NOT_READ|Error response from daemon: No such image: dhi.io/postgres:18-debian13"$'\n'"Error response from daemon: other"; do
+    want=${c%%|*} msg=${c#*|}
+    state "$ID1" "$ID1" "$VOLUME"
+    MOCK_IMAGE_ERROR=$msg
+    run '. "$PG01C"' "PG-01c, docker fails with [${msg//$'\n'/\\n}]"
+    check "reads only the tag" calls_are "image-inspect dhi.io/postgres:18-debian13"
+    check "shows docker's message" has "${msg%%$'\n'*}"
+    check "says: ${want#PG-01c: }" has "$want"
+    check "prints one PG-01c verdict" count_is 'PG-01c: ' 1
+  done
+  state "$ID1" "$ID1" "$VOLUME"
+  MOCK_FAIL=image-inspect
+  run '. "$PG01C"' "PG-01c, the read prints the image, then fails"
+  check "marks it incomplete, with the exit code" has "$NOT_READ"
+  check "prints one PG-01c verdict" count_is 'PG-01c: ' 1
+  state "$ID1" "$ID1" "$VOLUME"
 
   section "$impl: PG-02m's volume control"
   gate_case "named volume at /var/lib/postgresql" "$OPEN" "$VOLUME"
