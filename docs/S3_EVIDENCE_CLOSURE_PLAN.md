@@ -1406,16 +1406,15 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
 - Later on 2026-12-20, after the E0a at `cccbc32`, the owner decided the runbook's §D.3 item 8,
   and made it precise later that day. EM-02 stays in E7a and reads only `.env`, `.env.bak` and
   `.env.failed`: whether each exists, its metadata (with `mtime` and whether its size is
-  non-zero), and the names of all keys found in it with the number of their occurrences. Values,
+  non-zero), and the number of occurrences of the four key names that EM-02a counts. Values,
   fragments of values, the content of secrets, the exact sizes of files that hold secrets and
   hashes of secrets stay forbidden (§7.3; the runbook's §0.3). The owner's acceptance of the five
   optional steps of 2026-12-19 stays in force (the runbook's §D.3 item 11).
   - EM-02b's command changes: it reads the three files only, and no other `.env*` file. The
     acceptance of 2026-12-20 does not cover a changed command, so the runbook's revision with it
     needs the owner's acceptance before a session (the runbook's status).
-  - EM-02a's command does not change yet: it counts four named keys. No command that lists every
-    key name without printing a value or part of one has been accepted (the runbook's §D.3
-    item 8), so EM-02's inventory of key names stays incomplete until the owner accepts one.
+  - EM-02a's command and criteria do not change: it reads the number of occurrences of four named
+    keys only. An inventory of every key name is not required now (the runbook's §D.3 item 8).
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the

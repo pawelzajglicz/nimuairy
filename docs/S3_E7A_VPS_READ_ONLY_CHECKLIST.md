@@ -56,9 +56,9 @@ PR #197 (blob `a2bac57dd6f983b5e7271ab25751cc2499606c4e`) changed no command. Th
 records the precise decision changes the command EM-02b, which now reads only `.env`, `.env.bak`
 and `.env.failed`, and the text that describes it. No other command block, execution criterion or
 scope of execution changes. The acceptance of 2026-12-20 does not cover a changed command, so this
-revision needs the owner's acceptance before a session. EM-02a's inventory of all key names is
-decided, but no command for it has been accepted (§D.3 item 8). Neither the decision nor this
-record is P4 consent for a VPS session.
+revision needs the owner's acceptance before a session. EM-02a keeps its four named keys and the
+number of their occurrences; an inventory of every key name is not required now (§D.3 item 8).
+Neither the decision nor this record is P4 consent for a VPS session.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
@@ -1037,8 +1037,8 @@ holds LM-02, which stays undecided and outside this runbook (§0.2, note 1).
    - whether it exists;
    - its metadata, among them the type, owner, group, mode and `mtime`, and whether its size is
      non-zero (`size: non-zero`), never the exact size;
-   - the names of all keys found in it and the number of their occurrences, not only the four
-     names that EM-02a counts.
+   - the number of occurrences of the four key names that EM-02a counts: `POSTGRES_PASSWORD`,
+     `JWT_SECRET`, `CLOUDFLARED_TOKEN` and `APP_SHA`.
 
    EM-02b reads these three files only, and no other `.env*` file, so the other `.env*` files that
    the first line of this item names no longer arise in a new session. Reading or printing values,
@@ -1046,13 +1046,8 @@ holds LM-02, which stays undecided and outside this runbook (§0.2, note 1).
    hash of a secret stays forbidden (§0.3).
 
    - EM-02b's command is changed to the three files ("Approved version").
-   - EM-02a's command and criteria are unchanged: it counts four named keys and does not yet list
-     every key name. No command that lists every name without printing a value or part of one has
-     been accepted. Compose's `.env` parser (compose-go v2.16.1, which Compose v5.6.0 uses; §0.1
-     [PRIOR]) also reads a key from a line without `=` and from the form `KEY: value`, starts a
-     new key in the text after a closing quote on the same line, and lets a quoted value span
-     lines. A command that takes names line by line could therefore print part of a value. Until
-     the owner accepts a command for the inventory, EM-02's inventory of key names is incomplete.
+   - EM-02a's command and criteria are unchanged: it reads the number of occurrences of the four
+     named keys only. An inventory of every key name is not required now.
 
    The decision runs no command, gives no P4 consent for a session and changes no item's status. A
    session's findings that this item names still go to the owner.
