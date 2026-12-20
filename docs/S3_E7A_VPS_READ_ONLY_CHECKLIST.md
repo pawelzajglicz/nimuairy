@@ -229,13 +229,13 @@ date -u +%FT%TZ; unset PG01A_ID; cid=$(docker container inspect -f '{{.Id}}' pos
 PG-01b — the image of the container that PG-01a identified (depends on PG-01a in the same shell):
 
 ```bash
-date -u +%FT%TZ; if [[ "${PG01A_ID-}" =~ ^[0-9a-f]{64}$ ]]; then echo "PG-01a ID: $PG01A_ID"; img=$(docker container inspect -f '{{.Image}}' "$PG01A_ID"); rc=$?; echo "container image ID: $img"; if [ "$rc" = 0 ] && [[ "$img" =~ ^sha256:[0-9a-f]{64}$ ]]; then docker image inspect -f 'Id={{.Id}}{{println}}RepoTags={{json .RepoTags}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}{{println}}Config.Entrypoint={{json .Config.Entrypoint}}{{println}}Config.Cmd={{json .Config.Cmd}}' "$img"; rc=$?; if [ "$rc" = 0 ]; then echo "PG-01b: complete"; else echo "PG-01b: INCOMPLETE: the image read failed (exit=$rc)"; fi; else echo "PG-01b: INCOMPLETE: no valid image ID (exit=$rc): the image not read"; fi; else echo "PG-01b: no valid PG-01a ID in this shell: PG-01b not run"; fi
+date -u +%FT%TZ; if [[ "${PG01A_ID-}" =~ ^[0-9a-f]{64}$ ]]; then echo "PG-01a ID: $PG01A_ID"; img=$(docker container inspect -f '{{.Image}}' "$PG01A_ID"); rc=$?; echo "container image ID: $img"; if [ "$rc" = 0 ] && [[ "$img" =~ ^sha256:[0-9a-f]{64}$ ]]; then out=$(docker image inspect -f 'Id={{.ID}}{{println}}RepoTags={{json .RepoTags}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}{{println}}Config.Entrypoint={{json .Config.Entrypoint}}{{println}}Config.Cmd={{json .Config.Cmd}}' "$img"); rc=$?; printf '%s\n' "$out"; re=$'^Id=sha256:[0-9a-f]{64}\n([^\n]*\n){4}Platform=[^/[:space:]]+/[^/[:space:]]+(/[^/[:space:]]+)?(\n|$)'; if [ "$rc" != 0 ]; then echo "PG-01b: INCOMPLETE: the image read failed (exit=$rc)"; elif [[ $out =~ $re ]]; then echo "PG-01b: complete"; else echo "PG-01b: INCOMPLETE: the image read gave an empty or incomplete Id or Platform (exit=$rc)"; fi; else echo "PG-01b: INCOMPLETE: no valid image ID (exit=$rc): the image not read"; fi; else echo "PG-01b: no valid PG-01a ID in this shell: PG-01b not run"; fi
 ```
 
 PG-01c — the local tag:
 
 ```bash
-date -u +%FT%TZ; docker image inspect -f 'Id={{.Id}}{{println}}RepoTags={{json .RepoTags}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}{{println}}Config.Entrypoint={{json .Config.Entrypoint}}{{println}}Config.Cmd={{json .Config.Cmd}}' dhi.io/postgres:18-debian13
+date -u +%FT%TZ; out=$(docker image inspect -f 'Id={{.ID}}{{println}}RepoTags={{json .RepoTags}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}{{println}}Config.Entrypoint={{json .Config.Entrypoint}}{{println}}Config.Cmd={{json .Config.Cmd}}' dhi.io/postgres:18-debian13 2>&1); rc=$?; printf '%s\n' "$out"; re=$'^Id=sha256:[0-9a-f]{64}\n([^\n]*\n){4}Platform=[^/[:space:]]+/[^/[:space:]]+(/[^/[:space:]]+)?(\n|$)'; if [ "$rc" != 0 ]; then if [ "$rc" = 1 ] && [[ ${out#$'\n'} == 'Error response from daemon: No such image: dhi.io/postgres:18-debian13' ]]; then echo "PG-01c: no local tag: No such image (exit=1)"; else echo "PG-01c: INCOMPLETE: the tag's image not read (exit=$rc)"; fi; elif [[ $out =~ $re ]]; then echo "PG-01c: complete"; else echo "PG-01c: INCOMPLETE: the tag read gave unexpected or incomplete output (exit=$rc)"; fi
 ```
 
 PG-01d — all local `dhi.io/postgres` images:
@@ -279,6 +279,29 @@ tag is not present locally.
   **assumption** of this runbook. Any other value stops PG-01b before `docker image inspect`, and
   the result stays undecided (point 5). The command does not try other forms.
 - PG-01c reads the local tag on purpose, independently of PG-01a and PG-01b.
+- The image templates name the ID `.ID`, the field of Docker CLI's Go type; the API's JSON calls
+  it `Id`. With `.Id` the CLI cannot run the template on its type and runs it again on the raw
+  JSON, where any missing key is an error, such as `Variant` for an amd64 image (docker/cli
+  `cli/command/inspect/inspector.go`, read at v29.8.2). On the type, an absent optional field is
+  empty: `Platform` gets no `/<variant>`, and `Descriptor` prints `null`.
+- PG-01b and PG-01c keep the image's output in a variable and print it unchanged. They print
+  `complete` only when the read exited 0, the first line is `Id=sha256:<64 hex>` and the sixth line
+  is `Platform=<os>/<architecture>` or `Platform=<os>/<architecture>/<variant>`, with no part
+  empty. A read that exited 0 without that form prints `INCOMPLETE`: in PG-01b
+  `… empty or incomplete Id or Platform`; in PG-01c, whose output also holds `docker`'s stderr
+  (next point), `… unexpected or incomplete output`. A read that failed prints `INCOMPLETE` with
+  its exit code; PG-01c's one exception is the missing tag (next point). The check covers only the
+  form of `Id` and `Platform`; the other fields and the comparisons of point 4 are read as before.
+- PG-01c keeps `docker`'s error message (stderr) in the same variable. For a tag that is not
+  present locally, Docker CLI 29.8.2 prints an empty line, then
+  `Error response from daemon: No such image: dhi.io/postgres:18-debian13`, and exits 1 (moby
+  `daemon/images/image.go`; docker/cli `cli/command/inspect/inspector.go` and the vendored
+  `moby/moby/client/request.go`). PG-01c captures the output with Bash's command substitution,
+  `out=$(…)`, which drops all trailing newlines, and checks only that captured output. It prints
+  `PG-01c: no local tag` only when the read exits 1, the captured output starts with zero or one
+  empty line, and the rest is exactly that line. Every other failure prints `INCOMPLETE` with its
+  exit code, for example the daemon not reachable, no permission on the socket, a template error,
+  or a message that differs from that line in any way.
 
 **4. Expected result and record.**
 
@@ -290,7 +313,8 @@ tag is not present locally.
   `Image` from PG-01a; then `Id` equal to it. `RepoDigests`: a list or `[]`/`null`; nothing is
   assumed. `Descriptor`: JSON or `null`. `Platform=linux/amd64`. Last, `PG-01b: complete`.
 - PG-01c: the same `Id` as PG-01b (the tag points to the container's image), another `Id` (the tag
-  has moved), or `No such image` (no local tag).
+  has moved), or `No such image` (no local tag). With an image, last `PG-01c: complete`; with
+  `No such image`, `PG-01c: no local tag: No such image (exit=1)`.
 - **How to record the kind of an identifier** (fixed in the register before any comparison):
   - Image ID: "the daemon's image identifier". It is never a registry manifest digest and never
     stands in for one.
@@ -338,6 +362,17 @@ tag is not present locally.
   Do not inspect the image by another form of the value.
 - `PG-01b: INCOMPLETE: the image read failed (exit=N)`: the image's fields printed may be
   incomplete. **INCONCLUSIVE PG-01**; report.
+- `PG-01b: INCOMPLETE: the image read gave an empty or incomplete Id or Platform (exit=0)`: the
+  read exited 0, but `Id=` is not `sha256:<64 hex>`, or `Platform=` lacks the operating system or
+  the architecture. The fields are not recorded as the image's. **INCONCLUSIVE PG-01**; record the
+  output and report.
+- `PG-01c: no local tag: No such image (exit=1)`: the tag is not present locally (point 4); a
+  result, not a failed read. `PG-01c: INCOMPLETE: the tag's image not read (exit=N)`: the read
+  failed for another reason, or its message is not exactly the one of point 3; PG-01c gives no
+  result; record the output and report. `PG-01c: INCOMPLETE: the tag read gave unexpected or
+  incomplete output (exit=0)`: the read exited 0, but its output does not start with the lines of
+  point 3, for example an empty or incomplete `Id` or `Platform`, or other text such as a warning
+  before or between them; PG-01c gives no result; record the output and report.
 - PG-01c has another `Id` than PG-01b: the tag moved after the container was created (a later pull
   without recreation). A finding for R-02, not a STOP. The container's image counts, not the tag.
 - PG-01d shows several images: record all; the one from PG-01b counts.
@@ -691,7 +726,7 @@ date -u +%FT%TZ; docker container inspect -f 'Name={{.Name}}{{println}}Image={{.
 PX-01b — the image, by its ID (reads the ID itself):
 
 ```bash
-date -u +%FT%TZ; img=$(docker container inspect -f '{{.Image}}' docker-socket-proxy) && echo "container image ID: $img" && docker image inspect -f 'Id={{.Id}}{{println}}RepoTags={{json .RepoTags}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}' "$img"
+date -u +%FT%TZ; img=$(docker container inspect -f '{{.Image}}' docker-socket-proxy) && echo "container image ID: $img" && { out=$(docker image inspect -f 'Id={{.ID}}{{println}}RepoTags={{json .RepoTags}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}' "$img"); rc=$?; printf '%s\n' "$out"; re=$'^Id=sha256:[0-9a-f]{64}\n([^\n]*\n){4}Platform=[^/[:space:]]+/[^/[:space:]]+(/[^/[:space:]]+)?(\n|$)'; if [ "$rc" != 0 ]; then echo "PX-01b: INCOMPLETE: the image read failed (exit=$rc)"; elif [[ $out =~ $re ]]; then echo "PX-01b: complete"; else echo "PX-01b: INCOMPLETE: the image read gave an empty or incomplete Id or Platform (exit=$rc)"; fi; }
 ```
 
 PX-01c — the command, with an exact comparison:
@@ -729,7 +764,9 @@ date -u +%FT%TZ; docker network inspect -f 'Name={{.Name}} Driver={{.Driver}} In
 ```
 
 **3. What they do.** Metadata reads only. PX-01c compares the string exactly with the one pinned in
-the smoke test.
+the smoke test. PX-01b names the ID `.ID` and checks its output's `Id` and `Platform` as PG-01b
+does (PG-01, point 3). After the image read it ends with `PX-01b: complete` or
+`PX-01b: INCOMPLETE`; when the container's image ID is not read, it prints neither.
 
 PX-01e filters inside the template, before anything leaves `docker`:
 
@@ -749,7 +786,7 @@ this runbook deliberately does not.
 **4. Expected result** (from the repository; not assumed on the VPS):
 
 - PX-01a: `Config.Image=wollomatic/socket-proxy:1.13.2`, `Project=nimuairy-observability`,
-  `State=running`. PX-01b: the identifiers recorded by PG-01's rules.
+  `State=running`. PX-01b: the identifiers recorded by PG-01's rules; last, `PX-01b: complete`.
 - PX-01c: `Entrypoint+Cmd: EQUAL to the repository`.
 - PX-01d: `User=65534:<socket GID>`, where the GID is the socket's `%g` from the same output (S6:
   988); `true false ["ALL"] 0 ["no-new-privileges:true"]`; `Restart=unless-stopped`;
@@ -766,7 +803,9 @@ this runbook deliberately does not.
 **5. A negative result may mean.** Any `SP_*` variable, another command, a published port, another
 network, another network member, the socket mounted `rw=true`, another user or another image: the
 configuration differs from the one for which criterion 17 is planned (R-11). **STOP the item**,
-report (G9). Change nothing in the proxy and send it no requests.
+report (G9). Change nothing in the proxy and send it no requests. `PX-01b: INCOMPLETE` (a failed
+read, or an empty or incomplete `Id` or `Platform`), or no `PX-01b:` line: the image's identifiers
+are not recorded (point 4); record the output and report.
 
 **6. When to stop.** PX-01e prints anything other than the time and lines `SP_ name: SP_…`,
 `SP_ count: N` and `PIPESTATUS=…`, or an `SP_ name:` line that contains `=`: stop and report, do not
@@ -857,8 +896,8 @@ evaluated. Allowed statuses: PASS, PARTIALLY VERIFIED, NOT VERIFIED, STOP, INCON
 | PRE-3 | | PRE-3 | | | |
 | PRE-4 | | PRE-4 | | | |
 | PG-01 | | PG-01a | | | `Id=` recorded; PG-01b and PG-02m need `PG01A_ID` in the same shell. `PG-01a: INCOMPLETE`: INCONCLUSIVE PG-01, and a printed `Id=` is not recorded as the ID |
-| PG-01 | | PG-01b | | | By `PG01A_ID`, not by name. No valid PG-01a ID, or `PG-01b: INCOMPLETE` (a failed read, `No such container`, or an image ID not of the form `sha256:<64 hex>`): INCONCLUSIVE PG-01 |
-| PG-01 | | PG-01c | | | |
+| PG-01 | | PG-01b | | | By `PG01A_ID`, not by name. No valid PG-01a ID, or `PG-01b: INCOMPLETE` (a failed read, `No such container`, an image ID not of the form `sha256:<64 hex>`, or an empty or incomplete `Id` or `Platform`): INCONCLUSIVE PG-01 |
+| PG-01 | | PG-01c | | | `PG-01c: no local tag`: the tag not present locally. `PG-01c: INCOMPLETE`: no result |
 | PG-01 | | PG-01d | | | |
 | PG-01 | | PG-01e (optional) | | | |
 | PG-01 | — | Findings | Image ID: … / registry digest: … / kind: … / case 1, 2 or none | | To fill in before PG-03: which identifier is compared with which |
@@ -877,7 +916,7 @@ evaluated. Allowed statuses: PASS, PARTIALLY VERIFIED, NOT VERIFIED, STOP, INCON
 | EM-02 | | EM-02a `.env.failed` | | | |
 | EM-02 | | EM-02b (optional) | | | |
 | PX-01 | | PX-01a | | | |
-| PX-01 | | PX-01b | | | |
+| PX-01 | | PX-01b | | | `PX-01b: INCOMPLETE`, or no `PX-01b:` line: the identifiers not recorded |
 | PX-01 | | PX-01c (two commands) | | | |
 | PX-01 | | PX-01d | | | |
 | PX-01 | | PX-01e | `SP_*` names (if any) / count / `PIPESTATUS` | | The count holds only with a first code of 0 |
@@ -1122,7 +1161,10 @@ receives, not only the messages:
   installed, and with `globasciiranges` off in a locale where `[a-z]` matches capital letters, when
   one is installed (the harness prints which);
 - PG-01: PG-01b reads by PG-01a's ID and never by name, and stops on a missing or invalid container
-  ID or image ID; PG-01c reads the tag independently;
+  ID or image ID; PG-01c reads the tag independently, says `no local tag` only for Docker CLI's
+  `No such image` message for that tag, and `INCOMPLETE` for other failures. The fake prints the
+  lines of PG-01b's template with a complete `Id` and `Platform`, so that PG-01b can complete; an
+  empty or incomplete `Id` or `Platform` is not among its scenarios;
 - exit codes: the fake can print a valid-looking value and then exit 1. After such a read, PG-01a,
   PG-01b and PG-02m make no further read, PG-01a sets no `PG01A_ID`, and PG-02m opens no gate;
 - PG-02m: the mount classification, the volume control and the container ID;
