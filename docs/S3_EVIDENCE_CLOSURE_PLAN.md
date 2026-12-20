@@ -86,6 +86,27 @@ Taken on 2026-12-17 after `git fetch origin`.
 Re-checked on 2026-12-19 at `2de5556`: since `8b338ae` only this plan, the E7a runbook and its
 harness changed; the contract's blob is unchanged.
 
+The owner accepted this re-check as a full E0a audit of
+`2de555684dfaba84f0cf990d7620327ec131d276` (§6). PR #192 added the note above after that audit;
+the audit does not cover it. The audit's record below comes from its report and command outputs of
+2026-12-19, 10:55 to 10:59 UTC, kept in the session record of the assistant that made it and not
+in the repository:
+
+- **Repository state.** Branch `master`; HEAD `2de555684dfaba84f0cf990d7620327ec131d276`, equal to
+  `origin/master` after `git fetch origin --prune`; working tree clean, with no untracked files.
+- **Since `8b338ae`.** Only this plan, the E7a runbook and its harness changed. The contract's blob
+  is `eaeea3dc3f1d3819e141f0ab2e07be5c43d61754`, as this plan's header records.
+- **The runbook,** against the owner's decisions of 2026-12-19: nine checks (status, scope and
+  LM-02, the approved version, D.3 items 5 and 11 with the symlink limitation, PRE-1 to PRE-4 with
+  §7.3, P4 for each session). All PASS, one with a note: the approved documentation revision is
+  named in words, not by a SHA. The command blocks (`bash` and `shell`) and the harness are
+  identical to those at `902f007`.
+- **This plan:** seven checks. Six PASS: the reference to the runbook; E7a's scope; the G1
+  exception covering only the runbook and the harness; the exception not reaching Stage A, other
+  changes or VPS sessions; P4 and the other gates; unchanged item statuses. One INCONCLUSIVE:
+  whether E0a was current under the rule that §6 then had.
+- **Not done in the audit:** the harness was not run, and no VPS or Docker command was run.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
@@ -162,7 +183,8 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
-**Proposed order** (§6): E0a, the repository baseline, is done for this plan. E0b's GitHub reads,
+**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-19. A new E0a, of
+`master` once the correction of its procedure is merged, is planned before E7a. E0b's GitHub reads,
 CO-10's indirect reading and PV-03 (with the owner's OK), are pending. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. Only E3's runtime tests of the exact VPS image (PG-01 to
 PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
@@ -1153,14 +1175,65 @@ split into E7a and E7b.**
 - VPS runtime work can only follow the implementation and E6.
 - One late VPS stage would make D-1 unreachable before implementation.
 
-**E0 has two parts:** E0a, the repository snapshot and this register, is done for this plan. E0b,
-the GitHub reads that §10.2 lists as not done, is pending, and PV-03 in it needs the owner's OK.
+**E0 has two parts:** E0a, the repository snapshot and this register, is done for the commits it
+audited (below). E0b, the GitHub reads that §10.2 lists as not done, is pending, and PV-03 in it
+needs the owner's OK.
+
+**E0a's audited commit.** Three things are kept apart: the commit that E0a audits, the record of
+its result, and the repository state when a later stage starts.
+
+- **The audited commit.** E0a reads one commit, named by its full SHA, and records the branch and
+  its base, for example whether the commit equals `origin/master`, and whether the working tree is
+  clean, as F-01 does. Its result holds for that commit.
+- **The audits recorded.** Each stays in the record; later stages are checked against the latest:
+  - 2026-12-17: `8b338ae8646439b5af67482892cdca8612950310` (F-01).
+  - 2026-12-19: `2de555684dfaba84f0cf990d7620327ec131d276`, the re-check noted in §3, which the
+    owner accepted as a full E0a audit. It is the latest audited commit recorded. For later stages
+    it supersedes the audit of 2026-12-17, within the scope that it checked (§3). It covers no
+    later commit: PR #192 (`2c93bb5bd2e9108b126aea2c49608512cd3395f6`), which added the note in §3,
+    and the change that added this paragraph are differences after it.
+- **The next E0a.** Once the change that added this paragraph is merged, a new E0a audits the
+  then-current `master` commit. If it passes, that commit becomes the latest audited commit, the
+  one that E7a's start is checked against. Until then, no E0a is recorded as holding for E7a.
+- **The record of the result.** It names the audited commit by its full SHA. Recording the result
+  outside that commit, in a later commit or outside the repository, does not invalidate E0a. A
+  commit that only records E0a's result, and changes no audited input or prerequisite, does not by
+  itself require E0a to be repeated. Such a commit adds the record, for example to §3 or to this
+  section, and changes nothing else in this plan or in the other inputs listed below. Its diff is
+  still assessed as below: a commit is not neutral merely because its purpose is to record a
+  result.
+- **The start of a later stage.** Before a stage that depends on E0a starts, the full SHA of the
+  commit it starts from is recorded, with the branch, its base and the working tree's state. E0a
+  holds for the stage without an impact assessment only if that commit is the latest audited
+  commit, the branch and its base match those that audit recorded as far as they matter to the
+  stage, and no uncommitted change touches a file the stage uses. Otherwise each difference is
+  assessed for its impact: every change since the latest audited commit, for example from
+  `git diff --name-status <audited> <start>`; a different branch or base; and every such
+  uncommitted change.
+- **The impact assessment** does not take a change to be neutral because it touches documentation
+  only. It considers at least:
+  - `docs/S3_DESIGN_CONTRACT.md`;
+  - this plan, including its stages, gates, permissions, safety rules and acceptance conditions;
+  - `docs/S3_E7A_VPS_READ_ONLY_CHECKLIST.md`;
+  - `scripts/s3-e7a-checklist-test.sh`;
+  - the other evidence inputs and artifacts that the stage relies on;
+  - the branch and its base, the audited commit's identity and the working tree's cleanliness,
+    where they matter to the stage.
+- **Its outcome.** If no difference affects an input, prerequisite, evidence or condition that the
+  stage relies on, E0a holds for that stage. The assessment is recorded with both full SHAs, the
+  differences it covered, its conclusion and who made it. If a difference affects one of them, or
+  the assessment cannot rule that out, E0a is repeated at a new commit, named by its full SHA,
+  before that stage. An impact assessment is not a new E0a: it leaves the latest audited commit
+  unchanged.
+- **What E0a does not do.** E0a, its record and an impact assessment are P1 reading (§7.1). None of
+  them authorizes E7a, Stage A, implementation, deployment or any other stage, gives P4 or any
+  other consent, or changes an item's status.
 
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
-| E0a Repository baseline. **Done** for this plan, 2026-12-17 | None | §3; this register | This document | Snapshot and contract version recorded; every requirement of §4 to §9 has an item | HEAD or the contract changed: redo E0a before any later stage | None | P1 |
+| E0a Repository baseline. **Done** for the commits audited on 2026-12-17 and on 2026-12-19, the latest; a new E0a is planned (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
 | E0b GitHub reads. **Pending**; not run for this plan (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
@@ -1294,7 +1367,8 @@ Required by the contract:
 
 Recommended by this plan [REC]:
 
-- **RI-3:** E0a current, and E7a's readings recorded: CO-08, CO-09, EM-02, PX-01, PV-08.
+- **RI-3:** E0a holds for E8a (§6, "E0a's audited commit"), and E7a's readings recorded: CO-08,
+  CO-09, EM-02, PX-01, PV-08.
 - **RI-4:** the gates that shape the design decided: G2, G3, G4, G7, G8, G11, G12, G13, G14, G17;
   and the plan for G5 and G6 agreed.
 - **RI-5:** BE-11 run again on Linux, so that D-13's design rests on the image's Spring Boot.
