@@ -1,7 +1,10 @@
 # S3 E7a: VPS Read-Only Checklist
 
-**Status:** APPROVED FOR EXECUTION by the owner's decision of 2026-12-19, for its seven items only:
-PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08. LM-02 stays outside this runbook and is not
+**Status:** APPROVED FOR EXECUTION, for its seven items only: PG-01, PG-02, CO-08, CO-09, EM-02,
+PX-01 and PV-08. The approval in force is the owner's acceptance of 2026-12-20 of the revision at
+`cc42830` (PR #195), with the evidence limitations recorded under "Approved version" below. The
+approval of 2026-12-19 was given for an earlier revision, whose PG-01b, PG-01c and PX-01b commands
+differ, and it does not cover the current commands. LM-02 stays outside this runbook and is not
 covered by the approval (§0.2, note 1). The approval is of the procedure, not of a session: each
 E7a session still needs the owner's own, explicit consent (P4 in the plan's
 [§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)), and before any reading the preflight PRE-1 to
@@ -20,6 +23,23 @@ their references in PG-02 and §F), and that this revision changes no command an
 criterion. The scope stays the same: the seven items, without LM-02. The confirmation names that
 revision only; a later change to a command or to an execution criterion is not automatically
 covered by the approval. Neither the approval nor this confirmation is P4 consent for a VPS session.
+
+On 2026-12-20, PR #195 (merge commit `cc42830`) changed the commands PG-01b, PG-01c and PX-01b and
+the criteria for reading their results, so the approval of 2026-12-19 does not cover them. The
+revision that approval covered is blob `c76d8da40e2f5f7d9f3d43e74e737af1260f118b`; the revision of
+`cc42830` is blob `6c656af3f2771ef297c9663fdf7d1cbca926b29b`. On 2026-12-20 the owner accepted the
+revision of `cc42830` for execution (variant A), for the same seven items and without LM-02:
+
+- No test on a real Docker CLI 29.8.2 with a running daemon is required before E7a.
+- The acceptance does not remove the evidence limitations. The changed templates have not run on
+  Docker CLI 29.8.2 with a daemon, a real `No such image` message has not been observed, and the
+  local checks of §G do not show how the templates render on the VPS's engine.
+- The acceptance is not P4 consent and authorizes no VPS session.
+
+The revision that adds this paragraph and the status above changes no command block and no
+execution criterion. On 2026-12-20 the owner decided that the acceptance of the revision with blob
+`6c656af3f2771ef297c9663fdf7d1cbca926b29b` also covers this documentation revision, on condition
+that all its commands, command blocks, criteria and scope of execution stay unchanged.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
