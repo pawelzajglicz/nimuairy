@@ -4,7 +4,9 @@
 PX-01 and PV-08. The approval in force is the owner's acceptance of 2026-12-20 of the revision at
 `cc42830` (PR #195), with the evidence limitations recorded under "Approved version" below. The
 approval of 2026-12-19 was given for an earlier revision, whose PG-01b, PG-01c and PX-01b commands
-differ, and it does not cover the current commands. LM-02 stays outside this runbook and is not
+differ, and it does not cover the current commands. Whether the acceptance of 2026-12-20 also
+covers the revision that records the owner's later decisions of that day (§D.3 item 8) awaits the
+owner's confirmation ("Approved version"). LM-02 stays outside this runbook and is not
 covered by the approval (§0.2, note 1). The approval is of the procedure, not of a session: each
 E7a session still needs the owner's own, explicit consent (P4 in the plan's
 [§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)), and before any reading the preflight PRE-1 to
@@ -40,6 +42,14 @@ The revision that adds this paragraph and the status above changes no command bl
 execution criterion. On 2026-12-20 the owner decided that the acceptance of the revision with blob
 `6c656af3f2771ef297c9663fdf7d1cbca926b29b` also covers this documentation revision, on condition
 that all its commands, command blocks, criteria and scope of execution stay unchanged.
+
+Later on 2026-12-20, after the E0a at `cccbc3247cb0d635d3fd2003b7f193f62a91f6c2` (the plan's §6),
+the owner decided §D.3 item 8 for EM-02 and kept the acceptance of the five optional steps (§D.3
+item 11). The revision that records this decision changes no command block, no execution criterion
+and no scope of execution. The extension of the acceptance recorded above named the documentation
+revision of `cccbc32`, blob `cabfd7c8aaf792c3721cd1a9754784e40f9481ab`; whether the acceptance also
+covers this later revision is the owner's decision and is not recorded here. Neither the decision
+nor this record is P4 consent for a VPS session.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
@@ -1010,6 +1020,16 @@ holds LM-02, which stays undecided and outside this runbook (§0.2, note 1).
 6. CO-08: versions other than those that D-15 checks (CO-07, criterion 21).
 7. CO-09: another list or form; `COMPOSE_FILE` set in the shell.
 8. EM-02: modes, owners, other `.env*` files (if EM-02b was run), counts other than 1.
+
+   **Decided by the owner on 2026-12-20:** EM-02 stays in E7a's scope. It may read only:
+   - whether `.env`, `.env.bak` and `.env.failed` exist;
+   - their metadata, among them the type, owner, group and mode;
+   - key names and the number of their occurrences.
+
+   Reading or printing values, the content of secrets, the exact size of a file that holds secrets,
+   or a hash of a secret stays forbidden (§0.3). The commands and evaluation criteria of EM-02a and
+   EM-02b are unchanged. The decision runs no command, gives no P4 consent for a session and
+   changes no item's status. A session's findings that this item names still go to the owner.
 9. PX-01: every deviation (G9, criterion 17).
 10. PV-08: a changed map, `NOT MAPPED`, an extra namespace.
 11. Whether to run the optional steps [REC] (PG-01e, PG-02c, CO-08b, CO-09c, EM-02b).
