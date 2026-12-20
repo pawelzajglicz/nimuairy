@@ -1415,6 +1415,12 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
     needs the owner's acceptance before a session (the runbook's status).
   - EM-02a's command and criteria do not change: it reads the number of occurrences of four named
     keys only. An inventory of every key name is not required now (the runbook's §D.3 item 8).
+  - After a read-only security review of EM-02b's command, whose direction (accept with
+    conditions) the owner accepted, the same revision sets the criteria for reading EM-02b's
+    output; the command does not change. EM-02b is an optional cross-check of EM-02a and does not
+    change EM-02a's result. A missing, extra or mismatched line, a `find:` message, a non-zero exit
+    status or any ambiguity makes EM-02b INCONCLUSIVE; a `find:` message alone is not an incident
+    (the runbook's EM-02, points 3 to 6).
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the

@@ -1,7 +1,8 @@
 # S3 E7a: VPS Read-Only Checklist
 
 **Status:** AWAITING THE OWNER'S ACCEPTANCE of this revision. It changes the command EM-02b (§D.3
-item 8), which the approval in force does not cover. That approval, for execution of the seven
+item 8) and the criteria for reading its output (EM-02), which the approval in force does not
+cover. That approval, for execution of the seven
 items only (PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08), is the owner's acceptance of
 2026-12-20 of the revision at `cc42830` (PR #195), extended to the revision at `cccbc32`, with the
 evidence limitations recorded under "Approved version" below. The approval of 2026-12-19 was given
@@ -54,11 +55,20 @@ nor this record is P4 consent for a VPS session.
 The owner then made decision §D.3 item 8 precise, still on 2026-12-20. The revision recorded in
 PR #197 (blob `a2bac57dd6f983b5e7271ab25751cc2499606c4e`) changed no command. The revision that
 records the precise decision changes the command EM-02b, which now reads only `.env`, `.env.bak`
-and `.env.failed`, and the text that describes it. No other command block, execution criterion or
-scope of execution changes. The acceptance of 2026-12-20 does not cover a changed command, so this
+and `.env.failed`, and the text that describes it. No other command block or scope of execution
+changes, and no execution criterion other than EM-02b's (below). The acceptance of 2026-12-20 does
+not cover a changed command, so this
 revision needs the owner's acceptance before a session. EM-02a keeps its four named keys and the
 number of their occurrences; an inventory of every key name is not required now (§D.3 item 8).
 Neither the decision nor this record is P4 consent for a VPS session.
+
+A read-only security review of EM-02b's command followed, still on 2026-12-20, and the owner
+accepted its direction: accept with conditions. The same revision therefore also sets the criteria
+for reading EM-02b's output (EM-02, points 3 to 6, and the register's notes), with EM-02b's command
+and EM-02a unchanged. EM-02b is an optional cross-check of EM-02a and does not change its result; a
+read error, a mismatch or any ambiguity makes it INCONCLUSIVE, and a diagnostic message of `find`
+alone is not an incident. Accepting the direction is not the acceptance of this revision. Neither
+that acceptance nor this record is P4 consent for a VPS session.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
@@ -730,6 +740,9 @@ size is not printed, because it is derived from the lengths of the secrets. `gre
 number of lines: `exact` is the plan's form (`^KEY=`), `loose` allows `export` and spaces. `APP_SHA`
 is counted but is not a secret. EM-02b prints only the names and metadata of `.env`, `.env.bak`
 and `.env.failed`, no content and no size; `%y` shows a symbolic link as `l` without following it.
+EM-02b is an optional cross-check of EM-02a. It does not replace EM-02a or change its result, and
+it is neither an inventory of its own nor a basis for any conclusion about the content of the
+secrets. The block does not print `find`'s exit status.
 
 **4. Expected result.** `.env`: exists, `regular file`, the owner recorded (expectation:
 `deploy:deploy`), the mode recorded, `size: non-zero`, `exact=1 loose=1` for each key. `.env.bak`:
@@ -739,14 +752,45 @@ normal. The plan gives no expected mode; a mode other than `600` is recorded and
 **PASS**: for each of the three files, whether it exists, and for the existing ones the metadata and
 counts.
 
+EM-02b, if run, is consistent with EM-02a, and its register line may be PASS, only when all of
+these hold:
+
+- besides the `date` line, exactly one line for each file that EM-02a showed as existing, in any
+  order, and no other line;
+- on each line, the type, the owner and group, and the mode are those that EM-02a gives for the same
+  file: `f` = `regular file` or `regular empty file`, `d` = `directory`, `l` = `symbolic link`,
+  `p` = `fifo`; the owner and group by name, or by number where there is no name; the same digits
+  after `mode=`;
+- no `find:` message.
+
+An output with no line besides the `date` line is correct only when EM-02a showed none of the
+three files as existing.
+
 **5. A negative result may mean.** `exact` ≠ `loose`: the key in another form. INCONCLUSIVE for
 that key; do not print the line. A count above 1: duplicates, a finding. A count of 0 for a secret
 key in `.env`: the next `up` will stop on `:?` from `compose.prod.yaml`; the running containers were
 created earlier. A finding, no repair. An owner other than `deploy`: a finding. `Permission denied`
 and empty counts: INCONCLUSIVE.
 
+EM-02b is INCONCLUSIVE if any of these occurs:
+
+- a missing, extra or duplicate line, or a line in another form;
+- a type, owner, group or mode that differs from EM-02a's, or a type not paired in point 4;
+- a `find:` message on stderr;
+- a non-zero exit status of `find`, if the operator sees one (the block does not print it);
+- any other ambiguity.
+
+Lines printed together with an error are not a complete result. After an error, or with any
+ambiguity, an output with no line does not show that the files are absent. An INCONCLUSIVE EM-02b
+changes neither EM-02a's result nor its status: EM-02a is read by its own criteria above, and the
+reason goes in EM-02b's notes.
+
 **6. When to stop.** If anything other than key names, counts and metadata appears on screen:
-incident.
+incident. For EM-02b, a diagnostic message of `find` on stderr (a line that starts with `find:`),
+such as `Permission denied` or `No such file or directory` for `/var/nimuairy` or one of the three
+files, is not by itself an incident: it is a read error, and EM-02b is INCONCLUSIVE (point 5). If
+such a message shows anything that may be a secret value, a fragment of one or the content of a
+file, it is an incident (§0.3).
 
 ### PX-01 · Configuration of the running Docker Socket Proxy
 
@@ -955,7 +999,7 @@ evaluated. Allowed statuses: PASS, PARTIALLY VERIFIED, NOT VERIFIED, STOP, INCON
 | EM-02 | | EM-02a `.env` | | | |
 | EM-02 | | EM-02a `.env.bak` | | | |
 | EM-02 | | EM-02a `.env.failed` | | | |
-| EM-02 | | EM-02b (optional) | | | |
+| EM-02 | | EM-02b (optional) | | | A cross-check of EM-02a only; it changes neither EM-02a's result nor its status. INCONCLUSIVE and incident: EM-02, points 5 and 6 |
 | PX-01 | | PX-01a | | | |
 | PX-01 | | PX-01b | | | `PX-01b: INCOMPLETE`, or no `PX-01b:` line: the identifiers not recorded |
 | PX-01 | | PX-01c (two commands) | | | |
