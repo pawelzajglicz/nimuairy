@@ -172,6 +172,45 @@ kept in the session record of the assistant that made it and not in the reposito
   of the runbook's approval) and O-2 (the missing record of the E7a session of 2026-12-20; see §6).
   O-3 to O-6 remain documented in the audit report and are not addressed by that change.
 
+E0a of 2026-12-20 at `cccbc3247cb0d635d3fd2003b7f193f62a91f6c2`, the merge of PR #196 (§6),
+accepted by the owner on 2026-12-20. Its record below comes from the audit's commands and report
+of 2026-12-20, 18:30:48 to 18:36:33 UTC, kept in the session record of the assistant that made it
+and not in the repository:
+
+- **Repository state.** Branch `master`; HEAD `cccbc3247cb0d635d3fd2003b7f193f62a91f6c2`, equal to
+  `origin/master` after `git fetch origin --prune`, none ahead or behind; working tree clean, with
+  no untracked files and no stash, at the start and at the end. PR #196 was merged.
+- **Since `cc42830`.** Only PR #196, which changed this plan and the E7a runbook: it recorded the
+  audit at `cc42830`, the E7a session of 2026-12-20 and the runbook's approval. The runbook's 35
+  command blocks are identical to those at `cc42830`, and so is its text from the paragraph "Role"
+  to its end. The contract, the harness and the files that §2 and F-05 to F-21 cite are unchanged.
+- **Checks:** 24, all PASS: K-01 to K-23, with the scope of the audit at `cc42830`, and K-24, which
+  checked that the record of that audit above matches its report and outputs. K-22 checked the
+  runbook's record of its approval: the acceptance of 2026-12-20 of the revision with blob
+  `6c656af3f2771ef297c9663fdf7d1cbca926b29b`, and its extension, whose condition holds, to the
+  revision with blob `cabfd7c8aaf792c3721cd1a9754784e40f9481ab`. K-23 checked §6's record of the
+  E7a session of 2026-12-20 against the operator's raw output and register, whose SHA-256 sums
+  matched: times, account, host, the revision run, the failed reads, the proposed results and the
+  empty column for the operator's evaluation.
+- **Tests run locally:** the harness, 621 of 621 checks passed in Git Bash (bash 5.3.15, gawk) and
+  926 of 926 in WSL (bash 5.3.9, mawk and gawk); the 28 cases of PG-01b, PG-01c and PX-01b against
+  a stub `docker`, all passed in Git Bash and in WSL with `LC_ALL` unset, `C` and `C.UTF-8`; and
+  the runbook's §G.2: 20 templates parsed by Docker CLI 29.9.2 without a daemon, none with a parse
+  error. The eight copies of Docker CLI and moby source files that the audit at `cc42830` read were
+  compared by blob SHA with docker/cli `v29.8.2` and moby `docker-v29.8.2`: all identical.
+- **Limits of the evidence:** those of the audit at `cc42830`. No test ran on Docker CLI 29.8.2
+  with a running daemon, and no real `No such image` message was observed. The harness and the
+  stub test the shell logic only, and §G.2 tests only the templates' syntax. The VPS's bash
+  5.2.21 was not tested. Neither the VPS nor the production Docker was used. The result holds for
+  this commit only.
+- **Observations:** three new ones, none of which changed the result of any check. O-7: the runbook
+  names the revision approved on 2026-12-19 by blob `c76d8da` only, while that approval was given
+  for `902f007` and confirmed for `c76d8da`. O-8: the runbook's extension of the acceptance names
+  its revision "this documentation revision", not by blob. O-9: the decisions that the register of
+  the session of 2026-12-20 leaves to the owner were not named as open in this plan. The change
+  that records this audit addresses O-9 (§6). O-3 to O-6 of the audit at `cc42830` remain; PR #196
+  addressed O-1 and O-2.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
@@ -248,11 +287,12 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
-**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-20, at `cc42830`,
-after PR #195 (§3). E0b's GitHub reads,
+**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-20, at `cccbc32`,
+after PR #196 (§3). E0b's GitHub reads,
 CO-10's indirect reading and PV-03 (with the owner's OK), are pending. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. One E7a session ran on 2026-12-20, with a deviation from the
-conditions of its consent; it closed no item (§6). Only E3's runtime tests of the exact VPS image
+conditions of its consent; it closed no item, and a new session reads the runbook's seven items
+again (§6). Only E3's runtime tests of the exact VPS image
 (PG-01 to PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
 Implementation (Stage A) starts only after E8a. E2, E5 and E6 follow with the implementation, then
 E8b, and Stage B (E7b) last.
@@ -1262,10 +1302,14 @@ its result, and the repository state when a later stage starts.
     paragraph. It was the latest audited commit recorded until the audit at `cc42830` below. For
     later stages it supersedes the audit of 2026-12-19, within the scope that it checked (§3). It
     covers no later commit: the change that records it here is a difference after it.
-  - 2026-12-20: `cc4283000c0f77c4429d587760143c2bc28aebca`, the merge of PR #195. It is the latest
-    audited commit recorded. For later stages it supersedes the audit at `01a388e`, within the
-    scope that it checked (§3). It covers no later commit: the change that records it here is a
-    difference after it.
+  - 2026-12-20: `cc4283000c0f77c4429d587760143c2bc28aebca`, the merge of PR #195. It was the latest
+    audited commit recorded until the audit at `cccbc32` below. For later stages it supersedes the
+    audit at `01a388e`, within the scope that it checked (§3). It covers no later commit: the
+    change that records it here is a difference after it.
+  - 2026-12-20: `cccbc3247cb0d635d3fd2003b7f193f62a91f6c2`, the merge of PR #196, accepted by the
+    owner. It is the latest audited commit recorded. For later stages it supersedes the audit at
+    `cc42830`, within the scope that it checked (§3). It covers no later commit: the change that
+    records it here is a difference after it.
 - **The E0a planned before E7a.** When this paragraph was added, it planned one new E0a of the
   then-current `master` commit after its merge. That E0a is the audit of 2026-12-20 at `01a388e`
   above, and it passed. Whether E0a holds when E7a starts is decided by the rules below, against
@@ -1308,7 +1352,7 @@ its result, and the repository state when a later stage starts.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
-| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19 and twice on 2026-12-20, the latest at `cc42830` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
+| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19 and three times on 2026-12-20, the latest at `cccbc32` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
 | E0b GitHub reads. **Pending**; not run for this plan (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
@@ -1359,6 +1403,14 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
   does not cover. On 2026-12-20 the owner accepted the revision of `cc42830` for execution, for
   the same seven items, without requiring a test on a real Docker CLI 29.8.2 first. The acceptance
   keeps the evidence limitations and is not P4 consent (the runbook's "Approved version").
+- Later on 2026-12-20, after the E0a at `cccbc32`, the owner decided the runbook's §D.3 item 8:
+  EM-02 stays in E7a, and reads only whether `.env`, `.env.bak` and `.env.failed` exist, their
+  metadata, and key names with the number of their occurrences. Values, the content of secrets,
+  the exact sizes of files that hold secrets and hashes of secrets stay forbidden (§7.3; the
+  runbook's §0.3). The owner's acceptance of the five optional steps of 2026-12-19 stays in force
+  (the runbook's §D.3 item 11). No command or criterion changes. Whether the acceptance of
+  2026-12-20 also covers the revision of the runbook that records the decision is the owner's
+  decision, not yet recorded.
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
@@ -1385,6 +1437,20 @@ event, and it changes no item's status.
 - **Its effect:** none on this plan's register. The seven items keep their statuses in §4 and §5,
   and the session closes none of them. Its readings are not taken over automatically as evidence
   by a later session. E7a is not complete.
+- **The owner's decisions on it,** later on 2026-12-20, after the E0a at `cccbc32`. The bullets
+  above keep the session's facts as recorded before these decisions.
+  - The session stays recorded as a historical session with a deviation. It is not a valid
+    execution of E7a, and its results are not carried over automatically to a new session.
+  - PG-02's result from it stays INCONCLUSIVE. It is not raised to PASS on that session's
+    incomplete evidence: the alternative in its register, to accept that PG-02a to PG-02c ran
+    without precondition 1, is not taken. PG-02's status in §5 stays BLOCKED (authorization).
+  - EM-02: the decision on the runbook's §D.3 item 8 is in "E7a runbook" above.
+- **The next session:** a new E7a session reads the runbook's seven items again in full: PG-01,
+  PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08. The five optional steps stay accepted for running
+  and keep their `[REC, optional]` label and criteria; PG-02c still needs decision D.3 item 5 = A
+  and PG-02's other preconditions. The session needs its own P4 consent (§7.1), and PRE-1 to
+  PRE-4 before any reading. LM-02 stays outside the runbook, so the seven items do not complete
+  E7a.
 
 ## 7. Permissions and consents
 
