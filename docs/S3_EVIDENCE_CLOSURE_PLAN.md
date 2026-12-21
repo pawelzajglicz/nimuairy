@@ -375,8 +375,9 @@ PV-03, which covers only a part of D-4 (E0b, §6).
 
 **Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-21, at `eaf6ec4`,
 after PR #199 (§3). E0b's GitHub reads,
-CO-10's indirect reading and PV-03, were done on 2026-12-21, and the owner evaluated both PASS
-(§6). Then E7a (read-only VPS
+CO-10's indirect reading and PV-03, were done on 2026-12-21, and E0b passed (§6). The owner
+evaluated CO-10's reading of one CI run PASS, and the item CO-10 is PARTIALLY VERIFIED; PV-03 is
+VERIFIED. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. One E7a session ran on 2026-12-20, with a deviation from the
 conditions of its consent; it closed no item. A second session, on 2026-12-21, read the runbook's
 seven items again under its own P4 consent, and the operator evaluated each. The items keep their
@@ -891,8 +892,8 @@ Docker-in-Docker engine, not a Windows path.
 
 **PV-03 · GitHub holds no application secret** · D-4; D-11; §7 line 476; §8.5 · **VERIFIED**
 - *Claim.* The repository's and the `production` environment's Actions secrets, and the Dependabot
-  store that `security.yml:136-137` mentions, hold only infrastructure and registry credentials
-  (F-08, F-20, F-21). None holds an application secret.
+  store that `security.yml:136-137` mentions, hold only deployment, registry and CI-tool
+  credentials (F-08, F-20, F-21). None holds an application secret.
 - *Method.* `gh secret list`, `gh secret list --env production`, `gh secret list --app dependabot`:
   names only. Values cannot be read, so the names and the owner's statement are as far as the
   evidence goes.
@@ -1537,7 +1538,7 @@ later stages. It is not a new E0a, and the latest audited commit stays `eaf6ec4`
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
 | E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20 and twice on 2026-12-21, the latest at `eaf6ec4` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
-| E0b GitHub reads. **Done** on 2026-12-21; the owner evaluated CO-10 and PV-03 PASS (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
+| E0b GitHub reads. **Done** on 2026-12-21, PASS: the owner evaluated CO-10's reading of one CI run PASS, the item CO-10 staying PARTIALLY VERIFIED, and PV-03 PASS, the item VERIFIED (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
 | E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | Complete as the stage that closes D-1 only when mode 3 has run PG-05 to PG-10 on the exact VPS image identified by PG-01, with PG-04's comparison (§5.1). Mode 1, E7a's readings or PG-03's pull alone do not complete it | PG-01 ends in its case 3: STOP (G3). Digest not available (PG-03): report (G3). The exact image cannot be tested: E3 stays open and D-1 is not met. A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
@@ -1769,8 +1770,9 @@ consent. It is recorded here as a fact. It changes no item's status.
 
   Items 2, 4, 6, 7, 9 and 10 did not arise.
 
-**E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method and
-PV-03, and on 2026-12-21 the owner evaluated both PASS.
+**E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method for one
+CI run and PV-03, and on 2026-12-21 the owner evaluated both readings PASS. The PASS of CO-10's
+reading holds for that run only; the item CO-10 is PARTIALLY VERIFIED ("Its effect" below).
 
 - **The start.** PV-03's listing ran with `master` at `8e6cabb9895e34be4bda07320cf16e94c6b3430b`,
   the merge of PR #201, equal to `origin/master` after a fetch, with the working tree clean. The
@@ -1787,12 +1789,12 @@ PV-03, and on 2026-12-21 the owner evaluated both PASS.
   - That image's published software list: Docker Compose 5.1.3, Docker Client 29.4.2 and Docker
     Server 29.4.2. Source: `actions/runner-images`, `images/ubuntu/Ubuntu2604-Readme.md` at the
     ref `ubuntu26/20261214.36`, file SHA `f564539951714329b28899891ba73b731d1649aa`.
-  - The owner's evaluation: PASS, for this run and this job only. The versions come from the
-    image's published list, not from a command in the job. Another job of the run, such as
-    `backend`, is not evidence for the `observability` job. Runner images change, so these are not
-    the versions of other runs: each run needs its own evidence, which the direct method gives
-    (E5).
-- **PV-03, the listing.** On 2026-12-21, from 21:20:07Z to 21:20:11Z, the assistant (Claude Opus
+  - The owner's evaluation of this reading: PASS, for this run and this job only. The versions
+    come from the image's published list, not from a command in the job. Another job of the run,
+    such as `backend`, is not evidence for the `observability` job. Runner images change, so these
+    are not the versions of other runs: each run needs its own evidence, which the direct method
+    gives (E5).
+- **PV-03, the listing.** On 2026-12-21, from 21:20:07Z to 21:20:11Z, Claude Code (Claude Opus
   5.5), in the owner's session and with the owner's OK given there, ran three commands with the
   GitHub CLI on the owner's machine, each with exit status 0:
   - `gh secret list --repo pawelzajglicz/nimuairy`, the repository's Actions secrets: `DHI_TOKEN`,
@@ -1822,11 +1824,12 @@ PV-03, and on 2026-12-21 the owner evaluated both PASS.
   only. It covers no other environment, no organization secrets or variables, and no other account
   or system. Whether the environment `production` exists was not read separately; its listing was
   empty, with exit status 0.
-- **Its effect.** E0b is done. By the definitions of §5.0, PV-03 is VERIFIED, and CO-10 is PARTIALLY
-  VERIFIED: its claim asks for the versions of each run, which one run's reading cannot give. §4's
-  counts change with them. The record changes no other item's status, no stage's inputs,
-  conditions or dependencies, and no permission. It gives no P2 to P6 consent, and it authorizes
-  neither an E7a session nor any other stage.
+- **Its effect.** E0b is done, PASS: the criteria of its row are met. By the definitions of §5.0,
+  PV-03 is VERIFIED, and CO-10 is PARTIALLY VERIFIED: the PASS of its reading holds for one run,
+  and its claim asks for the versions of each run. §4's counts change with them. The record
+  changes no other item's status, no stage's inputs, conditions or dependencies, and no
+  permission. It gives no P2 to P6 consent, and it authorizes neither an E7a session nor any other
+  stage.
 
 ## 7. Permissions and consents
 
