@@ -1,15 +1,14 @@
 # S3 E7a: VPS Read-Only Checklist
 
-**Status:** AWAITING THE OWNER'S ACCEPTANCE of this revision. It changes the command EM-02b (§D.3
-item 8), which now also prints `find`'s exit status, and the criteria for reading its output
-(EM-02), which the approval in force does not cover. That approval, for execution of the seven
-items only (PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08), is the owner's acceptance of
-2026-12-20 of the revision at `cc42830` (PR #195), extended to the revision at `cccbc32`, with the
-evidence limitations recorded under "Approved version" below. The approval of 2026-12-19 was given
-for an earlier revision, whose PG-01b, PG-01c and PX-01b commands differ, and it does not cover the
-current commands. LM-02 stays outside this runbook and is not covered by the approval (§0.2,
-note 1). The approval is of the procedure, not of a session: each E7a session still needs the
-owner's own, explicit consent (P4 in the plan's
+**Status:** APPROVED FOR EXECUTION, for its seven items only: PG-01, PG-02, CO-08, CO-09, EM-02,
+PX-01 and PV-08. The approval in force is the owner's acceptance of 2026-12-21 of the revision at
+`eaf6ec4` (PR #199, blob `b8c84bac0060cda8420f7b10f997cf898cce8346`), with the exceptions E-1, E-3
+and E-4 recorded under "Approved version" below. The acceptances of 2026-12-19 and 2026-12-20 were
+given for earlier revisions, whose commands differ (PG-01b, PG-01c and PX-01b; EM-02b), and they do
+not cover the current commands. Whether the acceptance of 2026-12-21 also covers the revision that
+records it awaits the owner's confirmation ("Approved version"). LM-02 stays outside this runbook
+and is not covered by the approval (§0.2, note 1). The approval is of the procedure, not of a
+session: each E7a session still needs the owner's own, explicit consent (P4 in the plan's
 [§7.1](S3_EVIDENCE_CLOSURE_PLAN.md#71-categories)), and before any reading the preflight PRE-1 to
 PRE-4 (§A) and the safety rules of the plan's
 [§7.3](S3_EVIDENCE_CLOSURE_PLAN.md#73-safety-rules-for-vps-commands-rec) still apply. Beyond the
@@ -83,6 +82,21 @@ a `find:` message do not change. The conditions for INCONCLUSIVE stay the same; 
 exit status now reads it from that line, and a missing `find exit=` line is INCONCLUSIVE too. The
 acceptance of 2026-12-20 does not cover a changed command, so this revision needs the owner's
 acceptance before a session. Neither the decision nor this record is P4 consent for a VPS session.
+
+Later on 2026-12-21, after the E0a at `eaf6ec465e04fad82afed98acfe6cff64ecdd48e` (the plan's §6)
+and a read-only review, the owner accepted the revision with blob
+`b8c84bac0060cda8420f7b10f997cf898cce8346` (PR #199) for execution. The acceptance covers the same
+seven items, without LM-02, and has three exceptions, as they stood when it was given:
+
+- E-1: EM-02b had been checked with `bash -n` only; no test had run it (§G.1).
+- E-3: PG-02's precondition 1 is checked by the operator; the PG-02m gate does not enforce it.
+- E-4: the commands had not run on Docker CLI 29.8.2 with a running daemon, and the local checks
+  of §G do not show how the templates render on the VPS's engine.
+
+The exceptions do not remove these limitations. The acceptance is not P4 consent and authorizes no
+VPS session. The revision that records it changes no command block, no execution criterion and no
+scope of execution: its 35 command blocks are identical to those of blob `b8c84ba`. Whether the
+acceptance also covers this revision is the owner's decision and is not recorded here.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
