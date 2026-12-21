@@ -211,6 +211,90 @@ and not in the repository:
   that records this audit addresses O-9 (§6). O-3 to O-6 of the audit at `cc42830`, and O-7 and
   O-8, remain open; PR #196 addressed O-1 and O-2.
 
+E0a of 2026-12-21 at `55e00e8fdd23075e2cd5a7a51823ec4d47295118`, the merge of PR #198 (§6),
+accepted by the owner on 2026-12-21 with the report's reservations. Its record below comes from the
+audit's commands and report of 2026-12-21, 04:09:48 to 04:16:29 UTC, kept in the session record of
+the assistant that made it and not in the repository:
+
+- **Repository state.** Branch `master`; HEAD `55e00e8fdd23075e2cd5a7a51823ec4d47295118`, equal to
+  the local `origin/master`, none ahead or behind, without a fetch. The remote `master`, read
+  through the GitHub API at 04:16:29Z, was the same commit, and PR #198 was merged as it. Working
+  tree clean, with no untracked files and no stash, at the start and at the end.
+- **Since `cccbc32`.** PR #197 (`cd8bf5a`, merged by the merge commit `6cedfec`) and PR #198
+  changed only this plan and the E7a runbook. The runbook's blob went from `cabfd7c` through
+  `a2bac57` to `341a78740cb51725e342a2f7531d21d1e0e4c57b`; of its 35 command blocks only block 20,
+  EM-02b, changed. The contract's blob is `eaeea3dc3f1d3819e141f0ab2e07be5c43d61754`, last changed
+  by `148e77c`; the harness and `docs/DEFERRED_WORK.md` are unchanged. `git diff --check` between
+  the two commits exits 0.
+- **Checks,** all PASS: the contract, this plan and `docs/DEFERRED_WORK.md`, read in full; this
+  plan's register, checked mechanically again (81 items with unique IDs, statuses that match §4,
+  every item ID and range used in this plan resolving to an item, 21 rows in §9.7, D-1 to D-15 in
+  §5); the runbook's status (awaiting the owner's acceptance), scope, command blocks and EM-02
+  against the owner's decision of its §D.3 item 8; the harness's markers, each on one block.
+- **Impact.** PR #197 and PR #198 change inputs and prerequisites of E7a: the runbook's approval,
+  the command EM-02b and the criteria for reading it, and the conditions of the next session. E0a
+  therefore had to be repeated before E7a; this audit is that repetition.
+- **Tests run locally:** the harness, 621 of 621 checks passed in Git Bash (bash 5.3.15, gawk) and
+  926 of 926 in WSL (bash 5.3.9, mawk and gawk). The runbook's §G.2 and §G.3 were not run. EM-02b
+  is checked with `bash -n` only.
+- **PR #198's procedure.** Its checks passed on `8ed4698`, with PR #197's branch as its base. After
+  PR #197 was merged, the base changed to `master`, and PR #198 was squashed without a new run of CI
+  or Security; the ruleset does not require one. The base side of the merge was empty (the tree of
+  `6cedfec` equals that of `cd8bf5a`), so the merged tree is the one the checks saw. The audit
+  records this as a procedural limitation only.
+- **Limits of the evidence:** no test ran on Docker CLI 29.8.2 with a running daemon, or on the
+  VPS's bash 5.2.21. Neither the VPS nor the production Docker was used. The result holds for this
+  commit only.
+- **Observations:** six new ones, O-10 to O-15, none of which changed the result of any check:
+  - O-10: whether the extension of the runbook's acceptance covered the revision `a2bac57`;
+  - O-11: the runbook's "Approved version" names blob `cabfd7c`, which answers O-8 in substance;
+  - O-12: if one of the three `.env*` files were a FIFO, EM-02a's `grep -c` would hang the session,
+    and the runbook's §D.2 does not cover a hung command;
+  - O-13: §7.3 says "Only `grep`" for `.env*`, while EM-02 also uses `stat`, `[ -s ]` and `find`,
+    none of which reads content;
+  - O-14: PRE-3 checks that `find` exists, not that it is GNU `find`;
+  - O-15: EM-02b did not print `find`'s exit status, although a non-zero one makes EM-02b
+    INCONCLUSIVE.
+
+  PR #199 addressed O-15 (§6). The others remain open, as do O-3 to O-8.
+
+E0a of 2026-12-21 at `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the merge of PR #199 (§6),
+accepted by the owner on 2026-12-21. Its record below comes from the audit's commands and report of
+2026-12-21, 05:08:57 to 05:12:15 UTC, kept in the session record of the assistant that made it and
+not in the repository:
+
+- **Repository state.** Branch `master`; HEAD `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, equal to
+  the local `origin/master` and to the remote `master` (read by `git ls-remote`, without a fetch),
+  none ahead or behind. Working tree clean, with no untracked files and no stash, at the start and
+  after the tests.
+- **Since `55e00e8`.** Only the E7a runbook changed, by PR #199: its blob went from `341a787` to
+  `b8c84bac0060cda8420f7b10f997cf898cce8346`. Of its 35 command blocks only block 20, EM-02b,
+  changed: it now prints `find`'s exit status on a last line, and EM-02's points 3 to 6 read that
+  line. The contract, this plan (blob `ae2111735bbe8fdac98f87ae6892e28501329d06`), the harness and
+  `docs/DEFERRED_WORK.md` are unchanged. `git diff --check` between the two commits exits 0.
+- **Checks,** all PASS: this plan's register again, as at `55e00e8`; the runbook's status (awaiting
+  the owner's acceptance), scope, command blocks and the harness's markers; EM-02b reads `$?` in
+  the same command line as `find`, so the line it prints is `find`'s status.
+- **Impact.** EM-02b's command and criteria are inputs of E7a, so E0a was repeated; this audit is
+  that repetition.
+- **Tests run locally:** the harness, 621 of 621 checks passed in Git Bash and 926 of 926 in WSL,
+  as at `55e00e8`. The runbook's §G.2 and §G.3 were not run. EM-02b, with its new `echo`, is
+  checked with `bash -n` only.
+- **PR #199's procedure.** Its checks passed on its only commit, `01b0d70`, against `master` at
+  `55e00e8`. It was squash-merged at 05:07:53Z with the head commit pinned, and the tree of
+  `eaf6ec4` equals that of `01b0d70`. No procedural deviation. No deploy ran after the merge.
+- **Limited independence.** The assistant that wrote PR #199 and merged it on the owner's
+  instruction also made this audit.
+- **Limits of the evidence:** those of the audit at `55e00e8`. The result holds for this commit
+  only.
+- **Observations:**
+  - this plan was not updated by PR #199: it still named `cccbc32` as the latest audited commit;
+  - the runbook's "Approved version" says that the revision "changes EM-02b only", while EM-02's
+    point 6 now also names the `date` line, which EM-02a prints too. That is a clarification of the
+    rule for incidents, not a change to EM-02a's command or criteria.
+
+  The change that records this audit addresses the first.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
@@ -287,12 +371,14 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
-**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-20, at `cccbc32`,
-after PR #196 (§3). E0b's GitHub reads,
+**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-21, at `eaf6ec4`,
+after PR #199 (§3). E0b's GitHub reads,
 CO-10's indirect reading and PV-03 (with the owner's OK), are pending. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. One E7a session ran on 2026-12-20, with a deviation from the
-conditions of its consent; it closed no item, and a new session reads the runbook's seven items
-again (§6). Only E3's runtime tests of the exact VPS image
+conditions of its consent; it closed no item. A second session, on 2026-12-21, read the runbook's
+seven items again under its own P4 consent, and the operator evaluated each. The items keep their
+statuses until the owner decides them, and LM-02 keeps E7a open (§6). Only E3's runtime tests of
+the exact VPS image
 (PG-01 to PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
 Implementation (Stage A) starts only after E8a. E2, E5 and E6 follow with the implementation, then
 E8b, and Stage B (E7b) last.
@@ -1307,9 +1393,17 @@ its result, and the repository state when a later stage starts.
     audit at `01a388e`, within the scope that it checked (§3). It covers no later commit: the
     change that records it here is a difference after it.
   - 2026-12-20: `cccbc3247cb0d635d3fd2003b7f193f62a91f6c2`, the merge of PR #196, accepted by the
+    owner. It was the latest audited commit recorded until the audit at `55e00e8` below. For later
+    stages it supersedes the audit at `cc42830`, within the scope that it checked (§3). It covers
+    no later commit: the change that records it here is a difference after it.
+  - 2026-12-21: `55e00e8fdd23075e2cd5a7a51823ec4d47295118`, the merge of PR #198, accepted by the
+    owner with the report's reservations. It was the latest audited commit recorded until the audit
+    at `eaf6ec4` below. For later stages it supersedes the audit at `cccbc32`, within the scope that
+    it checked (§3). It covers no later commit.
+  - 2026-12-21: `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the merge of PR #199, accepted by the
     owner. It is the latest audited commit recorded. For later stages it supersedes the audit at
-    `cc42830`, within the scope that it checked (§3). It covers no later commit: the change that
-    records it here is a difference after it.
+    `55e00e8`, within the scope that it checked (§3). It covers no later commit: the change that
+    records it and the audit at `55e00e8` here is a difference after it.
 - **The E0a planned before E7a.** When this paragraph was added, it planned one new E0a of the
   then-current `master` commit after its merge. That E0a is the audit of 2026-12-20 at `01a388e`
   above, and it passed. Whether E0a holds when E7a starts is decided by the rules below, against
@@ -1352,7 +1446,7 @@ its result, and the repository state when a later stage starts.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
-| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19 and three times on 2026-12-20, the latest at `cccbc32` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
+| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20 and twice on 2026-12-21, the latest at `eaf6ec4` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
 | E0b GitHub reads. **Pending**; not run for this plan (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
@@ -1421,6 +1515,21 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
     change EM-02a's result. A missing, extra or mismatched line, a `find:` message, a non-zero exit
     status or any ambiguity makes EM-02b INCONCLUSIVE; a `find:` message alone is not an incident
     (the runbook's EM-02, points 3 to 6).
+- On 2026-12-21, after the E0a at `55e00e8`, a read-only review of the runbook's revision of that
+  commit (blob `341a787`) found that EM-02b did not print `find`'s exit status (O-15, §3). The
+  owner chose to correct it. PR #199 (`eaf6ec4`) makes EM-02b print the status on a last line,
+  `find exit=N`, which EM-02's points 3 to 6 read; a missing line is INCONCLUSIVE too. No other
+  command block changed.
+- After the E0a at `eaf6ec4`, a read-only review of the revision with blob
+  `b8c84bac0060cda8420f7b10f997cf898cce8346` recommended accepting it with three recorded
+  exceptions. On 2026-12-21 the owner accepted that revision for execution, for the same seven
+  items and without LM-02, with these exceptions, as they stood when it was given:
+  - E-1: EM-02b had been checked with `bash -n` only; no test had run it.
+  - E-3: PG-02's precondition 1 is checked by the operator; the PG-02m gate does not enforce it.
+  - E-4: the commands had not run on Docker CLI 29.8.2 with a running daemon.
+
+  The exceptions do not remove these limitations. The acceptance is not P4 consent (the runbook's
+  "Approved version").
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
@@ -1464,6 +1573,96 @@ event, and it changes no item's status.
   own P4 consent (§7.1), and PRE-1 to PRE-4 before any reading. It also needs the owner's
   acceptance of the runbook's revision with the changed EM-02b ("E7a runbook" above). LM-02 stays
   outside the runbook, so the seven items do not complete E7a.
+
+This records the position before the E7a session of 2026-12-21 below.
+
+**E7a session of 2026-12-21.** A second E7a session took place on the VPS, under its own P4
+consent. It is recorded here as a fact. It changes no item's status.
+
+- **Authorization.** On 2026-12-21, after the E0a at `eaf6ec4`, the owner accepted the runbook's
+  revision with blob `b8c84ba` ("E7a runbook" above) and gave P4 consent for one session, outside
+  the repository. The message that gives them is timestamped 05:24:55Z in the assistant's session
+  record. The consent added two conditions:
+  - PG-02's precondition 1 is recorded explicitly before PG-02m. PG-01a's `Path` and
+    `Config.Entrypoint` and PG-01b's `Config.Entrypoint` must each be exactly
+    `/usr/local/bin/docker-entrypoint.sh`, the entrypoint an array of one element, and PG-01b must
+    end with `complete`. Otherwise PG-02m to PG-02c are not run, and no other path is substituted.
+  - A reading that hangs is interrupted and not worked around. Its item is INCONCLUSIVE, and the
+    command's ID, the UTC time and the symptom are recorded and reported (O-12, §3).
+- **The start.** At 05:26:15Z, before the operator's instruction was prepared:
+  - `master` was at `eaf6ec4`, equal to the remote `master` (by `git ls-remote`), with no later
+    commit;
+  - the working tree was clean, and the runbook's blob was `b8c84ba`.
+
+  The commit the stage started from is the latest audited commit, so E0a held for the session
+  without an impact assessment (above).
+- **When and where:** 2026-12-21, 05:44:28Z to 06:26:26Z, by the output's `date -u` lines.
+  - The operator, the owner, worked as `deploy` (uid 1000, in the group `docker`, GID 988) on the
+    host `sandra183`, in an LXC container, with bash 5.2.21.
+  - The operator ran the 32 `bash` blocks of the accepted revision in order, the five optional
+    steps included. Each command in the output is byte-identical to its block. LM-02 was not run.
+  - The operator then reported the SSH session closed. Nothing was changed on the VPS.
+- **PG-02's preconditions.**
+  - Precondition 1 was written into the session's register after PG-01b (05:52:59Z), with the
+    values read: all three exactly `/usr/local/bin/docker-entrypoint.sh`, the entrypoint one
+    element, and PG-01b ending with `complete`. The reviewer proposed it as met, and the operator
+    evaluated it as met before PG-02m ran.
+  - With the runbook's §D.3 item 5 = A, PG-02m opened its gate at 06:01:21Z, and PG-02a to PG-02c
+    ran after it in the same shell.
+  - Every reading by the container's ID, from PG-01a to PG-02c, found the same container. GitHub
+    showed no workflow run in progress or queued at 05:58:41Z.
+- **No STOP, no incident, no hang.** No reading was INCONCLUSIVE or NOT VERIFIED. No secret value,
+  fragment, size, content or hash of a secret appeared in the output.
+- **The material:** the operator keeps, outside the repository, the raw output in 13 parts, the
+  instruction followed and a results register, with a list of SHA-256 sums. The register keeps the
+  reading, the reviewer's proposal and the operator's evaluation apart.
+- **The readings and the operator's evaluations:**
+
+| Item | Readings [VPS] | Operator's evaluation |
+|---|---|---|
+| PRE-1 to PRE-4 | `deploy` on `sandra183`, LXC, bash 5.2.21; `xtrace` and `verbose` off; `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME` not set; every tool present; context `default`; ten containers up | PASS |
+| PG-01 | Container `36cc63b1c622a8ace186075029717033fdf38aa851c72b1bfb60b3906a4389ce`, image `dhi.io/postgres:18-debian13`. Image ID `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. Registry digest `dhi.io/postgres@sha256:7b5b237b…d424` from `RepoDigests`, equal to `Descriptor.digest`, an OCI index: the kind is index digest, per the daemon's descriptor. Platform manifest digest `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979` (linux/amd64). Link case 1. The tag points to the container's image (PG-01c); one local image (PG-01d); the containerd image store (PG-01e) | PASS |
+| PG-02 | PG-02m: one mount, the named volume at `/var/lib/postgresql`, nothing covering the entrypoint's path, gate open; on its own PARTIALLY VERIFIED. PG-02a: a regular file, `0755`, `0/0`. PG-02b: SHA-256 `00fdd153df9fe4319e7392a69f7b3453c3085d7b6a99eeb415a71a43454a5b79`, equal to the reference (catalog `91f77ac`). PG-02c: no change of the file in the writable layer | PASS, with the exception of the runbook's §D.3 item 5 = A |
+| CO-08 | Client and server 29.8.2 (API 1.56); Compose v5.6.0. APT packages `docker-ce` and `docker-ce-cli` 29.8.2, `docker-compose-plugin` 5.6.0, `containerd.io` 2.3.6; the Compose plugin only in `/usr/libexec/docker/cli-plugins` | PASS |
+| CO-09 | `COMPOSE_FILE=compose.yaml:compose.prod.yaml`, one definition. The four application containers were created from `/var/nimuairy/compose.yaml,/var/nimuairy/compose.prod.yaml` (CO-09c) | PASS |
+| EM-02 | `.env` and `.env.bak`: regular files, `deploy:deploy`, mode `600`, size non-zero, each of the four keys once and in no other form. `.env.failed` does not exist. EM-02b consistent with EM-02a, `find exit=0` | PASS; EM-02b PASS |
+| PX-01 | `wollomatic/socket-proxy:1.13.2`, registry digest `wollomatic/socket-proxy@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848` (index digest). Command equal to the repository's; `65534:988`, read-only root, all capabilities dropped, `no-new-privileges`; no `SP_*` variable; one internal network whose members are `alloy` and the proxy; no published port; the socket mounted read-only | PASS |
+| PV-08 | `uid_map` and `gid_map` `0 100000 65536` for `deploy` and for the processes of the PostgreSQL, backend and cloudflared containers; 70 and 65532 mapped; no user-namespace remapping | PASS |
+
+- **Its effect:** none on this plan's register yet.
+  - The operator's evaluations are not the owner's formal decision on the items. The seven items
+    keep their statuses in §4 and §5 until the owner decides them.
+  - E7a is not complete: LM-02 stays outside the runbook (its §D.3 item 12).
+  - The session closes neither E3 nor D-1 (§5.1; the runbook's §D.5). PG-02 `EQUAL` means only
+    that the contract's §4.4 source reading applies to this image.
+- **Findings and observations for the owner:**
+  - `.env.bak` exists and, by the runbook, holds a copy of secret values (D-9, EM-03). Whether its
+    values equal those of `.env` was not read.
+  - On the VPS's containerd image store an image ID has the same value as the index digest, for
+    PostgreSQL and for the proxy. This is context for PG-03's comparison (the runbook's §D.4).
+  - The exceptions stay in force; the session removed none. EM-02b ran without an error and gave
+    output in its expected form (E-1). Precondition 1 was recorded and evaluated before PG-02m
+    (E-3).
+    Every template of the session rendered on Docker CLI 29.8.2 with a daemon without an error
+    (E-4).
+  - Limits of the record:
+    - each of the operator's evaluations came in the same message as the next part's output, so
+      the record does not show whether it was given before that part ran. For precondition 1 the
+      times show the order: its evaluation came with the output of PG-01c to PG-01e, before
+      05:58:41Z, and PG-02m ran at 06:01:21Z;
+    - three short outputs, of PG-02a to PG-02c, were stored from the text of the messages, not
+      from a copy of the paste;
+    - the copy from the terminal probably dropped trailing whitespace. No criterion used depends
+      on it.
+- **The owner's decisions it leaves open** (the runbook's §D.3):
+  - item 1: whether the kind of a digest from the daemon's descriptor counts as established, or
+    only PG-03 confirms it;
+  - item 3: which identifier is compared with which in PG-03, PG-04 and CI-03;
+  - item 5: whether PG-02 with decision A suffices for D-1's second item (the runbook's §D.4);
+  - item 8: the `.env.bak` finding above;
+  - item 12: LM-02.
+
+  Items 2, 4, 6, 7, 9 and 10 did not arise.
 
 ## 7. Permissions and consents
 
