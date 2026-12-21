@@ -1442,6 +1442,86 @@ its result, and the repository state when a later stage starts.
   them authorizes E7a, Stage A, implementation, deployment or any other stage, gives P4 or any
   other consent, or changes an item's status.
 
+**Impact assessment of 2026-12-21 after PR #200.** It applies the rules above to the start of the
+later stages. It is not a new E0a, and the latest audited commit stays `eaf6ec4`.
+
+- **The commits.** The latest audited commit is `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the
+  merge of PR #199. The commit assessed is `c99a83c64a9a2961bb1de116afc57f31b3652de5`, PR #200's
+  merge commit, whose parents are `eaf6ec4` and PR #200's head
+  `51c09a4acd585796ef8505d63e53fd13d824f8d0`; the two trees are equal. When the assessment was
+  made, `master` was at `c99a83c`, equal to `origin/master` after a fetch and to the remote
+  `master`, with the working tree clean, nothing staged, no untracked files and no stash.
+- **The differences covered.** `git diff --name-status eaf6ec4 c99a83c` lists two modified files,
+  and `git diff --check` between the two commits exits 0:
+  - the E7a runbook, blob `b8c84ba` to `689476d9051f371475204b59d900fa8e881bdba2`: its status
+    paragraph and one new paragraph under "Approved version". Its 35 command blocks, 32 `bash` and
+    3 `shell`, are byte-identical to those of `b8c84ba`, in order and with their info strings;
+  - this plan: the records of the E0a audits at `55e00e8` and `eaf6ec4` (§3 and above), §4's
+    proposed order, the runbook's acceptance and its extension to `689476d` ("E7a runbook"
+    below), and the E7a session of 2026-12-21 (below). The rest of this plan, §5 and §7 to §10
+    included, and every item's status are unchanged.
+
+  The contract, the harness, `docs/DEFERRED_WORK.md`, the code and the Compose files are unchanged.
+- **Who made it.** The assistant (Claude Opus 5.5), in the owner's session, with read-only `git`
+  and `gh` commands and a comparison of the two runbook blobs' command blocks. No test, harness or
+  build ran, and neither the VPS nor Docker was used. The assistant also co-wrote PR #200's
+  commits, so its independence is limited. Its report is kept in the assistant's session record,
+  not in the repository. It is recorded here at the owner's request, with two corrections the
+  owner asked for: the report tied CO-08's reading to CO-07's target (E1 below), and it said that
+  the merge of any of the twelve open Dependabot pull requests would void its result for E1 and
+  E4a until a new assessment ("Later merges" below).
+- **Its result for each stage, at `c99a83c`:**
+  - **E0b: E0a holds.** CO-10, PV-03, §10.2, §7 and E0b's row are unchanged. The session of
+    2026-12-21 records, under PG-02's preconditions, that GitHub showed no workflow run in progress
+    or queued; that is not a reading of CO-10 or PV-03. PV-03 still needs the owner's OK.
+  - **E1: E0a holds.** The contract, §5.2, §5.3, the code and the Compose files are unchanged.
+    CO-07 and CO-08 are different items. CO-07, which E1 runs if G5 provides a binary, tests cases
+    T03 to T21 and O1 to A7 on Compose v5.6.0, a version that D-15 sets (contract §8.8). CO-08
+    reads the Engine and Compose versions that `deploy` uses on the VPS, in E7a and again before
+    Stage B; it is not a task, input or dependency of E1 (E1's row below). Its reading of
+    2026-12-21 is therefore not a difference for E1.
+  - **E4a, local only: E0a holds.** §5.9, E4's row, `observability/compose.yaml`, the smoke test
+    and G9 are unchanged, and E4a depends on E0a only. This covers the local run on the
+    repository's proxy configuration, whose results hold for the configuration tested only
+    (§5.9). It covers no evidence for the VPS: a run on the digest that PX-01 read on 2026-12-21,
+    or any interpretation of E4 for the VPS, relies on E7a's readings, as E7a below.
+  - **E3 mode 1: E0a holds.** §5.1, E3's row, the contract and `compose.yaml` are unchanged, and
+    mode 1 does not depend on E7a. Mode 1 does not close D-1. A run on the digest that PG-01 read
+    on 2026-12-21 is an input of mode 3, below.
+  - **E7a: a new E0a is required before any further part of it starts.** PR #200 changes the
+    runbook's text and the record of its acceptance: the exceptions E-1, E-3 and E-4, the
+    extension to `689476d`, and the runbook's status, which still says that the extension awaits
+    the owner's confirmation. It also records the session of 2026-12-21. These are prerequisites
+    of E7a, as they were for the audit at `55e00e8` (§3). Running the runbook's seven items does
+    not complete E7a while LM-02 stays outside the runbook.
+  - **E3 mode 3: a new E0a is required before it starts.** Mode 3 relies on PG-01 and PG-02 from
+    E7a. PR #200 records their readings of 2026-12-21, context for PG-03's comparison, and the
+    owner's open decisions on the runbook's §D.3 items 1, 3 and 5, which bear on PG-03, PG-04 and
+    D-1's second item.
+  - **E8a: a new E0a is required.** E8a's inputs include E7a and E3 (its row below), both
+    affected, and RI-3 asks that E0a hold for E8a (§9.1).
+- **Its conditions.** The result holds for `c99a83c` and the differences above only. Before a
+  stage starts, its start commit's full SHA, the branch, its base and the working tree are checked
+  again ("The start of a later stage" above). Any later commit, and any uncommitted change, is
+  assessed for that stage under the rules above.
+- **What it does not do.** It is not a new E0a and leaves the latest audited commit unchanged. It
+  gives no P2, P3, P4, P5 or P6 consent, and it neither extends nor renews the P4 consent of
+  2026-12-21. It changes no item's or stage's status, and it closes neither E7a, E3 nor D-1.
+- **This record's own impact.** The change that adds this record on top of `c99a83c` changes only
+  this plan, by adding this paragraph, which records the assessment above. It changes none of this
+  plan's rules, and no stage's inputs, evidence requirements, conditions or dependencies, no
+  item's status and no permission or consent. By itself it therefore requires no new E0a: for a
+  stage that starts from a commit whose only difference from `c99a83c` is this record, the results
+  above stand, including those that require a new E0a. This conclusion covers this
+  documentation-only change, not later changes to this plan.
+- **Later merges.** A merge after `c99a83c`, of a Dependabot pull request for example, is a
+  difference under the rules above. It does not by itself require a new E0a, and it is not
+  neutral by default. Its impact is assessed for each stage that the planned work concerns, for E1
+  and for E4a separately: a new E0a is required before a stage only if the change touches the
+  stage's inputs, evidence, conditions or dependencies, or the assessment cannot rule that out.
+  Updates differ: a backend dependency may bear on E1, and a change that touches no input of a
+  stage is neutral for it. This applies the rules above and adds none.
+
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
