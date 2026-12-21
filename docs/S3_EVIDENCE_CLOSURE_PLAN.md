@@ -333,13 +333,14 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 
 ## 4. Executive summary
 
-**No requirement of the contract is verified.** Of the 81 evidence items in §5, none is VERIFIED.
+**No requirement of the contract is verified.** Of the 81 evidence items in §5, one is VERIFIED:
+PV-03, which covers only a part of D-4 (E0b, §6).
 
 | Status | Items |
 |---|---|
-| VERIFIED | 0 |
-| PARTIALLY VERIFIED | 10 |
-| NOT VERIFIED | 10 |
+| VERIFIED | 1 |
+| PARTIALLY VERIFIED | 11 |
+| NOT VERIFIED | 8 |
 | BLOCKED | 61: 15 by authorization (VPS or `dhi.io`), 1 by environment, 45 by dependency |
 | NOT APPLICABLE | 0 |
 
@@ -356,8 +357,9 @@ Earlier VPS readings recorded in the repository [PRIOR]:
    that a missing file, a directory at the path, and an empty or blank value all let the backend
    start (contract line 594). The required fail-fast and explicit validation must be implemented
    before they can be tested.
-3. **D-15.** The v5.6.0 test is BLOCKED: no binary is available. The CI's Compose version is not
-   recorded. The VPS's version was last read on 2026-11-22.
+3. **D-15.** The v5.6.0 test is BLOCKED: no binary is available. The CI's Compose version is
+   recorded for one job of one run only (CO-10, E0b), not in each run. The VPS's version was last
+   read on 2026-11-22.
 4. **D-7.** Today's rollback restores only `APP_SHA` (F-07). No environment for the controlled failed
    transition is defined (gate G11). `DEFERRED_WORK.md:131` forbids changing the deploy workflow or
    the VPS `.env` without a tested rollback path.
@@ -373,7 +375,9 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 
 **Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-21, at `eaf6ec4`,
 after PR #199 (§3). E0b's GitHub reads,
-CO-10's indirect reading and PV-03 (with the owner's OK), are pending. Then E7a (read-only VPS
+CO-10's indirect reading and PV-03, were done on 2026-12-21, and E0b passed (§6). The owner
+evaluated CO-10's reading of one CI run PASS, and the item CO-10 is PARTIALLY VERIFIED; PV-03 is
+VERIFIED. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. One E7a session ran on 2026-12-20, with a deviation from the
 conditions of its consent; it closed no item. A second session, on 2026-12-21, read the runbook's
 seven items again under its own P4 consent, and the operator evaluated each. The items keep their
@@ -389,7 +393,7 @@ E8b, and Stage B (E7b) last.
 
 **Statuses**, applied as follows:
 
-- **VERIFIED:** the required evidence exists and is sufficient. No item has it.
+- **VERIFIED:** the required evidence exists and is sufficient. Only PV-03 has it (E0b, §6).
 - **PARTIALLY VERIFIED:** some evidence exists, but it cannot close the item. Typical reasons: a
   different environment, image, version or configuration, or a reading that is not current.
 - **NOT VERIFIED:** no sufficient evidence. It can be collected once the owner approves its stage
@@ -838,9 +842,13 @@ production files with real values prints the secrets (§7.3).
   one.
 - *Runs.* P4 (E7a). *If negative:* manual commands use another list; finding for the owner.
 
-**CO-10 · The Compose version in CI** · D-15; §8.8 ("CI: not recorded") · **NOT VERIFIED**
+**CO-10 · The Compose version in CI** · D-15; §8.8 ("CI: not recorded") · **PARTIALLY VERIFIED**
 - *Claim.* The Compose and Engine versions of the runner that executes the render and runtime checks
   are known for each run.
+- *Evidence.* The indirect reading of E0b for one run: the `observability` job of run `50747373507`
+  ran on `ubuntu-26.04` version `20261214.36.1`, whose published software list names Docker Compose
+  5.1.3 and Docker Client and Server 29.4.2 (§6). It holds for that run and job only.
+- *Missing.* The versions of every other run. The direct method records them (E5).
 - *Method.*
   - Indirect, read-only: a recent CI run's "Set up job" log names the runner image and its version,
     and that image's published software list names the Compose version.
@@ -882,13 +890,16 @@ Docker-in-Docker engine, not a Windows path.
   - a run interrupted at each step leaves the old file or the new one, never a partial one.
 - *Runs.* P2 (E2).
 
-**PV-03 · GitHub holds no application secret** · D-4; D-11; §7 line 476; §8.5 · **NOT VERIFIED**
+**PV-03 · GitHub holds no application secret** · D-4; D-11; §7 line 476; §8.5 · **VERIFIED**
 - *Claim.* The repository's and the `production` environment's Actions secrets, and the Dependabot
-  store that `security.yml:136-137` mentions, hold only infrastructure and registry credentials
-  (F-08, F-20, F-21). None holds an application secret.
+  store that `security.yml:136-137` mentions, hold only deployment, registry and CI-tool
+  credentials (F-08, F-20, F-21). None holds an application secret.
 - *Method.* `gh secret list`, `gh secret list --env production`, `gh secret list --app dependabot`:
   names only. Values cannot be read, so the names and the owner's statement are as far as the
   evidence goes.
+- *Evidence.* E0b's three listings of 2026-12-21, names only, none the name of an application
+  secret, and the owner's statement (§6). It holds for these three stores at the time of the
+  listing only.
 - *Runs.* P1 with the owner's OK, because it uses the owner's GitHub credentials.
 
 **PV-04 · The host's directory and files** · D-5; §4.1 lines 103-109; §8.2; criterion 6 ·
@@ -1368,8 +1379,8 @@ split into E7a and E7b.**
 - One late VPS stage would make D-1 unreachable before implementation.
 
 **E0 has two parts:** E0a, the repository snapshot and this register, is done for the commits it
-audited (below). E0b, the GitHub reads that §10.2 lists as not done, is pending, and PV-03 in it
-needs the owner's OK.
+audited (below). E0b, the GitHub reads that §10.2 lists as not done, was done on 2026-12-21
+("E0b of 2026-12-21" below the table).
 
 **E0a's audited commit.** Three things are kept apart: the commit that E0a audits, the record of
 its result, and the repository state when a later stage starts.
@@ -1527,7 +1538,7 @@ later stages. It is not a new E0a, and the latest audited commit stays `eaf6ec4`
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
 | E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20 and twice on 2026-12-21, the latest at `eaf6ec4` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
-| E0b GitHub reads. **Pending**; not run for this plan (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
+| E0b GitHub reads. **Done** on 2026-12-21, PASS: the owner evaluated CO-10's reading of one CI run PASS, the item CO-10 staying PARTIALLY VERIFIED, and PV-03 PASS, the item VERIFIED (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
 | E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | Complete as the stage that closes D-1 only when mode 3 has run PG-05 to PG-10 on the exact VPS image identified by PG-01, with PG-04's comparison (§5.1). Mode 1, E7a's readings or PG-03's pull alone do not complete it | PG-01 ends in its case 3: STOP (G3). Digest not available (PG-03): report (G3). The exact image cannot be tested: E3 stays open and D-1 is not met. A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
@@ -1556,7 +1567,7 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
 - These can run side by side once each has its consent: E7a, E1 (before implementation), E3 mode 1
   and E4a.
 - These cannot: E3's closing run needs E7a; E6 needs Stage A, E3 and E5; E7b needs E8b.
-- E0b can run whenever the owner agrees to it; E8b needs its PV-03.
+- E0b was done on 2026-12-21 (below); E8b needs its PV-03.
 
 **E7a runbook.** The operator's commands for E7a are in `docs/S3_E7A_VPS_READ_ONLY_CHECKLIST.md`.
 
@@ -1758,6 +1769,67 @@ consent. It is recorded here as a fact. It changes no item's status.
   - item 12: LM-02.
 
   Items 2, 4, 6, 7, 9 and 10 did not arise.
+
+**E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method for one
+CI run and PV-03, and on 2026-12-21 the owner evaluated both readings PASS. The PASS of CO-10's
+reading holds for that run only; the item CO-10 is PARTIALLY VERIFIED ("Its effect" below).
+
+- **The start.** PV-03's listing ran with `master` at `8e6cabb9895e34be4bda07320cf16e94c6b3430b`,
+  the merge of PR #201, equal to `origin/master` after a fetch, with the working tree clean. The
+  time and the start commit of CO-10's reading are not recorded. The run it reads is on `c99a83c`,
+  and since then `master` has been at `c99a83c` or at `8e6cabb`. E0a held for E0b at both: at
+  `c99a83c` by the impact assessment above, and at `8e6cabb` because its only difference from
+  `c99a83c` is that assessment's record ("This record's own impact" above).
+- **CO-10, the indirect reading,** as the owner gave it. This record did not read the run or the
+  software list again.
+  - Workflow `CI`, run number 587, run ID `50747373507`, on commit
+    `c99a83c64a9a2961bb1de116afc57f31b3652de5`; job `observability`, job ID `156596243085`, the
+    job that renders the Compose files and runs the smoke test (F-19).
+  - The job's runner image: `ubuntu-26.04`, version `20261214.36.1`.
+  - That image's published software list: Docker Compose 5.1.3, Docker Client 29.4.2 and Docker
+    Server 29.4.2. Source: `actions/runner-images`, `images/ubuntu/Ubuntu2604-Readme.md` at the
+    ref `ubuntu26/20261214.36`, file SHA `f564539951714329b28899891ba73b731d1649aa`.
+  - The owner's evaluation of this reading: PASS, for this run and this job only. The versions
+    come from the image's published list, not from a command in the job. Another job of the run,
+    such as `backend`, is not evidence for the `observability` job. Runner images change, so these
+    are not the versions of other runs: each run needs its own evidence, which the direct method
+    gives (E5).
+- **PV-03, the listing.** On 2026-12-21, from 21:20:07Z to 21:20:11Z, Claude Code (Claude Opus
+  5.5), in the owner's session and with the owner's OK given there, ran three commands with the
+  GitHub CLI on the owner's machine, each with exit status 0:
+  - `gh secret list --repo pawelzajglicz/nimuairy`, the repository's Actions secrets: `DHI_TOKEN`,
+    `DHI_USERNAME`, `OPENROUTER_API_KEY`, `SNYK_TOKEN`, `VPS_HOST`, `VPS_SSH_KEY`;
+  - `gh secret list --repo pawelzajglicz/nimuairy --env production`, the Actions secrets of the
+    environment `production`: none listed;
+  - `gh secret list --repo pawelzajglicz/nimuairy --app dependabot`, the Dependabot secrets:
+    `DHI_TOKEN`, `DHI_USERNAME`.
+
+  The commands list names only. No value was read, neither the VPS nor Docker was used, and the
+  results were not written to a file or to the repository.
+- **What the names are:**
+  - `DHI_TOKEN`, `DHI_USERNAME`: credentials of the DHI image registry (F-20; D-11);
+  - `VPS_HOST`, `VPS_SSH_KEY`: used by the deploy workflow (F-08);
+  - `SNYK_TOKEN`: a credential of a CI tool (F-21);
+  - `OPENROUTER_API_KEY`: a credential of the AI code review that runs in CI (F-21).
+
+  `SNYK_TOKEN` and `OPENROUTER_API_KEY` are credentials of CI tools, not of infrastructure; F-21,
+  which PV-03's claim cites, lists both. None of the names is that of an application secret of
+  contract §2. E0b's STOP did not arise.
+- **The owner's statement,** given after the listing on 2026-12-21: the three stores read, the
+  repository's Actions secrets, the Actions environment `production` and the Dependabot secrets,
+  hold no value of a Nimuairy application secret.
+- **The owner's evaluation:** PASS.
+- **Limits of the evidence.** The GitHub CLI gives names, not values, so the owner's statement is a
+  required part of the evidence. The result holds for the three stores at the time of the listing
+  only. It covers no other environment, no organization secrets or variables, and no other account
+  or system. Whether the environment `production` exists was not read separately; its listing was
+  empty, with exit status 0.
+- **Its effect.** E0b is done, PASS: the criteria of its row are met. By the definitions of §5.0,
+  PV-03 is VERIFIED, and CO-10 is PARTIALLY VERIFIED: the PASS of its reading holds for one run,
+  and its claim asks for the versions of each run. §4's counts change with them. The record
+  changes no other item's status, no stage's inputs, conditions or dependencies, and no
+  permission. It gives no P2 to P6 consent, and it authorizes neither an E7a session nor any other
+  stage.
 
 ## 7. Permissions and consents
 
@@ -1973,6 +2045,9 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
 - It did not read `.env.example`, list GitHub secret names, read CI run logs for the runner's Compose
   version, or check whether the local scratchpad harnesses of 2026-12-17 still exist.
 - Line numbers refer to `8b338ae`.
+
+E0b later, on 2026-12-21, listed the secret names and read the runner's versions for one job of
+one CI run (§6). The limits above are those of the analysis of 2026-12-17.
 
 ### 10.3 Discrepancies found (not corrected here)
 
