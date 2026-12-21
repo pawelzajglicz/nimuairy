@@ -1530,6 +1530,21 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
 
   The exceptions do not remove these limitations. The acceptance is not P4 consent (the runbook's
   "Approved version").
+- On 2026-12-21 the owner extended that acceptance to the runbook's revision with blob
+  `689476d9051f371475204b59d900fa8e881bdba2` (PR #200), which records the acceptance and the
+  runbook's status.
+  - **Condition:** relative to blob `b8c84ba`, the revision changes only that documentation. Its 35
+    command blocks are byte-identical, and its scope, criteria, gates and safety conditions are
+    unchanged.
+  - **Checked** against PR #200's diff at `0c0b95d`: the runbook changes only its status paragraph
+    and adds one paragraph under "Approved version".
+  - **Exceptions:** E-1, E-3 and E-4 stay in force.
+  - **The runbook's status** still says that this extension awaits the owner's confirmation. The
+    owner accepted that sentence as a known inconsistency. The current state of the runbook's
+    acceptance is the one recorded here.
+  - **Not P4.** Neither the acceptance nor its extension is P4 consent for another E7a session. Nor
+    does either extend the P4 consent of 2026-12-21, which covered one session (the session of
+    2026-12-21 below).
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
