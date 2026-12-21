@@ -1,8 +1,8 @@
 # S3 E7a: VPS Read-Only Checklist
 
 **Status:** AWAITING THE OWNER'S ACCEPTANCE of this revision. It changes the command EM-02b (§D.3
-item 8) and the criteria for reading its output (EM-02), which the approval in force does not
-cover. That approval, for execution of the seven
+item 8), which now also prints `find`'s exit status, and the criteria for reading its output
+(EM-02), which the approval in force does not cover. That approval, for execution of the seven
 items only (PG-01, PG-02, CO-08, CO-09, EM-02, PX-01 and PV-08), is the owner's acceptance of
 2026-12-20 of the revision at `cc42830` (PR #195), extended to the revision at `cccbc32`, with the
 evidence limitations recorded under "Approved version" below. The approval of 2026-12-19 was given
@@ -69,6 +69,20 @@ and EM-02a unchanged. EM-02b is an optional cross-check of EM-02a and does not c
 read error, a mismatch or any ambiguity makes it INCONCLUSIVE, and a diagnostic message of `find`
 alone is not an incident. Accepting the direction is not the acceptance of this revision. Neither
 that acceptance nor this record is P4 consent for a VPS session.
+
+On 2026-12-21 a read-only review of the revision with blob
+`341a78740cb51725e342a2f7531d21d1e0e4c57b` (commit `55e00e8`) found that EM-02b did not print
+`find`'s exit status, although EM-02, point 5, makes a non-zero one a reason for INCONCLUSIVE; the
+operator therefore could not apply that criterion reliably. The owner chose to correct this in a
+new revision, which changes EM-02b only. Its command now ends with `echo "find exit=$?"`, which
+prints `find`'s exit status on a last line, and EM-02's points 3 to 6 and the register's note take
+that line into account. Point 6 now names the `date` line and the line `find exit=N` explicitly as
+expected output, not by themselves an incident. EM-02b still reads only `.env`, `.env.bak` and
+`.env.failed` and prints no content and no size. EM-02a, the other command blocks and the rule for
+a `find:` message do not change. The conditions for INCONCLUSIVE stay the same; the one on the
+exit status now reads it from that line, and a missing `find exit=` line is INCONCLUSIVE too. The
+acceptance of 2026-12-20 does not cover a changed command, so this revision needs the owner's
+acceptance before a session. Neither the decision nor this record is P4 consent for a VPS session.
 
 **Role.** The operator's runbook for stage E7a of the
 [S3 Evidence Closure Plan](S3_EVIDENCE_CLOSURE_PLAN.md) (below: the plan). The plan defines the
@@ -729,10 +743,10 @@ date -u +%FT%TZ; for f in /var/nimuairy/.env /var/nimuairy/.env.bak /var/nimuair
 ```
 
 EM-02b — [REC, optional] only the names and metadata of the three files, as the directory lists
-them; no other `.env*` file (§D.3 item 8):
+them, no other `.env*` file (§D.3 item 8); then `find`'s exit status:
 
 ```bash
-date -u +%FT%TZ; find /var/nimuairy -maxdepth 1 \( -name .env -o -name .env.bak -o -name .env.failed \) -printf '%f | type=%y | %u:%g | mode=%m\n'
+date -u +%FT%TZ; find /var/nimuairy -maxdepth 1 \( -name .env -o -name .env.bak -o -name .env.failed \) -printf '%f | type=%y | %u:%g | mode=%m\n'; echo "find exit=$?"
 ```
 
 **3. What they do.** `stat` reads metadata. `[ -s ]` checks only whether the size is non-zero; the
@@ -742,7 +756,9 @@ is counted but is not a secret. EM-02b prints only the names and metadata of `.e
 and `.env.failed`, no content and no size; `%y` shows a symbolic link as `l` without following it.
 EM-02b is an optional cross-check of EM-02a. It does not replace EM-02a or change its result, and
 it is neither an inventory of its own nor a basis for any conclusion about the content of the
-secrets. The block does not print `find`'s exit status.
+secrets. After `find`, the block prints `find`'s exit status on a last line, `find exit=N`. It
+reads `$?` in the same command line, right after `find`, so no other command runs in between and
+the status is that of `find`. A block that is interrupted may end without that line.
 
 **4. Expected result.** `.env`: exists, `regular file`, the owner recorded (expectation:
 `deploy:deploy`), the mode recorded, `size: non-zero`, `exact=1 loose=1` for each key. `.env.bak`:
@@ -755,16 +771,18 @@ counts.
 EM-02b, if run, is consistent with EM-02a, and its register line may be PASS, only when all of
 these hold:
 
-- besides the `date` line, exactly one line for each file that EM-02a showed as existing, in any
-  order, and no other line;
+- besides the `date` line and the `find exit=` line, exactly one line for each file that EM-02a
+  showed as existing, in any order, and no other line;
 - on each line, the type, the owner and group, and the mode are those that EM-02a gives for the same
   file: `f` = `regular file` or `regular empty file`, `d` = `directory`, `l` = `symbolic link`,
   `p` = `fifo`; the owner and group by name, or by number where there is no name; the same digits
   after `mode=`;
-- no `find:` message.
+- no `find:` message;
+- the last line is `find exit=0`.
 
-An output with no line besides the `date` line is correct only when EM-02a showed none of the
-three files as existing.
+An exit status of `0` alone does not make EM-02b PASS: every condition above must hold. An output
+with no line besides the `date` line and `find exit=0` is correct only when EM-02a showed none of
+the three files as existing.
 
 **5. A negative result may mean.** `exact` ≠ `loose`: the key in another form. INCONCLUSIVE for
 that key; do not print the line. A count above 1: duplicates, a finding. A count of 0 for a secret
@@ -777,20 +795,23 @@ EM-02b is INCONCLUSIVE if any of these occurs:
 - a missing, extra or duplicate line, or a line in another form;
 - a type, owner, group or mode that differs from EM-02a's, or a type not paired in point 4;
 - a `find:` message on stderr;
-- a non-zero exit status of `find`, if the operator sees one (the block does not print it);
+- a `find exit=` line with a value other than `0`, or no `find exit=` line as the last line (for
+  example after an interruption);
 - any other ambiguity.
 
-Lines printed together with an error are not a complete result. After an error, or with any
-ambiguity, an output with no line does not show that the files are absent. An INCONCLUSIVE EM-02b
-changes neither EM-02a's result nor its status: EM-02a is read by its own criteria above, and the
-reason goes in EM-02b's notes.
+Lines printed together with an error (a `find:` message or an exit status other than `0`) are not
+a complete result. After an error, or with any ambiguity, an output with no line does not show
+that the files are absent. An INCONCLUSIVE EM-02b changes neither EM-02a's result nor its status:
+EM-02a is read by its own criteria above, and the reason goes in EM-02b's notes.
 
 **6. When to stop.** If anything other than key names, counts and metadata appears on screen:
-incident. For EM-02b, a diagnostic message of `find` on stderr (a line that starts with `find:`),
-such as `Permission denied` or `No such file or directory` for `/var/nimuairy` or one of the three
-files, is not by itself an incident: it is a read error, and EM-02b is INCONCLUSIVE (point 5). If
-such a message shows anything that may be a secret value, a fragment of one or the content of a
-file, it is an incident (§0.3).
+incident. Two lines are part of the expected output and are not by themselves an incident: the
+line that `date -u +%FT%TZ` prints at the start of each block, and EM-02b's last line, exactly
+`find exit=N` with `N` a number. For EM-02b, a diagnostic message of `find` on stderr (a line that
+starts with `find:`), such as `Permission denied` or `No such file or directory` for
+`/var/nimuairy` or one of the three files, is not by itself an incident: it is a read error, and
+EM-02b is INCONCLUSIVE (point 5). If such a message shows anything that may be a secret value, a
+fragment of one or the content of a file, it is an incident (§0.3).
 
 ### PX-01 · Configuration of the running Docker Socket Proxy
 
@@ -999,7 +1020,7 @@ evaluated. Allowed statuses: PASS, PARTIALLY VERIFIED, NOT VERIFIED, STOP, INCON
 | EM-02 | | EM-02a `.env` | | | |
 | EM-02 | | EM-02a `.env.bak` | | | |
 | EM-02 | | EM-02a `.env.failed` | | | |
-| EM-02 | | EM-02b (optional) | | | A cross-check of EM-02a only; it changes neither EM-02a's result nor its status. INCONCLUSIVE and incident: EM-02, points 5 and 6 |
+| EM-02 | | EM-02b (optional) | | | A cross-check of EM-02a only; it changes neither EM-02a's result nor its status. Record the `find exit=` line; PASS needs `find exit=0` and every condition of EM-02, point 4. INCONCLUSIVE and incident: EM-02, points 5 and 6 |
 | PX-01 | | PX-01a | | | |
 | PX-01 | | PX-01b | | | `PX-01b: INCOMPLETE`, or no `PX-01b:` line: the identifiers not recorded |
 | PX-01 | | PX-01c (two commands) | | | |
