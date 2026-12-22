@@ -491,22 +491,27 @@ password is [REC].
   - *Registry digest,* from `RepoDigests`, read from that image ID and not from the tag:
     `dhi.io/postgres@sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. That
     is case 1 of the link below.
-  - *Index digest,* the image's `Descriptor.digest`, whose media type is an OCI index: the same
-    value as the registry digest. The registry digest's kind is therefore index digest, per the
-    daemon's descriptor.
-  - *Platform manifest digest,* the container's `ImageManifestDescriptor.digest`, whose media type
-    is an OCI manifest, for `linux/amd64`:
-    `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979`. Its kind, too, is
-    per the daemon's descriptor.
+  - *The image's descriptor,* `Descriptor.digest`:
+    `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`, the same value as the
+    registry digest. The daemon reports its media type as an OCI index
+    (`application/vnd.oci.image.index.v1+json`).
+  - *The container's descriptor,* `ImageManifestDescriptor.digest`:
+    `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979`. The daemon reports
+    its media type as an OCI manifest (`application/vnd.oci.image.manifest.v1+json`) and its
+    platform as `linux/amd64`.
   - *Local tag:* `dhi.io/postgres:18-debian13` resolves to the same image ID. That is the tag on the
     VPS, not in the registry: F-11 still suggests that the running image may predate the registry's
     current tag [REC].
 - *Limits of the evidence.*
-  - On the VPS's containerd image store the image ID has the same value as the index digest. They
-    stay different identifiers, and neither stands in for the other.
-  - The session read the daemon only, not the registry. Whether the daemon's descriptor establishes
-    a digest's kind, or only PG-03 confirms it, is the owner's open decision (the runbook's §D.3
-    item 1). So is which identifier is compared with which in PG-03, PG-04 and CI-03 (item 3).
+  - On the VPS, which uses the containerd image store, the image ID has the same value as the digest
+    that the daemon describes as an OCI index. They stay different identifiers: equal values do not
+    make them interchangeable, and the image ID never stands in for a registry digest.
+  - The media types are what the daemon reported; the session did not read the registry. Whether the
+    daemon's descriptor establishes a digest's kind, or only PG-03 confirms it, is the owner's open
+    decision (the runbook's §D.3 item 1). Until then this item records no digest's kind as
+    established.
+  - Which identifier is compared with which in PG-03, PG-04 and CI-03 is also the owner's open
+    decision (item 3).
   - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
     D-1 stays open.
   - The item keeps its status until the owner decides it (§6).
