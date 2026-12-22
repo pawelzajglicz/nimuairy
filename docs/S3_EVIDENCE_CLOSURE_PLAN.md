@@ -348,25 +348,40 @@ PV-03, which covers only a part of D-4 (E0b, §6).
 
 **Main blockers:**
 
-1. **D-1, the mandatory pre-implementation gate.** The digest of the PostgreSQL image on the VPS is
-   unknown, and no runtime test of any DHI image has run. Both need permissions that §12 of the
-   contract withholds: a read-only VPS inspection and access to `dhi.io`. The tag is mutable, and the
-   deploy never pulls PostgreSQL (F-11). The VPS's image may therefore be older than what the tag
-   gives today. Until D-1 closes, the PostgreSQL part of S3 cannot start (contract §4.4).
+1. **D-1, the mandatory pre-implementation gate.** The E7a session of 2026-12-21 (§6) identified the
+   PostgreSQL image on the VPS: the registry digest, an index digest per the daemon's descriptor,
+   and the `linux/amd64` platform manifest digest (PG-01). The entrypoint's SHA-256 equals the
+   reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
+   behaviour and do not close D-1:
+   - The owner's decisions on the runbook's §D.3 are open: whether the descriptor establishes the
+     digest's kind or only PG-03 confirms it (item 1); which identifiers PG-03, PG-04 and CI-03
+     compare (item 3); whether PG-02 with that exception suffices for D-1's second item (item 5).
+   - No runtime test of any DHI image has run, so PG-05 to PG-10 are missing for the exact VPS
+     image. They need access that §12 of the contract withholds: to `dhi.io`, or to run them on the
+     VPS (G3).
+
+   The tag is mutable, and the deploy never pulls PostgreSQL (F-11). The VPS's image may therefore
+   be older than what the tag gives today. Until D-1 closes, the PostgreSQL part of S3 cannot start
+   (contract §4.4).
 2. **D-2 and D-13 need a mechanism that does not exist.** The local harness of 2026-12-17 showed
    that a missing file, a directory at the path, and an empty or blank value all let the backend
    start (contract line 594). The required fail-fast and explicit validation must be implemented
    before they can be tested.
-3. **D-15.** The v5.6.0 test is BLOCKED: no binary is available. The CI's Compose version is
-   recorded for one job of one run only (CO-10, E0b), not in each run. The VPS's version was last
-   read on 2026-11-22.
+3. **D-15.** The v5.6.0 test (CO-07) is BLOCKED: no binary is available. The E7a session of
+   2026-12-21 read Compose v5.6.0 and Docker client and server 29.8.2 on the VPS (CO-08, §6). That
+   is a reading of versions, not the test. The CI's Compose version, 5.1.3, is recorded for one job
+   of one run only (CO-10, E0b), not in each run, so CO-10 stays PARTIALLY VERIFIED.
 4. **D-7.** Today's rollback restores only `APP_SHA` (F-07). No environment for the controlled failed
    transition is defined (gate G11). `DEFERRED_WORK.md:131` forbids changing the deploy workflow or
    the VPS `.env` without a tested rollback path.
-5. **§8.7.** The CI smoke test covers part of the proxy boundary. It does not test export, exec,
-   `HEAD` on archive, a create with host mounts in its body, a target with secret mounts, or the
-   contents of allowed responses. The proxy on the VPS has not been read. The smoke test must never
-   run on the VPS.
+5. **§8.7.** The E7a session of 2026-12-21 read the proxy's configuration on the VPS, and the
+   operator evaluated PX-01 PASS (§6): the image and its registry digest, the command equal to the
+   repository's, the user, capabilities and `no-new-privileges`, no `SP_*` variable, the internal
+   network and its members, no published port, and the socket mounted read-only. That is a reading
+   of the configuration, not a test of the HTTP API. The CI smoke test covers part of the proxy
+   boundary. It does not test export, exec, `HEAD` on archive, a create with host mounts in its
+   body, a target with secret mounts, or the contents of allowed responses. The smoke test must
+   never run on the VPS.
 6. **Decisions the contract leaves open:** how D-10's fallback removes the label (G7), the scope of
    D-12's second requirement (G8), where the exact-image and rollback tests run (G3, G11), and how
    the tunnel's start is shown (G10). §9.6 lists every gate.
