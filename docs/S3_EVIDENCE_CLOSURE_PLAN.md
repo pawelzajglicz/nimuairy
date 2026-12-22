@@ -349,8 +349,10 @@ PV-03, which covers only a part of D-4 (E0b, §6).
 **Main blockers:**
 
 1. **D-1, the mandatory pre-implementation gate.** The E7a session of 2026-12-21 (§6) identified the
-   PostgreSQL image on the VPS: the registry digest, an index digest per the daemon's descriptor,
-   and the `linux/amd64` platform manifest digest (PG-01). The entrypoint's SHA-256 equals the
+   PostgreSQL image on the VPS (PG-01): the registry digest; `Descriptor.digest`, which has the same
+   value and whose media type the daemon reported as an OCI index; and the `linux/amd64` platform
+   manifest digest, as the daemon's descriptor reports it. The session did not read the registry, and
+   no digest's kind is recorded as established (item 1 below). The entrypoint's SHA-256 equals the
    reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
    behaviour and do not close D-1:
    - The owner's decisions on the runbook's §D.3 are open: whether the descriptor establishes the
@@ -1976,7 +1978,7 @@ consent. It is recorded here as a fact. It changes no item's status.
 | Item | Readings [VPS] | Operator's evaluation |
 |---|---|---|
 | PRE-1 to PRE-4 | `deploy` on `sandra183`, LXC, bash 5.2.21; `xtrace` and `verbose` off; `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME` not set; every tool present; context `default`; ten containers up | PASS |
-| PG-01 | Container `36cc63b1c622a8ace186075029717033fdf38aa851c72b1bfb60b3906a4389ce`, image `dhi.io/postgres:18-debian13`. Image ID `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. Registry digest `dhi.io/postgres@sha256:7b5b237b…d424` from `RepoDigests`, equal to `Descriptor.digest`, an OCI index: the kind is index digest, per the daemon's descriptor. Platform manifest digest `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979` (linux/amd64). Link case 1. The tag points to the container's image (PG-01c); one local image (PG-01d); the containerd image store (PG-01e) | PASS |
+| PG-01 | Container `36cc63b1c622a8ace186075029717033fdf38aa851c72b1bfb60b3906a4389ce`, image `dhi.io/postgres:18-debian13`. Image ID `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. Registry digest `dhi.io/postgres@sha256:7b5b237b…d424` from `RepoDigests`, equal to `Descriptor.digest`, whose media type the daemon reported as an OCI index. Platform manifest digest, as the daemon's descriptor reports it: `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979` (linux/amd64). The registry was not read; whether the daemon's descriptor establishes a digest's kind is the owner's open decision (the runbook's §D.3 item 1), and no kind is recorded as established until then. Link case 1. The tag points to the container's image (PG-01c); one local image (PG-01d); the containerd image store (PG-01e) | PASS |
 | PG-02 | PG-02m: one mount, the named volume at `/var/lib/postgresql`, nothing covering the entrypoint's path, gate open; on its own PARTIALLY VERIFIED. PG-02a: a regular file, `0755`, `0/0`. PG-02b: SHA-256 `00fdd153df9fe4319e7392a69f7b3453c3085d7b6a99eeb415a71a43454a5b79`, equal to the reference (catalog `91f77ac`). PG-02c: no change of the file in the writable layer | PASS, with the exception of the runbook's §D.3 item 5 = A |
 | CO-08 | Client and server 29.8.2 (API 1.56); Compose v5.6.0. APT packages `docker-ce` and `docker-ce-cli` 29.8.2, `docker-compose-plugin` 5.6.0, `containerd.io` 2.3.6; the Compose plugin only in `/usr/libexec/docker/cli-plugins` | PASS |
 | CO-09 | `COMPOSE_FILE=compose.yaml:compose.prod.yaml`, one definition. The four application containers were created from `/var/nimuairy/compose.yaml,/var/nimuairy/compose.prod.yaml` (CO-09c) | PASS |
