@@ -484,8 +484,32 @@ password is [REC].
   - the digest of the multi-platform index, if it is available.
 - *Tag.* The reading also shows whether the local tag `dhi.io/postgres:18-debian13` resolves to the
   same image ID.
-- *Evidence.* None: the digest is not known (contract line 254). F-11 suggests that the running
-  image may predate the current tag [REC].
+- *Evidence.* The E7a session of 2026-12-21, 05:49:33Z to 05:57:16Z [VPS]; the operator evaluated
+  PG-01 PASS (§6). Read separately for the running container:
+  - *Image ID,* the container's `.Image`:
+    `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`.
+  - *Registry digest,* from `RepoDigests`, read from that image ID and not from the tag:
+    `dhi.io/postgres@sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. That
+    is case 1 of the link below.
+  - *Index digest,* the image's `Descriptor.digest`, whose media type is an OCI index: the same
+    value as the registry digest. The registry digest's kind is therefore index digest, per the
+    daemon's descriptor.
+  - *Platform manifest digest,* the container's `ImageManifestDescriptor.digest`, whose media type
+    is an OCI manifest, for `linux/amd64`:
+    `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979`. Its kind, too, is
+    per the daemon's descriptor.
+  - *Local tag:* `dhi.io/postgres:18-debian13` resolves to the same image ID. That is the tag on the
+    VPS, not in the registry: F-11 still suggests that the running image may predate the registry's
+    current tag [REC].
+- *Limits of the evidence.*
+  - On the VPS's containerd image store the image ID has the same value as the index digest. They
+    stay different identifiers, and neither stands in for the other.
+  - The session read the daemon only, not the registry. Whether the daemon's descriptor establishes
+    a digest's kind, or only PG-03 confirms it, is the owner's open decision (the runbook's §D.3
+    item 1). So is which identifier is compared with which in PG-03, PG-04 and CI-03 (item 3).
+  - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
+    D-1 stays open.
+  - The item keeps its status until the owner decides it (§6).
 - *Method.* As `deploy`, with output templates only (§7.3): `docker inspect -f '{{.Image}}'
   postgres-nimuairy`, then `docker image inspect -f '{{.Id}} {{json .RepoDigests}} {{.Created}}
   {{json .Config.Entrypoint}}'` for that ID and for the tag.
@@ -845,7 +869,18 @@ production files with real values prints the secrets (§7.3).
 
 **CO-08 · Versions on the VPS today** · D-15; criterion 21 · **BLOCKED** (authorization)
 - *Claim.* The Docker Engine and Compose versions that `deploy` uses are read again.
-- *Evidence.* The last readings, 2026-11-12 and 2026-11-22 (§3) [PRIOR].
+- *Evidence.* The E7a session of 2026-12-21, 06:11:42Z, on the VPS as `deploy` [VPS]; the operator
+  evaluated CO-08 PASS (§6):
+  - Docker Client 29.8.2 (API 1.56);
+  - Docker Server 29.8.2 (API 1.56);
+  - Docker Compose v5.6.0.
+
+  The Engine and Compose versions equal those of the earlier readings, 2026-11-12 and, for Compose,
+  2026-11-22 (§3) [PRIOR].
+- *Limits of the evidence.* The reading holds for the time of the session only and does not
+  guarantee later versions, so the versions are read again before Stage B (§9.3). It is not a test
+  of Compose's behaviour on v5.6.0 (CO-07). The item keeps its status until the owner decides it
+  (§6).
 - *Method.* `docker version --format '{{.Client.Version}} {{.Server.Version}}'` and `docker compose
   version`, as `deploy`.
 - *Runs.* P4 (E7a), and again before Stage B.
