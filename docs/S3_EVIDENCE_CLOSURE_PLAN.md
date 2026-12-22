@@ -1657,6 +1657,91 @@ stays as it was recorded.
   difference from `891ed67` is this record, the results above stand, including those that require a
   new E0a.
 
+**Impact assessment of 2026-12-22 after PR #204.** It applies the rules above to the start of the
+later stages, for every difference since the latest audited commit. It is not a new E0a, and the
+latest audited commit stays `eaf6ec4`. The assessments after PR #200 and PR #202 above stay as they
+were recorded.
+
+- **The commits.**
+  - The latest audited commit: `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the merge of PR #199.
+  - The commit assessed: `ffd0c7dc64da20fcc011d1288e3b6f8484cb56f2`, PR #204's merge commit. Its
+    parents are `3c7604903b44f042c68bb550a45be9e2347bc1c7`, the previous `master` (the merge of
+    PR #203), and PR #204's head `25023ffbd391a7cd72ef90bdf9e8c0cf288f7789`, whose tree equals its
+    own.
+  - When the assessment was made, `master` was at `ffd0c7d`, equal to `origin/master` and to the
+    remote `master` (by `git ls-remote`). The working tree was clean, with nothing staged, no
+    untracked files and no stash.
+- **The differences covered.** `git diff --name-status eaf6ec4 ffd0c7d` lists two modified files,
+  this plan and the E7a runbook, and `git diff --check` between the two commits exits 0. By merge:
+  - PR #200 to PR #202, to `891ed67`: covered by the assessments above.
+  - PR #203, to `3c76049`: only adds the record of the assessment after PR #202 to this section.
+  - PR #204, to `ffd0c7d`: changes this plan only, blob `dbea314` to
+    `b4778aa7e83b1e2e298b211f5fe689476b9e7568`, in three descriptions of §4's main blockers: 1
+    (D-1), 3 (D-15) and 5 (§8.7). The rest of the file is byte-identical.
+
+  The runbook's blob is still `689476d9051f371475204b59d900fa8e881bdba2`. The contract, the harness,
+  `docs/DEFERRED_WORK.md`, the code, the Compose files and the workflows are unchanged since
+  `eaf6ec4`.
+- **What PR #204 changes in substance.** The three descriptions now give the readings that this
+  section records for E7a's session of 2026-12-21 and for E0b, and what is still missing. PR #204
+  changes no criterion, dependency, stage input, gate, permission or status, and no interpretation
+  of earlier evidence.
+- **Who made it.** Claude Code (Claude Opus 5.6), in the owner's session, with read-only `git` and
+  `gh` commands. No test, harness or build ran, no stage was started, and neither the VPS, Docker
+  nor any secret was used. The raw output of the VPS session was not read; the assessment relies on
+  its record below. PR #204 was also prepared with Claude Code, so its independence is limited.
+- **The owner's acceptance.** On 2026-12-22 the owner formally accepted this assessment, with one
+  reservation, set out below.
+- **Its result for each stage, at `ffd0c7d`:**
+
+| Stage | E0a |
+|---|---|
+| E1, before implementation | E0a STILL CURRENT |
+| E4a | E0a STILL CURRENT |
+| E3 mode 1 | E0a STILL CURRENT |
+| E3 mode 3 | NEW E0a REQUIRED |
+| E7a | NEW E0a REQUIRED |
+| E8a | NEW E0a REQUIRED |
+
+- **The reasons.** PR #204 does not by itself make a new E0a necessary for any stage: §4 summarizes,
+  and the stages rely on §5 to §7 and §9, which it leaves unchanged. The results after PR #202
+  therefore stand, for the reasons recorded there. E3 mode 3, E7a and E8a need a new E0a because of
+  earlier changes and evidence, not because of PR #204.
+- **Distinctions kept:**
+  - **E3 mode 3** depends on PG-01 and PG-02, not on the completion of the whole of E7a (its row
+    below). If the owner accepts the readings of 2026-12-21, this plan does not require them to be
+    repeated automatically before mode 3. PG-01 is read again before Stage B (§9.3).
+  - **CO-10** is not a direct dependency of E8a. It bears on E8a through G6. E0b is an input of E8b.
+  - **E7a** needs a new E0a and, for a new session, a new P4 consent. The P4 consent of 2026-12-21
+    covered one session only and is used up.
+- **What stays as it was:**
+  - the acceptance of the E0a at `eaf6ec4`, with its recorded limitations (§3), and E0b: done, PASS;
+  - the acceptance of the runbook's blob `689476d`, with the exceptions E-1, E-3 and E-4 in force;
+  - E7a's session of 2026-12-21 does not count as E7a's completion: the owner's formal decision on
+    each item is still needed, and LM-02 is open;
+  - the owner's open decisions and the gates, as this plan and the contract record them;
+  - the consents each step needs. E1 and E4a may be prepared, but running them needs P2, for each
+    stage separately. E3 modes 1 and 3 need P3 with P2, and tests on the VPS also P5. Stage A needs
+    G1.
+- **The owner's reservation.** Two inconsistencies in this plan are to be corrected separately, in
+  their own task and pull request. This record does not correct them:
+  - **PG-01:** §4's blocker 1 gives the digests read on 2026-12-21, while PG-01's evidence in §5.1
+    still says that the digest is not known.
+  - **CO-08:** §4's blocker 3 gives the versions read on the VPS on 2026-12-21, while CO-08's
+    evidence in §5.3 still names the readings of 2026-11-12 and 2026-11-22 as the last ones.
+- **Its conditions.** The result holds for `ffd0c7d` and the differences above only. Before a stage
+  starts, its start commit's full SHA, the branch, its base and the working tree are checked again,
+  and every later difference is assessed for that stage, as set out above. That includes the
+  separate correction of PG-01 and CO-08.
+- **What it does not do.** It is not a new E0a. It gives no consent or permission, P2 to P6
+  included, renews none, and starts no stage. It changes no item's or stage's status, no criterion
+  and no exception, and it closes no stage and no blocker.
+- **The impact of this record.** The change that adds it on top of `ffd0c7d` adds this record to
+  this section and changes nothing else. It alters no rule, input, condition, dependency, status or
+  consent, so by itself it requires no new E0a: for a stage that starts from a commit whose only
+  difference from `ffd0c7d` is this record, the results above stand, including those that require a
+  new E0a.
+
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
