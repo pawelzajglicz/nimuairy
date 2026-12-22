@@ -1533,7 +1533,7 @@ later stages. It is not a new E0a, and the latest audited commit stays `eaf6ec4`
   Updates differ: a backend dependency may bear on E1, and a change that touches no input of a
   stage is neutral for it. This applies the rules above and adds none.
 
-**Impact assessment of 2026-12-21 after PR #202.** Made late that day (UTC), it applies the rules
+**Impact assessment of 2026-12-22 after PR #202.** It applies the rules
 above to the start of the later stages, for every difference since the latest audited commit. It is
 not a new E0a, and the latest audited commit stays `eaf6ec4`. The assessment after PR #200 above
 stays as it was recorded.
