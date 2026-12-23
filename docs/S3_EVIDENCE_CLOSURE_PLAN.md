@@ -351,12 +351,12 @@ PV-03, which covers only a part of D-4 (E0b, §6).
 1. **D-1, the mandatory pre-implementation gate.** The E7a session of 2026-12-21 (§6) identified the
    PostgreSQL image on the VPS (PG-01): the registry digest; `Descriptor.digest`, which has the same
    value and whose media type the daemon reported as an OCI index; and the `linux/amd64` platform
-   manifest digest, as the daemon's descriptor reports it. The session did not read the registry, and
-   no digest's kind is recorded as established (item 1 below). The entrypoint's SHA-256 equals the
+   manifest digest, as the daemon's descriptor reports it. The session did not read the registry:
+   each digest's kind is per the daemon's descriptor, by the owner's decision on the runbook's §D.3
+   item 1 (§6, "E7a runbook"), not confirmed by the registry. The entrypoint's SHA-256 equals the
    reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
    behaviour and do not close D-1:
-   - The owner's decisions on the runbook's §D.3 are open: whether the descriptor establishes the
-     digest's kind or only PG-03 confirms it (item 1); which identifiers PG-03, PG-04 and CI-03
+   - The owner's decisions on the runbook's §D.3 are open: which identifiers PG-03, PG-04 and CI-03
      compare (item 3); whether PG-02 with that exception suffices for D-1's second item (item 5).
    - No runtime test of any DHI image has run, so PG-05 to PG-10 are missing for the exact VPS
      image. They need access that §12 of the contract withholds: to `dhi.io`, or to run them on the
@@ -508,12 +508,12 @@ password is [REC].
   - On the VPS, which uses the containerd image store, the image ID has the same value as the digest
     that the daemon describes as an OCI index. They stay different identifiers: equal values do not
     make them interchangeable, and the image ID never stands in for a registry digest.
-  - The media types are what the daemon reported; the session did not read the registry. Whether the
-    daemon's descriptor establishes a digest's kind, or only PG-03 confirms it, is the owner's open
-    decision (the runbook's §D.3 item 1). Until then this item records no digest's kind as
-    established.
-  - Which identifier is compared with which in PG-03, PG-04 and CI-03 is also the owner's open
-    decision (item 3).
+  - The media types are what the daemon reported; the session did not read the registry. By the
+    owner's decision on the runbook's §D.3 item 1 (§6, "E7a runbook"), each digest's kind is
+    recorded with the label "kind per the daemon's descriptor". That is not a confirmation by the
+    registry, and the kind does not pass to the image ID.
+  - Which identifier is compared with which in PG-03, PG-04 and CI-03 is the owner's open decision
+    (the runbook's §D.3 item 3).
   - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
     D-1 stays open.
   - The item keeps its status until the owner decides it (§6).
@@ -523,9 +523,15 @@ password is [REC].
   - Only the image ID is sure to exist for a running container. None of the three digests is
     assumed to be available.
   - The kind of a digest, platform manifest or index, is not inferred from the storage driver, the
-    image store or the tag. It is recorded only as established, for example by resolving the digest
-    against the registry under PG-03 (P3). A relation that cannot be established is recorded as
-    unknown.
+    image store or the tag. It is recorded on one of two bases, which are kept apart:
+    - what the daemon reports in `Descriptor` or `ImageManifestDescriptor`, with the label "kind
+      per the daemon's descriptor". This is an operational classification, sufficient by the owner's
+      decision on the runbook's §D.3 item 1 (§6, "E7a runbook"), not a registry confirmation;
+    - an independent confirmation, for example by resolving the digest against the registry under
+      PG-03 (P3).
+
+    With neither, the kind is recorded as "unknown". A relation that cannot be established is
+    recorded as unknown.
   - Which identifier is compared with which, in PG-03, PG-04 and CI-03, is fixed and written into
     the record before any comparison.
   - The image ID is not a registry manifest digest and never stands in for one.
@@ -1989,6 +1995,31 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
   - **Not P4.** Neither the acceptance nor its extension is P4 consent for another E7a session. Nor
     does either extend the P4 consent of 2026-12-21, which covered one session (the session of
     2026-12-21 below).
+- On 2026-12-23 the owner decided the runbook's §D.3 item 1, for both PG-01 and PX-01. The kind of a
+  digest that the daemon reports in `Descriptor` or `ImageManifestDescriptor` is sufficient for
+  describing the digest operationally and for pairing identifiers.
+  - **Label:** "kind per the daemon's descriptor". The decision accepts an operational
+    classification that rests on what the daemon reported. It is not an independent confirmation of
+    the object's kind by the registry.
+  - **`RepoDigests`:** an entry whose digest equals `Descriptor.digest` may be given the same kind,
+    with the same label.
+  - **Image ID:** the kind does not pass to it, even when its value is identical to
+    `Descriptor.digest` or to a `RepoDigests` entry. The image ID stays a separate identifier.
+  - **For the readings of 2026-12-21** (below), the classification rests only on what the daemon
+    reported. The session did not read the registry, so none of it is an independent confirmation by
+    the registry.
+    - The `RepoDigests` entries of PostgreSQL and of the proxy each have the same value as their
+      image's `Descriptor.digest`. They are classified operationally as `index`, with the label
+      "kind per the daemon's descriptor".
+    - PostgreSQL's `ImageManifestDescriptor.digest` corresponds to the `linux/amd64` platform
+      manifest, as the daemon reported it, with the same label.
+  - **Not decided:** the runbook's §D.3 item 3, and whether and how the registry is to confirm a
+    kind.
+  - **Unchanged:** every status, acceptance criterion, gate, permission and consent, and the order
+    of the stages. The decision is no consent to PG-03, PG-04, CI-03 or any other operation.
+  - **Where it is recorded:** here only. The runbook's §D.3 item 1 still gives the question. The
+    impact assessments above and the record of the session of 2026-12-21 below call item 1 open:
+    they record the position before this decision.
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
@@ -2124,6 +2155,9 @@ consent. It is recorded here as a fact. It changes no item's status.
   - item 12: LM-02.
 
   Items 2, 4, 6, 7, 9 and 10 did not arise.
+
+  This records the position before the owner's decision of 2026-12-23 on item 1 ("E7a runbook"
+  above).
 
 **E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method for one
 CI run and PV-03, and on 2026-12-21 the owner evaluated both readings PASS. The PASS of CO-10's
