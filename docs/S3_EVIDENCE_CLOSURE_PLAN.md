@@ -5,8 +5,10 @@ It records no test result and authorizes nothing.
 
 **Prepared:** 2026-12-17, from a read-only analysis of the repository at `8b338ae` (§3).
 
-**Contract basis:** `docs/S3_DESIGN_CONTRACT.md`, blob `eaeea3dc3f1d3819e141f0ab2e07be5c43d61754`,
-last changed by `148e77c` (PR #187).
+**Contract basis:** `docs/S3_DESIGN_CONTRACT.md`, blob `222fd443fb845793dce4198efaa433a8938ac9e6`,
+last changed on 2026-12-23 by the owner's decision on G3 (§9.6). Until then it was blob
+`eaeea3dc3f1d3819e141f0ab2e07be5c43d61754`, last changed by `148e77c` (PR #187). The change moved
+no line, so this plan's line references to the contract still hold.
 
 **S3 status:** Deferred, unchanged. **Implementation authorization:** not granted. **Production
 deployment authorization:** not granted. **D4 Freeze (S6):** unchanged.
@@ -362,8 +364,8 @@ of its reading (E7a, §6).
      (§6, "E7a runbook"). Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is decided
      there too.
    - No runtime test of any DHI image has run, so PG-05 to PG-10 are missing for the exact VPS
-     image. They need access that §12 of the contract withholds: to `dhi.io`, or to run them on the
-     VPS (G3).
+     image. By the owner's decision on G3 they may run off the VPS (§9.6). They still need access to
+     `dhi.io`, which §12 of the contract withholds.
 
    The tag is mutable, and the deploy never pulls PostgreSQL (F-11). The VPS's image may therefore
    be older than what the tag gives today. Until D-1 closes, the PostgreSQL part of S3 cannot start
@@ -388,8 +390,9 @@ of its reading (E7a, §6).
    body, a target with secret mounts, or the contents of allowed responses. The smoke test must
    never run on the VPS.
 6. **Decisions the contract leaves open:** how D-10's fallback removes the label (G7), the scope of
-   D-12's second requirement (G8), where the exact-image and rollback tests run (G3, G11), and how
-   the tunnel's start is shown (G10). §9.6 lists every gate.
+   D-12's second requirement (G8), where the rollback tests run (G11), and how the tunnel's start is
+   shown (G10). Where the exact-image tests run before implementation (G3) was decided on
+   2026-12-23. §9.6 lists every gate.
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
@@ -456,8 +459,9 @@ Three evidence modes, kept apart:
 2. **Read-only inspection on the VPS** (P4). It establishes identity only (PG-01, PG-02) and proves
    no behaviour.
 3. **Runtime tests of the exact VPS image:** PG-05 to PG-10 on the image identified by PG-01's
-   digest. They can run off the VPS on that digest, pulled by digest (PG-03), or on the VPS (P5).
-   Where they run is gate G3. D-1 closes only with this mode (contract line 275).
+   digest. By the owner's decision on G3 (§9.6) they may run once off the VPS, on an isolated Linux
+   Docker Engine, on that digest, pulled by digest (PG-03). Tests on the VPS (P5) would need a
+   separate decision. D-1 closes only with this mode (contract line 275).
 
 **When E3 closes D-1.** E3 counts as complete, as the stage that closes D-1, only when the runtime
 tests of mode 3 have run on the exact VPS image: PG-01 to PG-10, with PG-04's comparison of the
@@ -645,8 +649,9 @@ as of the reading of 2026-12-21
   - if either identifier is not available, the result is INCONCLUSIVE.
 
   The pull is a precondition of the exact-image tests; it is no evidence for D-1 by itself.
-- *STOP.* The digest is not available: report. The options are in gate G3; an earlier owner answer,
-  A7 [OUTSIDE-REPO], says STOP and report.
+- *STOP.* The digest is not available: report. The owner's decision on G3 (§9.6) says STOP and
+  report, also when the pulled image cannot be reliably linked to PG-01's; an earlier owner answer,
+  A7 [OUTSIDE-REPO], says the same for a digest that is not available.
 - *Runs.* P3, own consent. *Depends on:* PG-01.
 - *If negative:* the runtime evidence for the VPS image needs a test on the VPS or a copy of the
   image from it. Both need their own decision.
@@ -1273,6 +1278,8 @@ decision G7)
   `ImageManifestDescriptor.digest`, compares both with PG-01's, and records the runner's image store
   type. That the runner uses the containerd image store is checked in each run, not assumed. If
   either identifier is not available, the comparison is INCONCLUSIVE.
+- *The one-time run before implementation.* It is separate from this job (G3, §9.6; contract §4.4
+  and §8.5) and meets none of this item's requirements. The job stays mandatory in Stage A.
 - *Recommendation* [REC]: pull by the VPS's digest, which is not a secret and can be committed, not
   by the tag (G4).
 
@@ -2388,7 +2395,7 @@ PR #208, PR #210 and PR #212 above stay as they were recorded.
 | E0b GitHub reads. **Done** on 2026-12-21, PASS: the owner evaluated CO-10's reading of one CI run PASS, the item CO-10 staying PARTIALLY VERIFIED, and PV-03 PASS, the item VERIFIED (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
-| E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | Complete as the stage that closes D-1 only when mode 3 has run PG-05 to PG-10 on the exact VPS image identified by PG-01, with PG-04's comparison (§5.1). Mode 1, E7a's readings or PG-03's pull alone do not complete it | PG-01 ends in its case 3: STOP (G3). Digest not available (PG-03): report (G3). The exact image cannot be tested: E3 stays open and D-1 is not met. A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
+| E3 Exact DHI image | The owner approves DHI access; for closing, PG-01 from E7a | Mode 1: PG-05 to PG-10 on any pulled digest (description only). Mode 3: PG-03, PG-04, PG-05 to PG-10 on the VPS's digest; PG-11 after Stage A | Records with digests and the comparison | Complete as the stage that closes D-1 only when mode 3 has run PG-05 to PG-10 on the exact VPS image identified by PG-01, with PG-04's comparison (§5.1). Mode 1, E7a's readings or PG-03's pull alone do not complete it | PG-01 ends in its case 3: STOP (G3). Digest not available, or the pulled image not reliably linked to PG-01's (PG-03): STOP and report to the owner (G3). The exact image cannot be tested: E3 stays open and D-1 is not met. A result against §4.4: stop the PostgreSQL part (contract line 242) | E7a (PG-01, PG-02) | P3 with P2; yes |
 | E4 Docker Socket Proxy | E0a; for the VPS, E7a and G9 | E4a local: PX-02 to PX-09, LM-02 (scope A). E4b: PX-01 (in E7a). E4c: PX-10 if G9 requires it | Requests, answers, refusal log lines, counts of markers | PX-02's positive control passes before and after; every request of PX-03 to PX-07 and PX-09 is refused by the proxy as §5.9 defines it; no answer has a marker | A request that should be refused is answered with `2xx` or `101` or changes state, or a marker appears: criterion 17 fails, report. It gets an error from Docker Engine: a possible failure of criterion 17, report. The positive control fails, or an answer is a transport error or cannot be attributed: INCONCLUSIVE, not a refusal. The allowlist is not changed | E0a; E7a for the VPS | P2; P4; P5; each yes |
 | E5 CI | G1 implementation authorization; Stage A; G4 and G6 | CI-01 to CI-05, CO-10 (direct), CO-11 | Workflow and check changes, reviewed | Checks run on pull requests; negative controls fail them; CI-03 records digests | A job would need a non-DHI secret or production values | Stage A; PG-01 | Repository change under G1 |
 | E6 Rollback and emergency, controlled | Stage A; E5; the environment of G11 | RB-01 to RB-05, EM-01, EM-04 to EM-06, PG-11 | Test record with versions, states, operations and results | RB-04 restores all five elements, against a set that differed; RB-05 finds no marker; EM-05's positive control holds | An element is not restored; a marker leaks; production values would be needed | E2, E3, E5; G7, G11, G13 | P2 (P3); yes |
@@ -2824,7 +2831,7 @@ reading holds for that run only; the item CO-10 is PARTIALLY VERIFIED ("Its effe
 | P2 Local isolated tests | Tests with test values on a local engine or none: renders, JVM tests, Linux containers | E1, E2, E4a, E6 | Yes, for each stage | Agent, after approval |
 | P3 DHI access | `docker login dhi.io`, pulls by tag or digest, tests of DHI images; the D-11 job | E3, E2 and E6 PostgreSQL parts, CI-03 | Yes (contract §12 line 755) | Agent or CI, after approval |
 | P4 VPS read-only | `docker inspect` with templates, `stat`, version readings, single non-secret lines | E7a | Yes, for each session (§12 line 754) | The operator, as `deploy`; the agent does not connect to the VPS |
-| P5 VPS runtime or Docker | Starting, stopping or recreating containers; probe containers; tests on the VPS | PX-10, any VPS runtime test under G3 or G9 | Yes, plus the D4 Freeze confirmation (G16) and a resource review (R-15) | The operator |
+| P5 VPS runtime or Docker | Starting, stopping or recreating containers; probe containers; tests on the VPS | PX-10, any VPS runtime test under G9, or one that the owner decides separately after G3's STOP | Yes, plus the D4 Freeze confirmation (G16) and a resource review (R-15) | The operator |
 | P6 Production change | Provisioning secret files on the VPS, Stage B, changed workflows in use, removing the legacy values | E7b, EM-03, CF-02 | Production deployment authorization (§12), separate from implementation authorization | The operator |
 
 Changes to the repository other than this document (code, Compose, scripts, workflows, other
@@ -2903,7 +2910,7 @@ Recommended by this plan [REC]:
 - **RI-3:** E0a holds for E8a (§6, "E0a's audited commit"), and E7a's readings recorded: CO-08,
   CO-09, EM-02, PX-01, PV-08.
 - **RI-4:** the gates that shape the design decided: G2, G3, G4, G7, G8, G11, G12, G13, G14, G17;
-  and the plan for G5 and G6 agreed.
+  and the plan for G5 and G6 agreed. G3 was decided on 2026-12-23 (§9.6).
 - **RI-5:** BE-11 run again on Linux, so that D-13's design rests on the image's Spring Boot.
 - **RI-6:** the owner's evaluation of CO-06 recorded (contract line 684).
 - **RI-7:** PX-04, PX-05, PX-07 and PX-08 run locally. They do not depend on the implementation,
@@ -2971,7 +2978,7 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
 |---|---|---|---|
 | G1 | Implementation authorization | Contract §12; not granted | A separate, explicit decision |
 | G2 | Does D-1 gate the whole of S3, or the PostgreSQL part only? | S7-D09c: "before implementation" (line 773). §4.4: "this part" (lines 242, 256). §5.1 (4): D-1's verification is a Stage A step | Close D-1 before S3 enters In progress; that meets all three readings |
-| G3 | Where D-1's tests of the VPS image run, and what happens if its digest cannot be pulled or PG-01 ends in its case 3 | §4.4 requires the VPS image, not a place. Earlier answers A4 and A7 [OUTSIDE-REPO] | Off the VPS on the same digest. If it cannot be pulled, or no reliable link exists: STOP and report, then decide. Until then E3 stays open and D-1 is not met |
+| G3 | Where D-1's tests of the VPS image run, and what happens if its digest cannot be pulled or PG-01 ends in its case 3 | §4.4 requires the VPS image, not a place. Earlier answers A4 and A7 [OUTSIDE-REPO] | **Decided** by the owner on 2026-12-23, in line with the recommendation (below the table). The recommendation was: Off the VPS on the same digest. If it cannot be pulled, or no reliable link exists: STOP and report, then decide. Until then E3 stays open and D-1 is not met |
 | G4 | Pin `dhi.io/postgres` by digest in Compose? | Not in the contract; a change to the production configuration (§4.4 line 244: changing the image is not authorized, and pinning the current digest changes no image) | Decide before CI-03 is designed |
 | G5 | How v5.6.0 is obtained for CO-07 | Contract §8.8 line 623 | The official release binary, checked against its checksum, local renders only |
 | G6 | CI's Compose: pinned, or recorded and checked? | Pinning installs a tool, which is a dependency (CLAUDE.md: ask first) | Record in every run and fail outside the confirmed versions; pin only if they differ |
@@ -2987,6 +2994,46 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
 | G16 | The D4 Freeze before any VPS runtime step, deploy or release | S6 contract lines 578-585; unchanged here | Owner confirms; this plan does not interpret it |
 | G17 | The earlier answers A1 to A9 | Recorded outside the repository (Appendix A) | Confirm, then record those kept |
 | G18 | Recreate the harnesses of 2026-12-17? | They are outside the repository and may be gone | As repository tests and scripts during implementation |
+
+**The owner's decision on G3,** of 2026-12-23. The owner accepted the recommendation above, together
+with a distinction that the contract did not make: the one-time tests before implementation are
+separate from D-11's CI job. The contract now records it (§4.4, §8.5).
+
+- **What was decided:**
+  1. The one-time tests before implementation, PG-03 and PG-05 to PG-10, may run off the VPS, on an
+     isolated Linux Docker Engine, on the image pulled by the digest that PG-01 identified.
+  2. Their results may be evidence for evaluating D-1, and for closing it, if they meet all of the
+     contract's requirements on the image's identity, the environment, the configuration and the
+     individual tests.
+  3. D-11 stays a mandatory, separate CI job, added in Stage A: the repeatable regression check for
+     later changes. The one-time tests replace neither D-11 nor CI-03's requirements.
+  4. If the image cannot be pulled by the required digest, or cannot be reliably linked to the image
+     identified on the VPS: STOP and report to the owner. Tests on the VPS, another image or another
+     solution do not follow automatically.
+  5. Tests off the VPS do not reproduce every property of its environment, in particular its kernel
+     and its LXC configuration. The separate checks stay required.
+- **PG-01's case 3** did not arise: the reading of 2026-12-21 gave link case 1 (§5.1).
+- **PG-04 in the one-time run.** The decision does not name PG-04. Its comparison is still part of
+  the run, because the contract requires the digests to be recorded and compared (§4.4) and D-1
+  closes only with it (§5.1). The part of PG-04 that concerns CI runs still depends on CI-03.
+- **What it does not decide:**
+  - which engine is used, how it is isolated, and its Engine and Compose versions. The rules of §5
+    and the containerd image store that PG-03 requires still apply;
+  - how point 4 applies when the registry digest differs and the platform manifest is equal. PG-03
+    leaves that case to a further assessment, and until then it is no PASS;
+  - whether other tests that need the DHI image outside CI are covered: E3 mode 1, PG-11 and the
+    PostgreSQL parts of E2 and E6 (§7.1, P3). The decision names PG-03 and PG-05 to PG-10 only;
+  - G2: contract §5.1 (4) still lists D-1's verification as a Stage A step.
+- **What it is not.** It is no consent to install Docker Engine, to log in to `dhi.io`, to pull an
+  image or to run a test, and it gives neither P2, P3, P5 nor G1. It starts no stage.
+- **Unchanged:** D-1 stays open, because its evidence is not complete. S3 stays Deferred. Every
+  item's and stage's status, the criteria of PG-01 to PG-10, the other gates, and the exceptions and
+  reservations recorded are as before.
+- **What E3 mode 3 still needs:** a new E0a, the containerd image store, and the owner's consents to
+  P3 with P2. The impact assessments and the decision records of §6 that call G3 open, or list it
+  among what a stage needs, record the position before this decision.
+- **E0a.** The contract is an input of the impact assessment (§6). This decision changes it and this
+  plan, so the later stages need an assessment of that difference. This record does not make it.
 
 ### 9.7 Acceptance criteria and their evidence
 
