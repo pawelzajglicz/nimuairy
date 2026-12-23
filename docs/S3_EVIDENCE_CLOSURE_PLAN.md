@@ -614,8 +614,9 @@ password is [REC].
      | `/var/lib` | Directory, not a symbolic link |
      | `/var/lib/postgresql` | Directory, not a symbolic link |
 
-  7. Hash the content of `/usr/local/bin/docker-entrypoint.sh` with SHA-256 and compare it with
-     PG-02's reference.
+  7. Compute the SHA-256 of the content of the archive entry for
+     `/usr/local/bin/docker-entrypoint.sh`, taken from the stream and not by reading the path after
+     unpacking. Compare it with PG-02's reference.
 
   The outcome is read by that decision's table and recorded apart from the PASS below. It describes
   the file system of a container that was created from the image and never started. It is neither a
