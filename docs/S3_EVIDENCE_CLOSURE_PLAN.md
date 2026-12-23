@@ -356,8 +356,9 @@ PV-03, which covers only a part of D-4 (E0b, §6).
    item 1 (§6, "E7a runbook"), not confirmed by the registry. The entrypoint's SHA-256 equals the
    reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
    behaviour and do not close D-1:
-   - The owner's decisions on the runbook's §D.3 are open: which identifiers PG-03, PG-04 and CI-03
-     compare (item 3); whether PG-02 with that exception suffices for D-1's second item (item 5).
+   - The owner's decision on the runbook's §D.3 item 5 is open: whether PG-02 with that exception
+     suffices for D-1's second item. Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is
+     decided (§6, "E7a runbook").
    - No runtime test of any DHI image has run, so PG-05 to PG-10 are missing for the exact VPS
      image. They need access that §12 of the contract withholds: to `dhi.io`, or to run them on the
      VPS (G3).
@@ -512,8 +513,9 @@ password is [REC].
     owner's decision on the runbook's §D.3 item 1 (§6, "E7a runbook"), each digest's kind is
     recorded with the label "kind per the daemon's descriptor". That is not a confirmation by the
     registry, and the kind does not pass to the image ID.
-  - Which identifier is compared with which in PG-03, PG-04 and CI-03 is the owner's open decision
-    (the runbook's §D.3 item 3).
+  - PG-03, PG-04 and CI-03 compare two of these values: the registry digest and
+    `ImageManifestDescriptor.digest`, by the owner's decision on the runbook's §D.3 item 3 (§6, "E7a
+    runbook"). The image ID is diagnostic information only.
   - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
     D-1 stays open.
   - The item keeps its status until the owner decides it (§6).
@@ -573,7 +575,15 @@ password is [REC].
 - *Evidence.* None.
 - *Method.* `docker pull dhi.io/postgres@sha256:<digest>` after `docker login dhi.io`, with the
   password given on stdin. Compare the pulled image's identifiers with PG-01's, each with the same
-  kind as fixed in PG-01: the image ID with the image ID, a registry digest with a registry digest.
+  kind as fixed in PG-01, by the owner's decision on the runbook's §D.3 item 3 (§6, "E7a runbook"):
+  - Two values are recorded and compared: the image's `RepoDigests` entry for `dhi.io/postgres`, and
+    `ImageManifestDescriptor.digest` for `linux/amd64`. The second is a field of a container, so it
+    is read from a container created from the pulled image; the container need not be started.
+  - The image ID is recorded as diagnostic information and is not compared.
+  - The engine's image store type is recorded, for example from `docker info`, as in PG-01e. It must
+    be the containerd image store.
+  - The result is read by the decision's table. Without `ImageManifestDescriptor` it is
+    INCONCLUSIVE; the image ID does not replace the missing value.
 - *PASS.* The image is pulled, and the identifiers that PG-01 fixed for the comparison are equal.
   The pull is a precondition of the exact-image tests; it is no evidence for D-1 by itself.
 - *STOP.* The digest is not available: report. The options are in gate G3; an earlier owner answer,
@@ -589,7 +599,15 @@ password is [REC].
   transfer.
 - *Evidence.* None; the D-11 job does not exist (contract §13.2).
 - *Method.* The harness, or the CI job, writes the digests and the outcome of the comparison into
-  the evidence record or the job summary.
+  the evidence record or the job summary. By the owner's decision on the runbook's §D.3 item 3 (§6,
+  "E7a runbook"):
+  - The digests are the `RepoDigests` entry of the tested image and the
+    `ImageManifestDescriptor.digest` of the tested container, for `linux/amd64`, each compared with
+    PG-01's value.
+  - Each run also records the image ID, as diagnostic information that is not compared, and the
+    engine's image store type, which must be the containerd image store.
+  - The outcome is read by the decision's table, before the results of PG-05 to PG-10 are
+    interpreted. Without `ImageManifestDescriptor` it is INCONCLUSIVE.
 - *PASS.* Every run has both. *FAIL:* a run without a recorded digest does not count.
 - *Runs.* P3 with P2, or CI. *If negative:* no result can be attributed to an image.
 
@@ -1183,6 +1201,10 @@ decision G7)
   - references only `secrets.DHI_USERNAME` and `secrets.DHI_TOKEN`, and no `secrets: inherit`;
   - runs PG-05 to PG-10 with test values new in each run;
   - records the digest and the comparison (PG-04), and the Compose and Engine versions.
+- *Identifiers.* As in PG-04: each run records the `RepoDigests` entry and
+  `ImageManifestDescriptor.digest`, compares both with PG-01's, and records the runner's image store
+  type. That the runner uses the containerd image store is checked in each run, not assumed. Without
+  `ImageManifestDescriptor` the comparison is INCONCLUSIVE.
 - *Recommendation* [REC]: pull by the VPS's digest, which is not a secret and can be committed, not
   by the tag (G4).
 
@@ -1321,6 +1343,8 @@ When the source cannot be attributed, the result is INCONCLUSIVE.
   - its only network is `nimuairy-observability_docker-api`, whose only other member is Alloy;
   - no published port;
   - its user `65534:<socket group>`.
+- *Image identifiers.* The two reference values read on 2026-12-21, and how they are compared, are
+  in §6, "E7a runbook" (the owner's decision on the runbook's §D.3 item 3).
 - *Runs.* P4 (E7a).
 
 **PX-02 · The allowed operations, and the scope of the result** · §8.7 (1), (3); criterion 17 ·
@@ -2106,12 +2130,60 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
     - PostgreSQL's `ImageManifestDescriptor.digest` corresponds to the `linux/amd64` platform
       manifest, as the daemon reported it, with the same label.
   - **Not decided:** the runbook's §D.3 item 3, and whether and how the registry is to confirm a
-    kind.
+    kind. Item 3 was decided separately (the next decision).
   - **Unchanged:** every status, acceptance criterion, gate, permission and consent, and the order
     of the stages. The decision is no consent to PG-03, PG-04, CI-03 or any other operation.
   - **Where it is recorded:** here only. The runbook's §D.3 item 1 still gives the question. The
     impact assessments above and the record of the session of 2026-12-21 below call item 1 open:
     they record the position before this decision.
+- On 2026-12-23 the owner decided the runbook's §D.3 item 3, and extended the decision to the Docker
+  Socket Proxy's image (PX-01, G9).
+  - **What is compared.** PG-03, PG-04 and CI-03 record two values and compare each with PG-01's
+    value of the same identifier:
+    - the registry digest: the image's `RepoDigests` entry for its repository;
+    - the platform manifest digest: the container's `ImageManifestDescriptor.digest`, for
+      `linux/amd64`.
+  - **Image ID.** It is recorded as diagnostic information and is no criterion of the comparison.
+    - With the containerd image store, the image ID, `Descriptor.digest` and the digest in
+      `RepoDigests` can be equal by construction, so they are not independent evidence of a match.
+      Docker Engine's source at `docker-v29.8.2` takes all three from one descriptor
+      (`daemon/containerd/image_inspect.go`). That is a source reading, not a test.
+    - With the classic image store the image ID has another meaning, so comparing it could show
+      false differences.
+  - **How the result is read:**
+
+    | `RepoDigests` | `ImageManifestDescriptor.digest` | Interpretation |
+    |---|---|---|
+    | Equal | Equal | Both identifiers match the image of PG-01 |
+    | Different | Equal | The same platform manifest under another registry digest. It needs a further assessment under contract line 273. No automatic PASS |
+    | Equal or different | Different | Another platform manifest. The result does not confirm a test of the same variant of the image |
+    | Any | Not available | INCONCLUSIVE |
+
+    Where the digests differ, contract line 273 and PG-04's claim apply as before.
+  - **Image store.** Every run of PG-03, PG-04 and CI-03 records the type of the engine's image
+    store. A test that needs `ImageManifestDescriptor` runs on the containerd image store. Neither
+    CI nor a local engine is assumed to use it. When the field is not available, the criterion is
+    not weakened, and the image ID does not replace the missing value.
+  - **The proxy.** "The same digest" in G9 means the same pair of identifiers, read by the same
+    table against PX-01's values. Both were read from the daemon on the VPS in E7a's session of
+    2026-12-21 [VPS] (below; the raw output is kept outside the repository):
+    - `RepoDigests` (PX-01b, 06:22:18Z):
+      `wollomatic/socket-proxy@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848`;
+    - `ImageManifestDescriptor.digest` (PX-01a, 06:22:04Z), which the daemon reported for
+      `linux/amd64`: `sha256:94e6021c1248305cbb477a819d8a57b4820be1cb0b2473898ea4472d1ce9f130`.
+
+    Without a match, a test is no evidence that it ran on the VPS's image: its result may hold only
+    for the image used in that run. The decision neither closes G9 nor changes its criteria.
+  - **Before Stage B** the same pair is read again for PostgreSQL (§9.3).
+  - **Not decided:** the runbook's §D.3 item 5 and its other open items, G3, G4 and G9, and whether
+    and how the registry is to confirm a digest's kind. The decision on item 1 above is unchanged.
+  - **Unchanged:** every item's and stage's status, the gates, the permissions and the consents. The
+    PASS, FAIL, STOP and INCONCLUSIVE criteria change only by the reading above. The decision is no
+    consent to PG-03, PG-04, CI-03, a VPS operation or any stage, and it does not close D-1.
+  - **Where it is recorded:** here. The runbook is not changed: its §D.3 item 3 still gives the
+    question, and its §D.4 still pairs an image ID with an image ID. For these comparisons this
+    record applies. The impact assessments above and the record of the session of 2026-12-21 below
+    call item 3 open: they record the position before this decision.
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
@@ -2248,8 +2320,8 @@ consent. It is recorded here as a fact. It changes no item's status.
 
   Items 2, 4, 6, 7, 9 and 10 did not arise.
 
-  This records the position before the owner's decision of 2026-12-23 on item 1 ("E7a runbook"
-  above).
+  This records the position before the owner's decisions of 2026-12-23 on items 1 and 3 ("E7a
+  runbook" above).
 
 **E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method for one
 CI run and PV-03, and on 2026-12-21 the owner evaluated both readings PASS. The PASS of CO-10's
@@ -2429,9 +2501,17 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
   exception (contract line 712).
 - **D-15:** CO-07 confirmed on v5.6.0, CO-08 read again, and CO-11 in force (criterion 21).
 - **D-1:** PG-01 read again, and the VPS image's identifiers equal those of the image that E3
-  tested. If they differ, the VPS no longer runs the tested image: D-1's runtime tests do not cover
-  it, and the difference goes to the owner before Stage B. A digest pin (G4) could prevent such a
-  change [REC].
+  tested. Two identifiers are read, recorded and compared, by the owner's decision on the runbook's
+  §D.3 item 3 (§6, "E7a runbook"): the `RepoDigests` entry and `ImageManifestDescriptor.digest` for
+  `linux/amd64`. The engine's image store type is recorded too.
+  - If the platform manifest differs, the VPS no longer runs the tested image: D-1's runtime tests
+    do not cover it.
+  - If only the registry digest differs, the difference is assessed under contract line 273, with no
+    automatic PASS.
+  - If `ImageManifestDescriptor` is not available, the comparison is INCONCLUSIVE.
+
+  Every difference, and an INCONCLUSIVE comparison, goes to the owner before Stage B. A digest pin
+  (G4) could prevent such a change [REC].
 - **Rollback and emergency:** the controlled rehearsal, RB-04, RB-05 and EM-01 in an isolated
   environment with test values, done in the order that G12 sets. This plan recommends completing
   all three before Stage B [REC]: `DEFERRED_WORK.md:131` requires a tested rollback path before the
