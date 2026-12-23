@@ -349,8 +349,10 @@ PV-03, which covers only a part of D-4 (E0b, §6).
 **Main blockers:**
 
 1. **D-1, the mandatory pre-implementation gate.** The E7a session of 2026-12-21 (§6) identified the
-   PostgreSQL image on the VPS: the registry digest, an index digest per the daemon's descriptor,
-   and the `linux/amd64` platform manifest digest (PG-01). The entrypoint's SHA-256 equals the
+   PostgreSQL image on the VPS (PG-01): the registry digest; `Descriptor.digest`, which has the same
+   value and whose media type the daemon reported as an OCI index; and the `linux/amd64` platform
+   manifest digest, as the daemon's descriptor reports it. The session did not read the registry, and
+   no digest's kind is recorded as established (item 1 below). The entrypoint's SHA-256 equals the
    reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
    behaviour and do not close D-1:
    - The owner's decisions on the runbook's §D.3 are open: whether the descriptor establishes the
@@ -484,8 +486,37 @@ password is [REC].
   - the digest of the multi-platform index, if it is available.
 - *Tag.* The reading also shows whether the local tag `dhi.io/postgres:18-debian13` resolves to the
   same image ID.
-- *Evidence.* None: the digest is not known (contract line 254). F-11 suggests that the running
-  image may predate the current tag [REC].
+- *Evidence.* The E7a session of 2026-12-21, 05:49:33Z to 05:57:16Z [VPS]; the operator evaluated
+  PG-01 PASS (§6). Read separately for the running container:
+  - *Image ID,* the container's `.Image`:
+    `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`.
+  - *Registry digest,* from `RepoDigests`, read from that image ID and not from the tag:
+    `dhi.io/postgres@sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. That
+    is case 1 of the link below.
+  - *The image's descriptor,* `Descriptor.digest`:
+    `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`, the same value as the
+    registry digest. The daemon reports its media type as an OCI index
+    (`application/vnd.oci.image.index.v1+json`).
+  - *The container's descriptor,* `ImageManifestDescriptor.digest`:
+    `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979`. The daemon reports
+    its media type as an OCI manifest (`application/vnd.oci.image.manifest.v1+json`) and its
+    platform as `linux/amd64`.
+  - *Local tag:* `dhi.io/postgres:18-debian13` resolves to the same image ID. That is the tag on the
+    VPS, not in the registry: F-11 still suggests that the running image may predate the registry's
+    current tag [REC].
+- *Limits of the evidence.*
+  - On the VPS, which uses the containerd image store, the image ID has the same value as the digest
+    that the daemon describes as an OCI index. They stay different identifiers: equal values do not
+    make them interchangeable, and the image ID never stands in for a registry digest.
+  - The media types are what the daemon reported; the session did not read the registry. Whether the
+    daemon's descriptor establishes a digest's kind, or only PG-03 confirms it, is the owner's open
+    decision (the runbook's §D.3 item 1). Until then this item records no digest's kind as
+    established.
+  - Which identifier is compared with which in PG-03, PG-04 and CI-03 is also the owner's open
+    decision (item 3).
+  - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
+    D-1 stays open.
+  - The item keeps its status until the owner decides it (§6).
 - *Method.* As `deploy`, with output templates only (§7.3): `docker inspect -f '{{.Image}}'
   postgres-nimuairy`, then `docker image inspect -f '{{.Id}} {{json .RepoDigests}} {{.Created}}
   {{json .Config.Entrypoint}}'` for that ID and for the tag.
@@ -845,7 +876,18 @@ production files with real values prints the secrets (§7.3).
 
 **CO-08 · Versions on the VPS today** · D-15; criterion 21 · **BLOCKED** (authorization)
 - *Claim.* The Docker Engine and Compose versions that `deploy` uses are read again.
-- *Evidence.* The last readings, 2026-11-12 and 2026-11-22 (§3) [PRIOR].
+- *Evidence.* The E7a session of 2026-12-21, 06:11:42Z, on the VPS as `deploy` [VPS]; the operator
+  evaluated CO-08 PASS (§6):
+  - Docker Client 29.8.2 (API 1.56);
+  - Docker Server 29.8.2 (API 1.56);
+  - Docker Compose v5.6.0.
+
+  The Engine and Compose versions equal those of the earlier readings, 2026-11-12 and, for Compose,
+  2026-11-22 (§3) [PRIOR].
+- *Limits of the evidence.* The reading holds for the time of the session only and does not
+  guarantee later versions, so the versions are read again before Stage B (§9.3). It is not a test
+  of Compose's behaviour on v5.6.0 (CO-07). The item keeps its status until the owner decides it
+  (§6).
 - *Method.* `docker version --format '{{.Client.Version}} {{.Server.Version}}'` and `docker compose
   version`, as `deploy`.
 - *Runs.* P4 (E7a), and again before Stage B.
@@ -1936,12 +1978,12 @@ consent. It is recorded here as a fact. It changes no item's status.
 | Item | Readings [VPS] | Operator's evaluation |
 |---|---|---|
 | PRE-1 to PRE-4 | `deploy` on `sandra183`, LXC, bash 5.2.21; `xtrace` and `verbose` off; `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME` not set; every tool present; context `default`; ten containers up | PASS |
-| PG-01 | Container `36cc63b1c622a8ace186075029717033fdf38aa851c72b1bfb60b3906a4389ce`, image `dhi.io/postgres:18-debian13`. Image ID `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. Registry digest `dhi.io/postgres@sha256:7b5b237b…d424` from `RepoDigests`, equal to `Descriptor.digest`, an OCI index: the kind is index digest, per the daemon's descriptor. Platform manifest digest `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979` (linux/amd64). Link case 1. The tag points to the container's image (PG-01c); one local image (PG-01d); the containerd image store (PG-01e) | PASS |
+| PG-01 | Container `36cc63b1c622a8ace186075029717033fdf38aa851c72b1bfb60b3906a4389ce`, image `dhi.io/postgres:18-debian13`. Image ID `sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424`. Registry digest `dhi.io/postgres@sha256:7b5b237b…d424` from `RepoDigests`, equal to `Descriptor.digest`, whose media type the daemon reported as an OCI index. Platform manifest digest, as the daemon's descriptor reports it: `sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979` (linux/amd64). The registry was not read; whether the daemon's descriptor establishes a digest's kind is the owner's open decision (the runbook's §D.3 item 1), and no kind is recorded as established until then. Link case 1. The tag points to the container's image (PG-01c); one local image (PG-01d); the containerd image store (PG-01e) | PASS |
 | PG-02 | PG-02m: one mount, the named volume at `/var/lib/postgresql`, nothing covering the entrypoint's path, gate open; on its own PARTIALLY VERIFIED. PG-02a: a regular file, `0755`, `0/0`. PG-02b: SHA-256 `00fdd153df9fe4319e7392a69f7b3453c3085d7b6a99eeb415a71a43454a5b79`, equal to the reference (catalog `91f77ac`). PG-02c: no change of the file in the writable layer | PASS, with the exception of the runbook's §D.3 item 5 = A |
 | CO-08 | Client and server 29.8.2 (API 1.56); Compose v5.6.0. APT packages `docker-ce` and `docker-ce-cli` 29.8.2, `docker-compose-plugin` 5.6.0, `containerd.io` 2.3.6; the Compose plugin only in `/usr/libexec/docker/cli-plugins` | PASS |
 | CO-09 | `COMPOSE_FILE=compose.yaml:compose.prod.yaml`, one definition. The four application containers were created from `/var/nimuairy/compose.yaml,/var/nimuairy/compose.prod.yaml` (CO-09c) | PASS |
 | EM-02 | `.env` and `.env.bak`: regular files, `deploy:deploy`, mode `600`, size non-zero, each of the four keys once and in no other form. `.env.failed` does not exist. EM-02b consistent with EM-02a, `find exit=0` | PASS; EM-02b PASS |
-| PX-01 | `wollomatic/socket-proxy:1.13.2`, registry digest `wollomatic/socket-proxy@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848` (index digest). Command equal to the repository's; `65534:988`, read-only root, all capabilities dropped, `no-new-privileges`; no `SP_*` variable; one internal network whose members are `alloy` and the proxy; no published port; the socket mounted read-only | PASS |
+| PX-01 | `wollomatic/socket-proxy:1.13.2`, registry digest `wollomatic/socket-proxy@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848`, equal to `Descriptor.digest`, whose media type the daemon reported as an OCI index; no digest's kind is recorded as established until the owner's decision on the runbook's §D.3 item 1. Command equal to the repository's; `65534:988`, read-only root, all capabilities dropped, `no-new-privileges`; no `SP_*` variable; one internal network whose members are `alloy` and the proxy; no published port; the socket mounted read-only | PASS |
 | PV-08 | `uid_map` and `gid_map` `0 100000 65536` for `deploy` and for the processes of the PostgreSQL, backend and cloudflared containers; 70 and 65532 mapped; no user-namespace remapping | PASS |
 
 - **Its effect:** none on this plan's register yet.
@@ -1953,8 +1995,10 @@ consent. It is recorded here as a fact. It changes no item's status.
 - **Findings and observations for the owner:**
   - `.env.bak` exists and, by the runbook, holds a copy of secret values (D-9, EM-03). Whether its
     values equal those of `.env` was not read.
-  - On the VPS's containerd image store an image ID has the same value as the index digest, for
-    PostgreSQL and for the proxy. This is context for PG-03's comparison (the runbook's §D.4).
+  - On the VPS's containerd image store an image ID has the same value as the image's
+    `Descriptor.digest`, whose media type the daemon reported as an OCI index, for PostgreSQL and
+    for the proxy. Equal values do not make them the same identifier, and the digest's kind stays
+    open (the runbook's §D.3 item 1). This is context for PG-03's comparison (the runbook's §D.4).
   - The exceptions stay in force; the session removed none. EM-02b ran without an error and gave
     output in its expected form (E-1). Precondition 1 was recorded and evaluated before PG-02m
     (E-3).
