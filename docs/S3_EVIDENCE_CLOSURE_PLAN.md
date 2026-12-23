@@ -620,8 +620,9 @@ password is [REC].
   hashes and the assessment that the claim and contract line 273 require. PASS means that the record
   is complete, not that the run tested the VPS's image: only the comparison's outcome shows that.
 - *INCONCLUSIVE.* The comparison cannot be made, because the `RepoDigests` entry or
-  `ImageManifestDescriptor.digest` is not available. The run records which one and what the read
-  returned. That is not a FAIL, and the run is no evidence for the VPS's image.
+  `ImageManifestDescriptor.digest` is not available. The run records which identifier was
+  unavailable and the reason or error reported by the read. That is not a FAIL, and the run is no
+  evidence for the VPS's image.
 - *FAIL:* a run that leaves out a digest that was available, or the comparison when both were
   available, does not count.
 - *Runs.* P3 with P2, or CI. *If negative:* no result can be attributed to an image.
