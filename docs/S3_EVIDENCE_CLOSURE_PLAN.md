@@ -1892,6 +1892,98 @@ as they were recorded.
   difference from `cbcd207` is this record, the results above stand, including those that require a
   new E0a.
 
+**Impact assessment of 2026-12-23 after PR #208.** It applies the rules above to the start of the
+later stages, for every difference since the latest audited commit. It is not a new E0a, and the
+latest audited commit stays `eaf6ec4`. The assessments after PR #200, PR #202, PR #204 and PR #206
+above stay as they were recorded.
+
+- **The commits.**
+  - The latest audited commit: `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the merge of PR #199.
+  - The commit assessed: `c193aac2d6f6ee1e4c734ff9d500fdcb81f601fb`, PR #208's squash commit. Its
+    only parent is `db253964d57deb506114d3df94527c6f29c14360`, the previous `master` (PR #207), and
+    its tree equals that of PR #208's head `00236c4fab25ff2b5a34d44324b0954de7069b91`.
+  - When the assessment was made, `master` was at `c193aac`, equal to `origin/master` after a fetch
+    and to the remote `master` (by `git ls-remote`). The working tree was clean, with nothing staged,
+    no untracked files and no stash.
+- **The differences covered.** `git diff --name-status eaf6ec4 c193aac` lists two modified files,
+  this plan and the E7a runbook, and `git diff --check` between the two commits exits 0. By merge:
+  - PR #200 to PR #206, to `cbcd207`: covered by the assessments above.
+  - PR #207, to `db25396`: only adds the record of the assessment after PR #206 to this section.
+  - PR #208, to `c193aac`: changes this plan only, blob `4a58d64` to
+    `2f5f6e2240f33477cc475cdd9c6c136d308cac28`: §4's blocker 1; the evidence and the method of PG-01
+    (§5.1); the owner's decision under "E7a runbook" below; and a note in the record of E7a's
+    session of 2026-12-21 below.
+
+  The runbook's blob is still `689476d9051f371475204b59d900fa8e881bdba2`. The contract, the harness,
+  `docs/DEFERRED_WORK.md`, the code, the Compose files and the workflows are unchanged since
+  `eaf6ec4`.
+- **What PR #208 changes in substance.** It records the owner's decision of 2026-12-23 on the
+  runbook's §D.3 item 1, for PG-01 and PX-01 ("E7a runbook" below).
+  - *PG-01's method* now names two separate bases for a digest's kind: the daemon's report, with the
+    label "kind per the daemon's descriptor", and an independent confirmation.
+  - *PG-01's evidence and §4's blocker 1* no longer list item 1 as open.
+  - *Unchanged:* the values read, the operator's evaluations, the status, claim and criteria of all
+    81 items, the stage table, the order of the stages, the permissions and the gates.
+- **Who made it.** Claude Code (Claude Opus 5.6), in the owner's session, with read-only `git` and
+  `gh` commands and a local comparison of the revisions. No test, harness or build ran, no stage was
+  started, and neither the VPS, Docker nor any secret was used. PR #208 was also prepared with Claude
+  Code, so its independence is limited.
+- **The owner's acceptance.** On 2026-12-23 the owner accepted this assessment and its results.
+- **Its result for each stage, at `c193aac`.** Whether E0a holds and whether the stage may start are
+  separate questions. The second column answers only the first.
+
+| Stage | E0a | What the stage still needs |
+|---|---|---|
+| E1, before implementation | E0a STILL CURRENT | The owner's approval of E1 (P2); Linux for BE-04 and BE-11; for CO-07, G5's binary |
+| E4a, local only | E0a STILL CURRENT | The owner's approval of E4a (P2) |
+| E3 mode 1 | E0a STILL CURRENT | The owner's consent to P3 with P2 |
+| E3 mode 3 | NEW E0a REQUIRED | The new E0a; the owner's decisions on PG-01 and PG-02 and on the runbook's §D.3 items 3 and 5; G3; P3 with P2, and for tests on the VPS also P5 |
+| E7a | NEW E0a REQUIRED | The new E0a; a new P4 consent for a new session; for LM-02, the owner's decision on its method (§D.3 item 12) |
+| E8a | NEW E0a REQUIRED | The new E0a; E7a; E3 mode 3; the gates of RI-4 |
+
+- **The reasons:**
+  - **E1.** PR #208 changes none of its items, inputs or conditions, and E1 uses neither PG-01 nor
+    PX-01. This covers the part before implementation only.
+  - **E4a.** The decision covers PX-01, but PX-01 is a reading of the VPS (E4b), which E4a does not
+    use: a local run records the digest that it tests. §5.9, E4's row, `observability/compose.yaml`,
+    the smoke test and G9 are unchanged. Interpreting E4 for the VPS relies on PX-01, and so on E7a.
+  - **E3 mode 1.** It describes whatever digest it pulls and relies neither on PG-01's readings nor
+    on the kind recorded for them. It does not close D-1.
+  - **E3 mode 3.** The changes of PR #200 and PR #206 already require the new E0a, as above. PR #208
+    is a reason of its own: it changes PG-01's method and evidence, on which mode 3 relies. Item 1 no
+    longer stands before PG-03's comparison; item 3 still does.
+  - **E7a.** PR #200's changes already require the new E0a, as above. PR #208 changes no command of
+    the runbook, but it changes the method of PG-01, one of E7a's items. The new E0a is required
+    whatever weight that change has.
+  - **E8a.** Its inputs include E7a and E3, both affected, and RI-3 asks that E0a hold for it.
+- **What stays open for the owner:**
+  - the runbook's §D.3 item 3 (the identifiers compared in PG-03, PG-04 and CI-03), item 5 (whether
+    PG-02 with exception A suffices for D-1's second item), item 8 (the `.env.bak` finding) and item
+    12 (LM-02);
+  - whether and how the registry is to confirm a digest's kind;
+  - the formal decision on each of the seven items read on 2026-12-21, whose statuses are unchanged;
+  - the gates of §9.6 and every consent of §7.1. The P4 consent of 2026-12-21 covered one session
+    and is used up.
+- **Observations, not corrected here.** None changes a result above.
+  - PG-01's method gives PG-03 as an example of an independent confirmation, but PG-03's method has
+    no step that reads an object's kind from the registry.
+  - Item 3 names PG-01's identifiers only. No item says which identifier of the proxy's image "the
+    same digest" of G9 means.
+  - The evidence of PG-02 (§5.1) and of PV-08 (§5.4) still does not name the readings of 2026-12-21.
+- **Item 1 in the earlier assessments.** The decision's record says that the impact assessments above
+  it call item 1 open. That means the assessments up to PR #206, not this one.
+- **Its conditions.** The result holds for `c193aac` and the differences above only. Before a stage
+  starts, its start commit's full SHA, the branch, its base and the working tree are checked again,
+  and every later difference is assessed for that stage, as set out above.
+- **What it does not do.** It is not a new E0a. It gives no consent or permission, P2 to P6
+  included, renews none, and starts no stage. It changes no item's or stage's status, no criterion
+  and no exception, and it closes neither PG-01, PX-01, E7a, E3 nor D-1.
+- **The impact of this record.** The change that adds it on top of `c193aac` adds this record to
+  this section and changes nothing else. It alters no rule, input, condition, dependency, status or
+  consent, so by itself it requires no new E0a: for a stage that starts from a commit whose only
+  difference from `c193aac` is this record, the results above stand, including those that require a
+  new E0a.
+
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
