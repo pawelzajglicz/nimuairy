@@ -356,9 +356,10 @@ PV-03, which covers only a part of D-4 (E0b, §6).
    item 1 (§6, "E7a runbook"), not confirmed by the registry. The entrypoint's SHA-256 equals the
    reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
    behaviour and do not close D-1:
-   - The owner's decision on the runbook's §D.3 item 5 is open: whether PG-02 with that exception
-     suffices for D-1's second item. Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is
-     decided (§6, "E7a runbook").
+   - PG-02 stays valid with that exception. For D-1's second item, the entrypoint is still to be
+     confirmed on the pulled image in PG-03, by the owner's decision on the runbook's §D.3 item 5
+     (§6, "E7a runbook"). Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is decided
+     there too.
    - No runtime test of any DHI image has run, so PG-05 to PG-10 are missing for the exact VPS
      image. They need access that §12 of the contract withholds: to `dhi.io`, or to run them on the
      VPS (G3).
@@ -567,6 +568,9 @@ password is [REC].
   - If it is equal, §4.4's source reading applies to this image, still as a reading.
   - If it differs, the script of that version is read again, and the expectations of PG-05 to
     PG-10 are revised before any result is interpreted.
+- *Confirmation on the pulled image.* PG-03 reads the entrypoint again, by the owner's decision on
+  the runbook's §D.3 item 5 (§6, "E7a runbook"). It needs no further VPS session and does not change
+  this item's result of 2026-12-21.
 - *Runs.* VPS (P4), own consent. *Depends on:* PG-01.
 - *If negative:* the expectations change; the tests stay required.
 
@@ -585,6 +589,38 @@ password is [REC].
     be the containerd image store.
   - The result is read by the decision's table. If either identifier is not available, it is
     INCONCLUSIVE; the image ID does not replace the missing value.
+- *Method, the entrypoint's confirmation.* By the owner's decision on the runbook's §D.3 item 5 (§6,
+  "E7a runbook"), before the results of PG-05 to PG-10 are interpreted. The method has not been
+  tested.
+  1. Read and record the image's `Config.Volumes`, that field only.
+  2. Create a container from the pulled image without `-v`, `--mount` or `--tmpfs`, and never start
+     it.
+  3. Record the container's actual `Mounts`. The list need not be empty: the image may declare a
+     `VOLUME`, for example `/var/lib/postgresql`.
+  4. Read the container's file system with `docker export`, which leaves out the contents of
+     volumes. `docker cp` is not used for this confirmation: it reads with the mounts in place.
+  5. Analyse the archive as a stream of entries, without unpacking it to disk and without following
+     a link. An entry's type comes from its own header. An incomplete archive, or an entry that is
+     missing or ambiguous, such as a repeated one, gives no reading.
+  6. Check the type of each path, and record the target of any that is a symbolic link:
+
+     | Path | Expected type |
+     |---|---|
+     | `/usr` | Directory, not a symbolic link |
+     | `/usr/local` | Directory, not a symbolic link |
+     | `/usr/local/bin` | Directory, not a symbolic link |
+     | `/usr/local/bin/docker-entrypoint.sh` | Regular file |
+     | `/var` | Directory, not a symbolic link |
+     | `/var/lib` | Directory, not a symbolic link |
+     | `/var/lib/postgresql` | Directory, not a symbolic link |
+
+  7. Compute the SHA-256 of the content of the archive entry for
+     `/usr/local/bin/docker-entrypoint.sh`, taken from the stream and not by reading the path after
+     unpacking. Compare it with PG-02's reference.
+
+  The outcome is read by that decision's table and recorded apart from the PASS below. It describes
+  the file system of a container that was created from the image and never started. It is neither a
+  direct analysis of the image's layers nor a new check of the container running on the VPS.
 - *PASS.* The image is pulled, and both identifiers of the comparison equal PG-01's. Any other
   result is read by the decision's table (§6, "E7a runbook"), and none is an automatic PASS:
   - a different registry digest with an equal platform manifest is neither a PASS nor a failure by
@@ -2316,6 +2352,44 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
     question, and its §D.4 still pairs an image ID with an image ID. For these comparisons this
     record applies. The impact assessments above and the record of the session of 2026-12-21 below
     call item 3 open: they record the position before this decision.
+- On 2026-12-23 the owner decided the runbook's §D.3 item 5 for the case that arose, `EQUAL` with
+  exception A (variant B): PG-02 stays valid with the exception, and PG-03 confirms the entrypoint
+  on the pulled image.
+  - **PG-02's result.** The result of 2026-12-21 stays valid, with exception A, decided on
+    2026-12-19. The exception is no evidence that `/usr`, `/usr/local` and `/usr/local/bin` are not
+    symbolic links, nor that the entrypoint comes directly from the image's layer. No further VPS
+    session is required.
+  - **The confirmation.** PG-03 reads the entrypoint and the types of the paths from the pulled
+    image with `docker export` (§5.1). `/var/lib/postgresql` and its parents are checked too: that
+    is where the VPS's container has its mount, and Docker resolves links in a mount's destination.
+    That is a reading of Docker Engine's source at `docker-v29.8.2`
+    (`daemon/containerfs_linux.go`), not a test.
+  - **The link to the VPS's image.** The decision on item 3 above applies unchanged.
+  - **How the result is read:**
+
+    | Situation | Result |
+    |---|---|
+    | Both identifiers equal PG-01's, the entrypoint's hash equals the reference, and every path has its expected type | Confirmed for the image that corresponds to the VPS's image. Exception A no longer matters for D-1's second item |
+    | `RepoDigests` different, platform manifest equal | A further assessment under contract line 273. No automatic PASS |
+    | Platform manifest different | Not confirmed for the VPS's image. The exception stays |
+    | An identifier or a path is missing, the export is incomplete, or the reading is ambiguous | INCONCLUSIVE. The exception stays |
+    | The entrypoint's hash is different | The results of PG-05 to PG-10 are not interpreted. The assessment stops and goes back to the owner |
+    | A required path is a symbolic link | Its target is recorded. No automatic PASS or FAIL. The result goes to the owner for assessment |
+
+    Only the first row confirms. When several of the others apply, the consequences of each apply.
+  - **What INCONCLUSIVE means.** It does not change PG-02's earlier result. It does not allow D-1's
+    second item to be closed without a separate decision by the owner.
+  - **The limit of the confirmation.** It concerns the image. It does not exclude manual changes in
+    the directories of the container running on the VPS.
+  - **Not decided:** the other cases of item 5, which did not arise (a different hash on the VPS, a
+    mount that covers the path, a recreated container); the owner's formal decisions on PG-01 and
+    PG-02; and G3.
+  - **Unchanged:** every item's and stage's status, the stage table, the gates, the permissions and
+    the consents, and the PASS and STOP criteria of PG-02 and PG-03. The decision is no consent to a
+    pull, to PG-03, to a VPS operation or to any stage, and it does not close D-1.
+  - **Where it is recorded:** here. The runbook is not changed: its §D.3 item 5 and its §D.4 still
+    give the question. The impact assessments above, the decision on item 3 and the record of the
+    session of 2026-12-21 below call item 5 open: they record the position before this decision.
 
 **E7a session of 2026-12-20.** One E7a session took place on the VPS, with a deviation from the
 conditions of its authorization. It is recorded here as a fact. It is not authorized after the
@@ -2452,7 +2526,7 @@ consent. It is recorded here as a fact. It changes no item's status.
 
   Items 2, 4, 6, 7, 9 and 10 did not arise.
 
-  This records the position before the owner's decisions of 2026-12-23 on items 1 and 3 ("E7a
+  This records the position before the owner's decisions of 2026-12-23 on items 1, 3 and 5 ("E7a
   runbook" above).
 
 **E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method for one
