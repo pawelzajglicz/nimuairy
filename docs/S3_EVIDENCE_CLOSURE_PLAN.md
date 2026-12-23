@@ -2064,8 +2064,12 @@ PR #208 above stay as they were recorded.
   `gh` commands and a local comparison of the revisions. No test, harness or build ran, no stage was
   started, and neither the VPS, Docker nor any secret was used. PR #210 was also prepared with
   Claude Code, so its independence is limited.
-- **The owner's acceptance.** On 2026-12-23 the owner accepted this assessment and its results, with
-  E4a's condition on evidence for G9 stated explicitly and kept apart from E0a (below).
+- **The owner's acceptance.** On 2026-12-23 the owner formally accepted this impact assessment after
+  PR #210: its results and the reservations recorded in it, with E4a's condition on evidence for G9
+  stated explicitly and kept apart from E0a (below). The acceptance is not:
+  - consent to merge PR #211, which adds this record, or to bypass its `security-result` check;
+  - the closing of any of the stages E1, E4a, E3, E7a and E8a;
+  - a change to an evidence status, a criterion, a gate or an earlier decision.
 - **Its result for each stage, at `8f619c5`.** Whether E0a holds, whether the stage may start and
   whether its evidence is complete are separate questions. The second column answers only the first.
 
