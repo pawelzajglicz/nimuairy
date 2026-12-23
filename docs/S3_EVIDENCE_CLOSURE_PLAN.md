@@ -1983,7 +1983,7 @@ consent. It is recorded here as a fact. It changes no item's status.
 | CO-08 | Client and server 29.8.2 (API 1.56); Compose v5.6.0. APT packages `docker-ce` and `docker-ce-cli` 29.8.2, `docker-compose-plugin` 5.6.0, `containerd.io` 2.3.6; the Compose plugin only in `/usr/libexec/docker/cli-plugins` | PASS |
 | CO-09 | `COMPOSE_FILE=compose.yaml:compose.prod.yaml`, one definition. The four application containers were created from `/var/nimuairy/compose.yaml,/var/nimuairy/compose.prod.yaml` (CO-09c) | PASS |
 | EM-02 | `.env` and `.env.bak`: regular files, `deploy:deploy`, mode `600`, size non-zero, each of the four keys once and in no other form. `.env.failed` does not exist. EM-02b consistent with EM-02a, `find exit=0` | PASS; EM-02b PASS |
-| PX-01 | `wollomatic/socket-proxy:1.13.2`, registry digest `wollomatic/socket-proxy@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848` (index digest). Command equal to the repository's; `65534:988`, read-only root, all capabilities dropped, `no-new-privileges`; no `SP_*` variable; one internal network whose members are `alloy` and the proxy; no published port; the socket mounted read-only | PASS |
+| PX-01 | `wollomatic/socket-proxy:1.13.2`, registry digest `wollomatic/socket-proxy@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848`, equal to `Descriptor.digest`, whose media type the daemon reported as an OCI index; no digest's kind is recorded as established until the owner's decision on the runbook's §D.3 item 1. Command equal to the repository's; `65534:988`, read-only root, all capabilities dropped, `no-new-privileges`; no `SP_*` variable; one internal network whose members are `alloy` and the proxy; no published port; the socket mounted read-only | PASS |
 | PV-08 | `uid_map` and `gid_map` `0 100000 65536` for `deploy` and for the processes of the PostgreSQL, backend and cloudflared containers; 70 and 65532 mapped; no user-namespace remapping | PASS |
 
 - **Its effect:** none on this plan's register yet.
@@ -1995,8 +1995,10 @@ consent. It is recorded here as a fact. It changes no item's status.
 - **Findings and observations for the owner:**
   - `.env.bak` exists and, by the runbook, holds a copy of secret values (D-9, EM-03). Whether its
     values equal those of `.env` was not read.
-  - On the VPS's containerd image store an image ID has the same value as the index digest, for
-    PostgreSQL and for the proxy. This is context for PG-03's comparison (the runbook's §D.4).
+  - On the VPS's containerd image store an image ID has the same value as the image's
+    `Descriptor.digest`, whose media type the daemon reported as an OCI index, for PostgreSQL and
+    for the proxy. Equal values do not make them the same identifier, and the digest's kind stays
+    open (the runbook's §D.3 item 1). This is context for PG-03's comparison (the runbook's §D.4).
   - The exceptions stay in force; the session removed none. EM-02b ran without an error and gave
     output in its expected form (E-1). Precondition 1 was recorded and evaluated before PG-02m
     (E-3).
