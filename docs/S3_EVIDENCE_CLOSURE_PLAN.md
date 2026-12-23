@@ -2361,8 +2361,8 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
   - **The confirmation.** PG-03 reads the entrypoint and the types of the paths from the pulled
     image with `docker export` (§5.1). `/var/lib/postgresql` and its parents are checked too: that
     is where the VPS's container has its mount, and Docker resolves links in a mount's destination.
-    That is a reading of Docker Engine's source at `docker-v29.8.2` (`daemon/containerfs_linux.go`), not a
-    test.
+    That is a reading of Docker Engine's source at `docker-v29.8.2`
+    (`daemon/containerfs_linux.go`), not a test.
   - **The link to the VPS's image.** The decision on item 3 above applies unchanged.
   - **How the result is read:**
 
