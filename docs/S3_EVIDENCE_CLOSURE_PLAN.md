@@ -333,15 +333,16 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 
 ## 4. Executive summary
 
-**No requirement of the contract is verified.** Of the 81 evidence items in §5, one is VERIFIED:
-PV-03, which covers only a part of D-4 (E0b, §6).
+**No requirement of the contract is verified.** Of the 81 evidence items in §5, two are VERIFIED:
+PV-03, which covers only a part of D-4 (E0b, §6), and PG-01, which gives only D-1's first item, as
+of its reading (E7a, §6).
 
 | Status | Items |
 |---|---|
-| VERIFIED | 1 |
-| PARTIALLY VERIFIED | 11 |
+| VERIFIED | 2 |
+| PARTIALLY VERIFIED | 12 |
 | NOT VERIFIED | 8 |
-| BLOCKED | 61: 15 by authorization (VPS or `dhi.io`), 1 by environment, 45 by dependency |
+| BLOCKED | 59: 13 by authorization (VPS or `dhi.io`), 1 by environment, 45 by dependency |
 | NOT APPLICABLE | 0 |
 
 "BLOCKED by dependency" mostly means that the implementation the test needs does not exist yet.
@@ -399,7 +400,8 @@ evaluated CO-10's reading of one CI run PASS, and the item CO-10 is PARTIALLY VE
 VERIFIED. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. One E7a session ran on 2026-12-20, with a deviation from the
 conditions of its consent; it closed no item. A second session, on 2026-12-21, read the runbook's
-seven items again under its own P4 consent, and the operator evaluated each. The items keep their
+seven items again under its own P4 consent, and the operator evaluated each. On 2026-12-23 the owner
+decided two of them: PG-01 is VERIFIED and PG-02 PARTIALLY VERIFIED. The other five keep their
 statuses until the owner decides them, and LM-02 keeps E7a open (§6). Only E3's runtime tests of
 the exact VPS image
 (PG-01 to PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
@@ -412,7 +414,8 @@ E8b, and Stage B (E7b) last.
 
 **Statuses**, applied as follows:
 
-- **VERIFIED:** the required evidence exists and is sufficient. Only PV-03 has it (E0b, §6).
+- **VERIFIED:** the required evidence exists and is sufficient. Only PV-03 (E0b, §6) and
+  PG-01 (E7a, §6) have it.
 - **PARTIALLY VERIFIED:** some evidence exists, but it cannot close the item. Typical reasons: a
   different environment, image, version or configuration, or a reading that is not current.
 - **NOT VERIFIED:** no sufficient evidence. It can be collected once the owner approves its stage
@@ -475,8 +478,8 @@ the same network, as the backend connects (`compose.yaml:36`). The local socket 
 password, which is how `backup-db.sh` works (F-15), so a socket login would pass whatever the
 password is [REC].
 
-**PG-01 · Identity of the VPS image** · D-1 (1); §4.4 Image identity; criterion 2 · **BLOCKED**
-(authorization)
+**PG-01 · Identity of the VPS image** · D-1 (1); §4.4 Image identity; criterion 2 · **VERIFIED**
+as of the reading of 2026-12-21
 - *Claim.* The image that the running `postgres-nimuairy` container was created from is identified,
   and the relation between its identifiers is documented. They are different identifiers, read and
   recorded separately, never treated as interchangeable:
@@ -519,7 +522,10 @@ password is [REC].
     runbook"). The image ID is diagnostic information only.
   - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
     D-1 stays open.
-  - The item keeps its status until the owner decides it (§6).
+  - No independent reading shows that the OCI index lists this `linux/amd64` manifest; the relation
+    rests on the daemon's descriptors.
+  - The status holds for the image that the container used at the time of the reading. PG-01 is read
+    again before Stage B (§9.3).
 - *Method.* As `deploy`, with output templates only (§7.3): `docker inspect -f '{{.Image}}'
   postgres-nimuairy`, then `docker image inspect -f '{{.Id}} {{json .RepoDigests}} {{.Created}}
   {{json .Config.Entrypoint}}'` for that ID and for the tag.
@@ -557,11 +563,21 @@ password is [REC].
 - *Runs.* VPS (P4), own consent; case 2 may also need P3. *Depends on:* E0a.
 - *If negative:* D-1 cannot close, and the PostgreSQL part stays stopped (contract line 242).
 
-**PG-02 · Entrypoint comparison** · D-1 (2); §4.4 · **BLOCKED** (authorization)
+**PG-02 · Entrypoint comparison** · D-1 (2); §4.4 · **PARTIALLY VERIFIED**
 - *Claim.* The SHA-256 of the VPS image's entrypoint script, at the path that `Config.Entrypoint`
   names, is recorded. It is compared with `00fdd153df9fe4319e7392a69f7b3453c3085d7b6a99eeb415a71a43454a5b79`
   (catalog commit `91f77ac`, `image/postgres/bin/docker-entrypoint.sh`).
-- *Evidence.* The source reading only (contract line 246), tied to no digest (line 254).
+- *Evidence.*
+  - The source reading (contract line 246), tied to no digest (line 254).
+  - The E7a session of 2026-12-21, 06:01:21Z to 06:08:17Z [VPS]; the operator evaluated PG-02 PASS,
+    with the exception of the runbook's §D.3 item 5 = A (§6). Read in the running container that
+    PG-01 identified:
+    - `/usr/local/bin/docker-entrypoint.sh`, the only element of `Config.Entrypoint`: a regular
+      file, `0755`, `0/0`;
+    - its SHA-256, by `docker cp` to standard output and `sha256sum`, equal to the reference above;
+    - no mount on its literal path or on a parent, and no change of the file in the writable layer.
+- *Missing.* The confirmation on the pulled image (below). The file was read through the container,
+  so attributing it to the image rests on exception A.
 - *Method.* Hash the file without starting a container, for example `docker cp
   postgres-nimuairy:<path> - | tar -xO | sha256sum`. Record the path, the hash and the method.
 - *PASS.* The hash is recorded.
@@ -636,7 +652,7 @@ password is [REC].
   image from it. Both need their own decision.
 
 **PG-04 · Digest recorded and compared in every exact-image run** · D-1; D-11; §4.4 lines 268-275;
-§8.5 · **BLOCKED** (authorization; dependency on PG-01 and CI-03)
+§8.5 · **BLOCKED** (authorization; dependency on CI-03)
 - *Claim.* Every run of PG-05 to PG-10 records the digest it tested and compares it with PG-01. If
   they differ, it records both entrypoint hashes and a documented assessment of how far the results
   transfer.
@@ -1246,7 +1262,7 @@ decision G7)
 - *Claim.* A check fails when the deploy's list (F-05) differs from the list the render checks use,
   or when the production list gains a third file.
 
-**CI-03 · The exact-image job** · D-11; §8.5 lines 568-576 · **BLOCKED** (dependency; PG-01)
+**CI-03 · The exact-image job** · D-11; §8.5 lines 568-576 · **BLOCKED** (dependency)
 - *Claim.* A separate job:
   - runs on changes to the Compose files, the backend or the job itself;
   - is skipped for fork pull requests (F-20);
@@ -2625,6 +2641,21 @@ consent. It is recorded here as a fact. It changes no item's status.
 
   This records the position before the owner's decisions of 2026-12-23 on items 1, 3 and 5 ("E7a
   runbook" above).
+- **The owner's formal decision on PG-01 and PG-02,** of 2026-12-23. "Its effect" above and the
+  impact assessments above record the position before it.
+  - **PG-01 is VERIFIED,** as of the reading of 2026-12-21. Its PASS criterion is met by link case
+    1, and the decisions on the runbook's §D.3 items 1 and 3 settle how its identifiers are labelled
+    and compared. It gives D-1's first item. Its limits are in §5.1.
+  - **PG-02 is PARTIALLY VERIFIED.** The PASS of its reading stands, with exception A. The item
+    speaks of the image's script, and the decision on §D.3 item 5 still asks for the confirmation in
+    PG-03. After that confirmation the owner may decide the status again; it does not change by
+    itself.
+  - **What changes with it:** §4's counts and texts, and the reasons given for PG-04 and CI-03,
+    which no longer wait for PG-01. Both stay BLOCKED for their other reasons.
+  - **What does not change:** the other five items of the session keep their statuses until the
+    owner decides them. No criterion, stage, gate, permission or earlier decision changes. The decision
+    closes neither D-1, E7a nor E3, gives no consent and starts no stage. E3 mode 3 still needs G3,
+    a new E0a, the containerd image store and its consents.
 
 **E0b of 2026-12-21.** E0b's two items were read on GitHub, CO-10 by its indirect method for one
 CI run and PV-03, and on 2026-12-21 the owner evaluated both readings PASS. The PASS of CO-10's
