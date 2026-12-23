@@ -583,14 +583,14 @@ password is [REC].
   - The image ID is recorded as diagnostic information and is not compared.
   - The engine's image store type is recorded, for example from `docker info`, as in PG-01e. It must
     be the containerd image store.
-  - The result is read by the decision's table. Without `ImageManifestDescriptor` it is
+  - The result is read by the decision's table. If either identifier is not available, it is
     INCONCLUSIVE; the image ID does not replace the missing value.
 - *PASS.* The image is pulled, and both identifiers of the comparison equal PG-01's. Any other
   result is read by the decision's table (§6, "E7a runbook"), and none is an automatic PASS:
   - a different registry digest with an equal platform manifest is neither a PASS nor a failure by
     itself: it goes to the further assessment under contract line 273;
   - a different platform manifest is no PASS: it does not confirm the same variant of the image;
-  - without `ImageManifestDescriptor` the result is INCONCLUSIVE.
+  - if either identifier is not available, the result is INCONCLUSIVE.
 
   The pull is a precondition of the exact-image tests; it is no evidence for D-1 by itself.
 - *STOP.* The digest is not available: report. The options are in gate G3; an earlier owner answer,
@@ -614,14 +614,16 @@ password is [REC].
   - Each run also records the image ID, as diagnostic information that is not compared, and the
     engine's image store type, which must be the containerd image store.
   - The outcome is read by the decision's table, before the results of PG-05 to PG-10 are
-    interpreted. Without `ImageManifestDescriptor` it is INCONCLUSIVE.
+    interpreted. If either identifier is not available, it is INCONCLUSIVE.
 - *PASS.* Every run records both identifiers and the outcome of their comparison with PG-01's, read
   by the decision's table (§6, "E7a runbook"). When a digest differs, it also has the entrypoint
   hashes and the assessment that the claim and contract line 273 require. PASS means that the record
   is complete, not that the run tested the VPS's image: only the comparison's outcome shows that.
-- *INCONCLUSIVE.* The comparison cannot be made, because `ImageManifestDescriptor` is not available.
-  That is not a FAIL, and the run is no evidence for the VPS's image.
-- *FAIL:* a run that leaves out a digest that was available, or the comparison, does not count.
+- *INCONCLUSIVE.* The comparison cannot be made, because the `RepoDigests` entry or
+  `ImageManifestDescriptor.digest` is not available. The run records which one and what the read
+  returned. That is not a FAIL, and the run is no evidence for the VPS's image.
+- *FAIL:* a run that leaves out a digest that was available, or the comparison when both were
+  available, does not count.
 - *Runs.* P3 with P2, or CI. *If negative:* no result can be attributed to an image.
 
 **PG-05 · First initialization from the file** · D-1 (3a); §4.4; §8.1 · **BLOCKED** (authorization)
@@ -1216,8 +1218,8 @@ decision G7)
   - records the digest and the comparison (PG-04), and the Compose and Engine versions.
 - *Identifiers.* As in PG-04: each run records the `RepoDigests` entry and
   `ImageManifestDescriptor.digest`, compares both with PG-01's, and records the runner's image store
-  type. That the runner uses the containerd image store is checked in each run, not assumed. Without
-  `ImageManifestDescriptor` the comparison is INCONCLUSIVE.
+  type. That the runner uses the containerd image store is checked in each run, not assumed. If
+  either identifier is not available, the comparison is INCONCLUSIVE.
 - *Recommendation* [REC]: pull by the VPS's digest, which is not a secret and can be committed, not
   by the tag (G4).
 
@@ -2171,12 +2173,17 @@ E0a ─┬─► E7a ──► E3 (mode 3, closes D-1) ──┐
     | Different | Equal | The same platform manifest under another registry digest. It needs a further assessment under contract line 273. No automatic PASS |
     | Equal or different | Different | Another platform manifest. The result does not confirm a test of the same variant of the image |
     | Any | Not available | INCONCLUSIVE |
+    | Not available | Any | INCONCLUSIVE |
 
-    Where the digests differ, contract line 273 and PG-04's claim apply as before.
+    "Not available" means that the identifier was looked for and could not be read: the engine gave
+    none, for example an empty `RepoDigests` or no entry for the image's repository, or the read
+    failed. The image ID never replaces the missing value. An identifier that was available but is
+    left out of the record is a FAIL of PG-04. PG-03's STOP is another case: the digest cannot be
+    pulled. Where the digests differ, contract line 273 and PG-04's claim apply as before.
   - **Image store.** Every run of PG-03, PG-04 and CI-03 records the type of the engine's image
     store. A test that needs `ImageManifestDescriptor` runs on the containerd image store. Neither
     CI nor a local engine is assumed to use it. When the field is not available, the criterion is
-    not weakened, and the image ID does not replace the missing value.
+    not weakened: the result is INCONCLUSIVE.
   - **The proxy.** "The same digest" in G9 means the same pair of identifiers, read by the same
     table against PX-01's values. Both were read from the daemon on the VPS in E7a's session of
     2026-12-21 [VPS] (below; the raw output is kept outside the repository):
@@ -2521,7 +2528,7 @@ EM-03 and ST-01 to ST-04 come only with or after Stage B (§9.4).
     do not cover it.
   - If only the registry digest differs, the difference is assessed under contract line 273, with no
     automatic PASS.
-  - If `ImageManifestDescriptor` is not available, the comparison is INCONCLUSIVE.
+  - If either identifier is not available, the comparison is INCONCLUSIVE.
 
   Every difference, and an INCONCLUSIVE comparison, goes to the owner before Stage B. A digest pin
   (G4) could prevent such a change [REC].
