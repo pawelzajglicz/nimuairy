@@ -534,8 +534,9 @@ password is [REC].
 
     With neither, the kind is recorded as "unknown". A relation that cannot be established is
     recorded as unknown.
-  - Which identifier is compared with which, in PG-03, PG-04 and CI-03, is fixed and written into
-    the record before any comparison.
+  - Which identifier is compared with which, in PG-03, PG-04 and CI-03, is fixed, by the owner's
+    decision on the runbook's §D.3 item 3 (§6, "E7a runbook"), and written into the record before
+    any comparison.
   - The image ID is not a registry manifest digest and never stands in for one.
 - *Link to a registry digest.* The record states which of three cases applies:
   1. **Direct.** `RepoDigests`, read from the container's image ID and not from the tag, holds a
@@ -584,7 +585,13 @@ password is [REC].
     be the containerd image store.
   - The result is read by the decision's table. Without `ImageManifestDescriptor` it is
     INCONCLUSIVE; the image ID does not replace the missing value.
-- *PASS.* The image is pulled, and the identifiers that PG-01 fixed for the comparison are equal.
+- *PASS.* The image is pulled, and both identifiers of the comparison equal PG-01's. Any other
+  result is read by the decision's table (§6, "E7a runbook"), and none is an automatic PASS:
+  - a different registry digest with an equal platform manifest is neither a PASS nor a failure by
+    itself: it goes to the further assessment under contract line 273;
+  - a different platform manifest is no PASS: it does not confirm the same variant of the image;
+  - without `ImageManifestDescriptor` the result is INCONCLUSIVE.
+
   The pull is a precondition of the exact-image tests; it is no evidence for D-1 by itself.
 - *STOP.* The digest is not available: report. The options are in gate G3; an earlier owner answer,
   A7 [OUTSIDE-REPO], says STOP and report.
@@ -608,7 +615,13 @@ password is [REC].
     engine's image store type, which must be the containerd image store.
   - The outcome is read by the decision's table, before the results of PG-05 to PG-10 are
     interpreted. Without `ImageManifestDescriptor` it is INCONCLUSIVE.
-- *PASS.* Every run has both. *FAIL:* a run without a recorded digest does not count.
+- *PASS.* Every run records both identifiers and the outcome of their comparison with PG-01's, read
+  by the decision's table (§6, "E7a runbook"). When a digest differs, it also has the entrypoint
+  hashes and the assessment that the claim and contract line 273 require. PASS means that the record
+  is complete, not that the run tested the VPS's image: only the comparison's outcome shows that.
+- *INCONCLUSIVE.* The comparison cannot be made, because `ImageManifestDescriptor` is not available.
+  That is not a FAIL, and the run is no evidence for the VPS's image.
+- *FAIL:* a run that leaves out a digest that was available, or the comparison, does not count.
 - *Runs.* P3 with P2, or CI. *If negative:* no result can be attributed to an image.
 
 **PG-05 · First initialization from the file** · D-1 (3a); §4.4; §8.1 · **BLOCKED** (authorization)
