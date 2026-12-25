@@ -3209,6 +3209,29 @@ on the same content, uncommitted, as a development check that the owner asked fo
   consent to run E3. The runbook stays a draft for review, not ready for execution. A change of the
   runbook still needs an impact assessment or a new E0a (§6).
 
+**The owner's consents for the script in PR #225, in order.** All are of 2026-12-25. Each is a decision of
+its own: none extends an earlier one, and none is a general consent to change or run the script.
+
+1. *First change* (`779aa01`). The consent described under "The script's update" above. It covered preparing
+   that change, with the corrections of E0a-12 to E0a-14, and its pull request. It covered no run and no
+   later change, and that limit stands as it was given.
+2. *Second change* (`9be37bc`). After a review of PR #225 the owner ordered a correction of `e3_create`,
+   so that a PG-04 record is due and made also when the container's ID cannot be read, with new cases in
+   the script. That order was a separate consent to this one change. It excluded any run of the script.
+3. *P2 run of `9be37bc`.* A separate one-time P2 consent for that commit, which is used.
+4. *Third change* (`261f8e9`). After a review found that `e3_ids` gave another reading's error for
+   `RepoDigests` when the image ID was not available, the owner ordered its correction, with the script's
+   tests for it. That order was a separate consent to this one change. It included a local run of the
+   script against the stand-in before the commit, and excluded P2 tests of the corrected commit, which
+   needed their own consent.
+5. *P2 run of `261f8e9`.* A separate one-time P2 consent for one run of exactly
+   `261f8e9ffe77c7784d59be3b9e28aa5d85b1310d`, in Git Bash on Windows, against the stand-in only and after a
+   preflight. It covered no repetition, no change of code or documentation, no real Docker Engine,
+   Compose, Docker Desktop, WSL, `dhi.io` or VPS, and none of P3 to P6. It is used.
+
+A consent to change the script is no consent to run it as a P2 test, and a P2 consent is no consent to
+change it. Each later change and each later P2 run needs its own.
+
 ### 7.2 What consent to this plan covers
 
 Consent to prepare this plan covers P1 reading only. It covers no activity of P2 to P6.
