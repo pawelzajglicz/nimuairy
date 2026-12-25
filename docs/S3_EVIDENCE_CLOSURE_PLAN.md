@@ -3600,6 +3600,7 @@ only the one-time run before implementation.
     suitable evidence. The owner then accepts it as the baseline, and accepts that the version in WSL
     conforms to it. Until all of that is done, E3's tests do not start. Neither the operator nor
     Claude Code can lift the STOP.
+    A method for the reading is proposed at the end of this section. It is not accepted yet.
   - *E7a's session of 2026-12-21 gives no baseline.* The preserved material holds no reading of runc,
     and the commands recorded in it do not print its version. That does not prove that no reading was
     made. The version is not derived from the `containerd.io` package.
@@ -3665,6 +3666,113 @@ accepted when this was written. They concern only the one-time run before implem
 - **Unchanged:** the claims and PASS criteria of PG-01 to PG-10, OD-1 to OD-5, D-1 (open), S3's status
   (Deferred), and every item's and stage's status. The decisions accept neither the audit nor the
   runbook, and they give no P2, P3, P4, P5, P6 or G1 consent.
+
+**The method for reading runc's version on the VPS** (OD-4, E0a-07). **PROPOSED, 2026-12-25: not accepted
+for execution, and not carried out.** The owner accepted the direction and asked for the corrections
+included here, but has not accepted these exact commands. Neither recording the method nor merging the
+change that records it is P4 consent. No reading of runc on the VPS is authorized now. E0a-07 stays OPEN
+until the evidence has been obtained and evaluated.
+
+*Conditions.*
+
+- The owner accepts these commands and gives a separate P4 consent for one session (§7.1). The operator
+  runs them, as `deploy`. The agent does not connect to the VPS.
+- Each block is run on its own, in this order, in one shell. After an unmet condition in RC-0 the others
+  are not run.
+- The commands only read. They need no `sudo`, restart nothing, change no configuration, use no registry
+  and pull no image. They print no value of an environment variable, no label and no secret, and nobody
+  reads the environment of `dockerd` or any `/proc/*/environ`.
+- The operator updates no package, changes no configuration and repairs no difference.
+
+**RC-0, preflight:**
+
+```bash
+date -u +%FT%TZ; id; hostname; uname -r; echo "bash=${BASH_VERSION-}"; set -o | grep -E '^(xtrace|verbose)[[:space:]]'; echo "DOCKER_HOST=[${DOCKER_HOST+SET}] DOCKER_CONTEXT=[${DOCKER_CONTEXT+SET}] DOCKER_CONFIG=[${DOCKER_CONFIG+SET}] DOCKER_API_VERSION=[${DOCKER_API_VERSION+SET}] DOCKER_TLS=[${DOCKER_TLS+SET}] DOCKER_TLS_VERIFY=[${DOCKER_TLS_VERIFY+SET}] DOCKER_CERT_PATH=[${DOCKER_CERT_PATH+SET}]"; docker context show; echo "RC-0 context exit=$?"
+```
+
+It prints whether a variable is set, never its value. These variables could change the endpoint, the
+transport or the API version that the CLI uses. Expected: `deploy` with the group `docker`, a host name
+that the operator knows, a value for `bash=`, `xtrace off`, `verbose off`, all brackets empty, the context
+`default` and `exit=0`. Anything else is a STOP. Nothing is switched off or unset on the spot.
+
+**RC-1, the server's components:**
+
+```bash
+date -u +%FT%TZ; docker version --format 'Server={{.Server.Version}}{{println}}{{range .Server.Components}}component={{.Name}} version={{.Version}} commit={{index .Details "GitCommit"}}{{println}}{{end}}'; echo "RC-1 exit=$?"
+```
+
+**RC-2, the default runtime:**
+
+```bash
+date -u +%FT%TZ; docker info --format 'DefaultRuntime={{.DefaultRuntime}}{{println}}RuncCommit={{.RuncCommit.ID}}{{println}}{{range $n, $r := .Runtimes}}runtime={{$n}} path={{$r.Path}}{{println}}{{end}}'; echo "RC-2 exit=$?"
+```
+
+The path in the line `runtime=runc` is recorded as *the runtime's path*.
+
+**RC-3, the `runc` that the operator's `PATH` finds:**
+
+```bash
+(
+  date -u +%FT%TZ
+  all=$(type -aP runc); echo "RC-3a exit=$? (search in PATH)"
+  printf '%s\n' "$all"
+  first=$(head -n 1 <<<"$all")
+  p=$(readlink -f -- "$first"); echo "RC-3b exit=$? (resolved: [$first] -> [$p])"
+  echo 'RC-3b files, each once:'
+  while IFS= read -r f; do readlink -f -- "$f" || echo "NOT RESOLVED: [$f]"; done <<<"$all" | sort -u
+  if [ -n "$p" ]; then
+    env -u XDG_RUNTIME_DIR "$p" --version 2>&1; echo "RC-3c exit=$? (runc --version)"
+    dpkg-query -S "$p" 2>&1; echo "RC-3d exit=$? (package that owns the file)"
+  else
+    echo 'RC-3c, RC-3d NOT RUN: no resolved path'
+  fi
+  dpkg-query -W -f='${Package} ${Version} ${db:Status-Abbrev}\n' containerd.io 2>&1; echo "RC-3e exit=$? (package version)"
+)
+```
+
+Each check prints its own exit status directly after it ran, so no later command can hide a failure. The
+subshell leaves no variable behind. `env -u XDG_RUNTIME_DIR` is a precaution: in runc 1.5.1 `--version`
+ends before the code that creates a folder there, but the installed version is not known beforehand.
+
+*What the readings show* [source: Docker CLI `v29.8.2`, moby `docker-v29.8.2`, runc `v1.5.1`; not
+tried on a daemon]:
+
+- **RC-1 and RC-2 are not independent confirmations of the version.** For both, the daemon runs the
+  default runtime with `--version` and parses the output. Together they show that two interfaces agree,
+  and they put the version, the commit, the default runtime and its configured path side by side.
+- **RC-3 does not show which file the daemon runs.** It reads the file that the operator's `PATH` finds.
+  The runtime's path can be absolute or relative, and how a relative one is resolved depends on the
+  environment of `dockerd`, which is not read. For the stock runtime of Engine 29.8.2 the path is the
+  relative `runc`, so this is the expected case.
+- **An equal version and commit in RC-1 and RC-3 is a strong link.** It does not prove that the paths or the
+  files are the same.
+
+*Evaluation.* If several results apply, STOP comes before INCONCLUSIVE, and INCONCLUSIVE before COMPLETE.
+
+| Result | When |
+|---|---|
+| COMPLETE | All of these: RC-0 as expected; every exit status 0; one line `component=runc` with a version and a commit; `DefaultRuntime=runc`; `RuncCommit` equal to RC-1's commit; one resolved file in RC-3b; its version and commit equal to RC-1's; the file owned by `containerd.io`, whose status is `ii`; and the runtime's path linked to that file, as below |
+| INCONCLUSIVE | A required value is missing, or is `N/A`; an exit status is not 0, or a check was not run; RC-3b gives several files or `NOT RESOLVED`; the file belongs to no package or to another one; the runtime's path cannot be linked to the file |
+| STOP, the owner decides | RC-0 not as expected; a default runtime other than `runc`; versions or commits that contradict each other; anything unforeseen |
+
+*Linking the runtime's path to the file of RC-3:*
+
+- absolute: it is one of the paths that RC-3a or RC-3b printed. Otherwise INCONCLUSIVE;
+- the relative `runc`: the other conditions of COMPLETE are enough. The record then states the limitation
+  that the version and the commit are linked, and that the identity of the file is not shown;
+- any other relative path: INCONCLUSIVE.
+
+*What COMPLETE is not.* It describes what was read at the time of the session. It does not show which
+runtime version started the containers that were already running, and it is no accepted baseline. A version
+other than the historical `v1.5.1-0-g8f2685a4` is no error by itself: it is a new finding for the owner.
+
+*Record.* The raw output with the commands, the times in UTC, the account and the host, in a new folder
+under `Documents\Nimuairy\S3` on the owner's computer, with the SHA-256 of each file.
+
+*After the reading,* in this order: the owner evaluates it and separately accepts, or does not accept, the
+version as the baseline. Only then can the conformity of the version in WSL be decided, after the
+preflight of E3 mode 3, as OD-4 requires. Every other limit of OD-4 stays. D-1 stays OPEN, S3 stays
+Deferred, and the runbook of E3 mode 3 stays a draft, not ready for execution.
 
 ### 9.7 Acceptance criteria and their evidence
 
