@@ -102,17 +102,30 @@ These are hypotheses, not results [SOURCE]:
   exit without naming a cause. If it did not exit, a fresh volume would still stop at the check for an
   empty password, but an existing volume would start. That combination matters most in PG-09.
 
-### 2.4 Finding: PG-10's expectation and `initdb`
+### 2.4 Unresolved: PG-10's expectation and `initdb`
 
-The plan expects `P\r` as the applied password for the files `P\r\n` and `P\r`, from the reading of
-the entrypoint (contract §4.4). The entrypoint does pass `P\r` on, but `initdb --pwfile` then calls
-`pg_strip_crlf`, which removes **every** trailing CR and LF (PostgreSQL 18.7, `initdb.c`,
-`get_su_pwd`; `src/common/string.c`) [SOURCE]. The applied password would then be `P`.
+The plan's expectation for PG-10 follows the entrypoint alone (contract §4.4). The entrypoint then
+hands the value to `initdb` in a password file. In PostgreSQL 18.7's source, `get_su_pwd()`
+(`src/bin/initdb/initdb.c`) reads that file with `pg_get_line()`, and `pg_strip_crlf()`
+(`src/common/string.c`) removes trailing `\n` and `\r` in a loop [SOURCE]:
 
-- This runbook changes neither PG-10's criterion nor the plan's expectation. PG-10 records what is
-  accepted, and §8.8 shows both expectations.
-- If the run confirms the reading, contract §4.3 (lines 200 and 202) and D-13's rationale no longer
-  describe PostgreSQL. By PG-10 that goes to the owner.
+| File content | After the entrypoint (the plan's expectation) | After `initdb` (source reading) |
+|---|---|---|
+| `P` | `P` | `P` |
+| `P\n` | `P` | `P` |
+| `P\r\n` | `P\r` | `P` |
+| `P\n\n` | `P` | `P` |
+| `P\r` | `P\r` | `P` |
+
+- **This is an analysis of PostgreSQL's published source, not a test result.** It was not observed on
+  the DHI image of §2.2 and does not replace PG-10 on it.
+- **It matters for PG-10's interpretation.** For `P\r\n` and `P\r` the two columns name different
+  passwords, so an observation can agree with one and contradict the other. D-13's rationale
+  (contract §4.3, lines 200 and 202) rests on how trailing CR is treated.
+- **It is not resolved here.** PG-10's criterion, the plan's expectation and D-13 are unchanged.
+  Whether any of them needs a change is the owner's decision (§12.4).
+- **What the run does:** §8.8 records the observation next to both columns, and the owner evaluates
+  it. That test, like every other, needs the consents of §12.2 first.
 
 ## 3. Roles
 
@@ -130,7 +143,7 @@ the entrypoint (contract §4.4). The entrypoint does pass `P\r` on, but `initdb 
 
 All of these, recorded in the report:
 
-1. Every `OWNER DECISION REQUIRED` of §12.1 is decided.
+1. OD-1 to OD-4 of §12.1 are decided. OD-5 may stay open: §8.6 says what applies until it is decided.
 2. The owner has accepted this runbook for execution, naming its blob.
 3. E0a holds for E3 mode 3 at the start commit (plan §6). The latest audited commit is `cdd3217`;
    this document is a later difference and an input of the stage, so it needs at least an impact
@@ -145,41 +158,105 @@ All of these, recorded in the report:
 |---|---|
 | PASS | The item's PASS conditions were all observed |
 | FAIL | An observation contradicts the claim |
-| INCONCLUSIVE | The check could not be made, or its cause cannot be attributed. Never turned into FAIL or PASS |
-| STOP | The run ends here. The items not reached are NOT RUN |
+| INCONCLUSIVE | There is not enough evidence to evaluate: the check could not be made, or its cause cannot be attributed. It is neither PASS nor FAIL, and is never turned into one |
+| STOP | A state of the run, not an evaluation: no further test runs (§4.3). It can come with INCONCLUSIVE or FAIL. A case that a STOP cut short is recorded as STOP, and the items not reached are NOT RUN |
 | NOT RUN | No attempt was made. Never a PASS |
 
 ### 4.3 STOP of the whole run
 
-- A required version or setting does not match (plan §9.6, decision 1, condition 7).
-- The digest cannot be pulled, or the pulled image cannot be linked to PG-01's image.
-- The registry digest differs, **even when the platform manifest is equal**; the platform manifest
-  differs; or a required identifier is missing (INCONCLUSIVE and STOP). PG-05 to PG-10 are not
-  started, the identifiers and circumstances are reported, and an equal platform manifest is no PASS.
-- The entrypoint's confirmation gives anything but `CONFIRMED` (§6.4).
+There are two kinds. In both the run is halted, and the operator cannot lift the halt.
+
+**Unconditional STOP.** The run is over. It cannot be resumed under this procedure, by anyone. A later
+attempt is a new run from §4.1, with its own consents. The causes:
+
+- A required version or setting does not match (plan §9.6, decision 1, condition 7), or the
+  distribution stops during the run.
+- The digest is not available, or the pulled image cannot be linked to PG-01's image: the registry
+  digest differs, **even when the platform manifest is equal**; the platform manifest differs; or a
+  required identifier is missing (INCONCLUSIVE and STOP). PG-05 to PG-10 are not started, the
+  identifiers and circumstances are reported, and an equal platform manifest is no PASS.
+- The image's `Config.Entrypoint` is not the expected path, or the entrypoint's hash is different: the
+  results of PG-05 to PG-10 could not be interpreted.
 - Docker Desktop starts, a port is published, or the test configuration differs from §8.1.
 - A real secret would be needed, or appears anywhere.
-- PG-05, PG-06, PG-07 or PG-09 is FAIL: contract §4.4 or the plan stops the PostgreSQL part. The
-  remaining tests wait for the owner.
 - A command would have to be changed.
 
-**After a STOP:** run no further test and repair nothing. Save the evidence (§9.3), log out of
-`dhi.io` (§10, step 4) and report. The containers, volumes and the image stay until the owner has
-decided. No other image, version, method or test on the VPS follows automatically.
+**STOP for the owner's decision.** The run stays halted until the owner decides explicitly. The
+decision may end the run, or resume it under §4.5. The causes:
 
-`lib.sh` (§6.1) enforces a part of this: after `e3_stop`, or before §6 has opened its gate, its test
-functions refuse to run. The operator stays responsible for the rest.
+- The pull failed with a login or network error, so nothing is known about the digest.
+- PG-03 is INCONCLUSIVE for a reason other than an identifier: the image's settings could not be read,
+  the container for the inspection could not be created, or the export or its reading is incomplete or
+  ambiguous.
+- A required path in the image is a symbolic link (§6.4).
+- PG-04 is FAIL (§7).
+- PG-05, PG-06, PG-07 or PG-09 is FAIL: contract §4.4 or the plan stops the PostgreSQL part. A
+  decision to resume the remaining tests does not lift that and does not change the FAIL.
+- PG-08 is FAIL, until OD-5 is decided (§8.6).
+- INCONCLUSIVE where §4.4 says so.
 
-### 4.4 Repeating a case
+If several causes apply, or the operator cannot tell which kind it is, the stricter kind applies.
+Anything unforeseen is a STOP for the owner's decision.
 
-A test function is repeated only after INCONCLUSIVE with a technical cause that is recorded, once, with
-`E3_REPEAT=r2` set before the call. It repeats all of that function's cases. Both records stay. A FAIL is not repeated without the owner.
+**After either STOP:**
+
+1. Run no further test and repair nothing.
+2. If `lib.sh` has not recorded the STOP itself, record it: `e3_stop '<reason>'`. Before `lib.sh`
+   exists, write it in the report.
+3. Save the evidence (§9.3), log out of `dhi.io` (§10, step 4) and report, naming the kind of STOP.
+4. Leave the containers, volumes and the image as they are until the owner has decided. No other
+   image, version, method or test on the VPS follows automatically.
+
+`lib.sh` (§6.1) enforces a part of this: while `evidence/STOP` exists, or before §6 has opened its
+gate, its test functions refuse to run. It does not tell the two kinds apart, and it cannot check a
+decision. **The file is a brake, not the authority:** that it is missing, renamed or removed permits
+nothing.
+
+### 4.4 INCONCLUSIVE in PG-05 to PG-10, and repeating
+
+`lib.sh` records no STOP for an INCONCLUSIVE case, and a function with several cases goes on to its
+next one. When the function has ended, the operator reads its proposed results (§8) and does this:
+
+| Situation | Operator |
+|---|---|
+| A technical cause is recorded, and this function was not repeated yet | May repeat the function once: `E3_REPEAT=r2 <function>`. All its cases run again, and both records stay |
+| Still INCONCLUSIVE after that, or not repeated, with a recorded cause that is limited to the case | It stays INCONCLUSIVE and goes to the owner in the report. The next test may start, because each case has its own volume, network and container |
+| The cause is unknown, or could affect other tests (engine, network, environment) | STOP for the owner's decision |
+
+A FAIL is not repeated without the owner's decision.
+
+### 4.5 Resuming after a STOP for the owner's decision
+
+Only the owner can resume the run, by a written decision that names:
+
+1. the STOP it refers to, by its time and reason;
+2. the exact point from which the run goes on (the function), and which tests stay NOT RUN;
+3. the conditions, among them how the results that follow may be interpreted, and `E3_REPEAT`'s value
+   if a function is started again;
+4. what happens to the halted case's container.
+
+If one of these is missing, the run stays halted. Only then does the operator, in this order:
+
+1. copy the decision with its date and source to `evidence/resume-1.md` (then `resume-2.md`, …);
+2. if the decision says that the halted case's container is removed: `e3_dc down`. Its volume stays;
+3. rename `evidence/STOP` to `STOP-1` (same number);
+4. only if the decision resumes the run after §6.4 without `CONFIRMED`: create the empty file
+   `evidence/gate-PG-03`;
+5. if the logout was done, ask the owner to log in again only if the image still has to be pulled;
+6. go on from the named point, and nowhere else. At the end, save the evidence again (§9.3), into
+   another folder.
+
+The distribution's shell stays open while the run is halted. If the distribution stops meanwhile, the
+STOP becomes unconditional.
+
+Steps 3 and 4 carry out a decision and are none themselves. If they are done without the record of
+step 1, that is a deviation: the run is halted again, and what ran after them is no evidence.
 
 ## 5. Environment
 
 **Needs P2 consent.** The commands of §5.1 run in PowerShell on Windows, the others in the new
 distribution. The whole run is one session: keep one shell of the distribution open throughout,
-because WSL stops an idle distribution. If it stops anyway, STOP and report.
+because WSL stops an idle distribution. If it stops anyway, that is an unconditional STOP (§4.3).
 
 ### 5.1 Windows side
 
@@ -292,7 +369,7 @@ sudo apt-get update
 apt-cache madison docker-ce docker-ce-cli docker-compose-plugin containerd.io | grep -E '29\.8\.2|5\.6\.0|2\.3\.6'
 ```
 
-If a required version is not listed: STOP. Otherwise, with OD-4's version in place of the
+If a required version is not listed: unconditional STOP. Otherwise, with OD-4's version in place of the
 placeholder:
 
 ```bash
@@ -335,8 +412,26 @@ EOF
 
 ### 5.5 Preflight
 
+First record what the engine already holds. §9.3 and §10 compare with this list:
+
 ```bash
-cd ~/e3 && . ~/e3/work/lib.sh && e3_preflight
+cd ~/e3 && . ~/e3/work/lib.sh && mkdir -p "$E3_EVID/ENV"
+e3_inventory() { # <file>: containers, volumes, user-defined networks and images, one per line
+  {
+    docker container ls -a --no-trunc --format 'container {{.ID}} {{.Names}}' &&
+      docker volume ls --format 'volume {{.Name}}' &&
+      docker network ls --no-trunc --filter type=custom --format 'network {{.ID}} {{.Name}}' &&
+      docker image ls -a --no-trunc --format 'image {{.ID}} {{.Repository}}:{{.Tag}}'
+  } >"$1.raw" && LC_ALL=C sort -u "$1.raw" >"$1" && rm "$1.raw" && echo "$1: $(wc -l <"$1") lines" ||
+    { echo 'the inventory is incomplete: do not go on'; return 1; }
+}
+e3_inventory "$E3_EVID/ENV/before.txt"
+```
+
+Then the preflight:
+
+```bash
+e3_preflight
 ```
 
 `e3_preflight` (§6.1) writes `evidence/ENV/preflight.txt` and ends with `preflight: PASS` or a STOP.
@@ -349,6 +444,9 @@ It checks:
 - no Windows drive under `/mnt`, automount and interop disabled in `wsl.conf`, `~/e3` not on a
   Windows file system;
 - no container, volume, image or user-defined network yet; the decisions filled in.
+
+The last check describes a new, single-use engine. If something is there, that is an unconditional
+STOP: nothing is deleted to make the check pass.
 
 It records without judging: containerd, runc, the kernel, the cgroup version, security options, the
 commit, and the blobs of the contract, the plan, this runbook and the two Compose files.
@@ -952,12 +1050,13 @@ empty), and compares the identifiers.
 | `RepoDigests` | `ImageManifestDescriptor.digest` | Result in this run |
 |---|---|---|
 | Equal | Equal | Go on to §6.4 |
-| Different | Equal | **STOP and report.** Neither PASS nor FAIL; no PG-05 to PG-10 |
-| Any | Different | STOP and report. Not the same variant of the image; no PASS |
-| Either not available | | INCONCLUSIVE and STOP |
+| Different | Equal | **Unconditional STOP; report.** Neither PASS nor FAIL; no PG-05 to PG-10 |
+| Any | Different | Unconditional STOP; report. Not the same variant of the image; no PASS |
+| Either not available | | INCONCLUSIVE and unconditional STOP |
 
-A failed pull is a STOP. A login or network error is reported as such, not as "the digest does not
-exist".
+A failed pull is a STOP. The operator reads `pull.txt`: if the registry says that the digest does not
+exist, it is unconditional. A login or network error is reported as such, not as "the digest does not
+exist", and is a STOP for the owner's decision.
 
 ### 6.4 The entrypoint on the pulled image
 
@@ -969,16 +1068,18 @@ It exports the container's file system with `docker export` (not `docker cp`), w
 contents of volumes, and reads the archive with `tar.pl`. The archive file itself is written to
 `~/e3/work`; nothing is unpacked.
 
-| `entrypoint confirmation:` | Meaning (plan §6, §D.3 item 5) |
-|---|---|
-| `CONFIRMED` | Every path has its expected type and the hash equals PG-02's reference. PG-03's gate opens |
-| `SYMBOLIC LINK, OWNER DECIDES` | The link's target is recorded. Neither PASS nor FAIL. The run waits for the owner |
-| `DIFFERENT HASH, STOP` | The results of PG-05 to PG-10 could not be interpreted. Back to the owner |
-| `INCONCLUSIVE` | The export is incomplete, or an entry is missing, repeated or of another type. Exception A stays |
+| `entrypoint confirmation:` | Meaning (plan §6, §D.3 item 5) | The run |
+|---|---|---|
+| `CONFIRMED` | Every path has its expected type and the hash equals PG-02's reference | Goes on; `lib.sh` opens PG-03's gate |
+| `SYMBOLIC LINK, OWNER DECIDES` | The link's target is recorded. Neither PASS nor FAIL | STOP for the owner's decision |
+| `DIFFERENT HASH, STOP` | The results of PG-05 to PG-10 could not be interpreted. Back to the owner | Unconditional STOP |
+| `INCONCLUSIVE` | The export is incomplete, or an entry is missing, repeated or of another type. Exception A stays | STOP for the owner's decision |
 
-- Every outcome but `CONFIRMED` records a STOP. If the owner then decides in writing that the run goes
-  on, the operator records that decision in the report, renames `evidence/STOP` to `STOP-1` and
-  creates the empty file `evidence/gate-PG-03`. Nothing else opens the gate by hand.
+- When several outcomes are printed, the consequences of each apply, and the stricter STOP.
+- Every outcome but `CONFIRMED` halts the run. Resuming after one that allows it needs the owner's
+  documented decision (§4.5). The operator never opens the gate on their own judgment.
+- A decision to resume does not turn the outcome into `CONFIRMED` or into a PASS. By the plan, D-1's
+  second item then still needs a separate decision of the owner.
 - The decision asks for this confirmation before PG-05 to PG-10 are *interpreted*. Waiting before
   they are *run* is stricter and is a choice of this runbook [PROC].
 - It describes the file system of a container that was created from the image and never started. It
@@ -995,10 +1096,10 @@ image store.
 
 - **PASS:** each started container has such a record with both identifiers and the comparison. PASS
   means that the record is complete. Only `EQUAL` twice shows that the VPS's image was tested.
-- **INCONCLUSIVE:** an identifier was not available. The run stops.
+- **INCONCLUSIVE:** an identifier was not available. Unconditional STOP.
 - **FAIL:** a case was run whose record leaves out an identifier that was available, or the
-  comparison. That case does not count.
-- **Different digests:** STOP, as in §6.3.
+  comparison. That case does not count: STOP for the owner's decision.
+- **Different digests:** unconditional STOP, as in §6.3.
 
 This covers the one-time run only. PG-04's part about CI runs still depends on CI-03.
 
@@ -1014,6 +1115,23 @@ e3_values
 Each value is random, made for this run and stored only in `~/e3/work/values` (mode `0700`). The files
 are `0644`, as in D-5; `unreadable` is `0600`, owned by the operator's UID, which must not be 70.
 `ENV/files.txt` records types, modes, owners and sizes, no value and no hash.
+
+The tests run in the order of §8.3 to §8.8, one function at a time. **After each function, and before
+the next,** the operator reads the proposed result of every case. The function's exit status is not
+enough, because later cases can hide an earlier one:
+
+```bash
+grep -E 'proposed|STOP' "$E3_EVID/session.log"
+```
+
+| Proposed | Operator |
+|---|---|
+| PASS for every case | Next test |
+| FAIL in PG-05, PG-06, PG-07 or PG-09 | `lib.sh` has halted the run: STOP for the owner's decision (§4.3) |
+| FAIL in PG-08 | The operator halts the run (§8.6) |
+| FAIL in PG-10 | Not a FAIL of PG-10; see §8.8. Recorded for the owner. It is the last test |
+| INCONCLUSIVE | §4.4 |
+| STOP | §4.3 |
 
 ### 8.1 Test configuration
 
@@ -1093,7 +1211,7 @@ services:
 Two checks precede every start [PROC]. `render.pl` compares the case's render with the render of the
 two repository files: only the name, image, environment, secrets and, with OD-2, the restart policy
 may differ. It prints key names only. Then the created container's limits, policy, ports and network
-are read. A difference is a STOP.
+are read. A difference is an unconditional STOP.
 
 ```perl file=render.pl
 use strict; use warnings; use JSON::PP;
@@ -1158,7 +1276,7 @@ error.
 `docker update --restart=no` after the start is not a variant: it races with the first exit.
 
 Until OD-2 is decided, the preflight refuses and PG-08 and PG-09 cannot run. In variant C, if the
-control contradicts the result, the item is not PASS and goes to the owner. In every variant the
+control contradicts the result, the item is not PASS: its FAIL or INCONCLUSIVE is handled as in §8. In every variant the
 other tests keep `unless-stopped`, and their readiness check requires zero restarts.
 
 ### 8.3 PG-05: first initialization from the file
@@ -1175,7 +1293,8 @@ e3_pg05
   `PASSWORD-REQUIRED` [PROC]; no line of `Config.Env` holds `P`; `POSTGRES_PASSWORD_FILE` is the path.
 - **PASS:** all of these. **FAIL:** the container exits instead of serving, or any of them is
   contradicted. **INCONCLUSIVE:** a login is `UNCLEAR`, or the server runs without becoming ready.
-- **STOP:** FAIL. S7-D09c is not met, and an alternative needs approval (contract §4.4).
+- **STOP** (for the owner's decision)**:** FAIL. S7-D09c is not met, and an alternative needs
+  approval (contract §4.4).
 
 ### 8.4 PG-06: existing volume, same password
 
@@ -1193,7 +1312,7 @@ e3_pg06
   switch [PROC], which shows that the existing data was used.
 - **PASS:** healthy and `P` accepted at each start, on the same cluster. **FAIL:** a start fails, or
   `P` is refused. **INCONCLUSIVE:** the starting state could not be made, or a login is `UNCLEAR`.
-- **STOP:** FAIL. Stage B would break the database connection.
+- **STOP** (for the owner's decision)**:** FAIL. Stage B would break the database connection.
 
 ### 8.5 PG-07: the existing password does not change
 
@@ -1208,7 +1327,7 @@ e3_pg07
   cluster.
 - **PASS:** both, both times. **FAIL:** `Q` accepted (the password was rotated), or `P` refused.
   **INCONCLUSIVE:** as PG-06.
-- **STOP:** FAIL. PV-01 and D-4's provisioning need review.
+- **STOP** (for the owner's decision)**:** FAIL. PV-01 and D-4's provisioning need review.
 
 ### 8.6 PG-08: the variable together with the file
 
@@ -1225,8 +1344,35 @@ e3_pg08
 - **PASS:** it exits in both cases and no value is logged. **FAIL:** it starts, exits with 0, or a
   value is in the log (the log is then not saved, and LM-04 is affected). **INCONCLUSIVE:** the engine
   could not run the entrypoint, no exit was observed, or the log names no matching cause.
-- **STOP:** none by itself. If it starts, the D-3 reset cannot be relied on until the variable's
-  precedence has been read: report before Stage A.
+- **If negative (plan):** if it starts, the variable's precedence must be read before the D-3 reset can
+  be relied on. If it logs the value, LM-04 fails.
+
+**`OWNER DECISION REQUIRED` — OD-5: does a FAIL of PG-08 block the rest of the run?** The plan gives
+PG-08 no STOP, unlike PG-09, and does not say whether the tests go on. `lib.sh` follows the plan: it
+records no STOP, finishes PG-08's own cases and would then accept the next test.
+
+- *For going on:* PG-09 and PG-10 use their own volumes, networks and containers, and never set the
+  variable, so a FAIL here does not alter their state.
+- *For halting:* the entrypoint would have behaved differently from the reading that also carries the
+  expectations of PG-09 and PG-10, although its hash was confirmed. A logged value may appear in
+  their logs too. And D-3's assessment is affected.
+
+| Variant | Consequence |
+|---|---|
+| A. The FAIL ends the run | PG-09 and PG-10 stay NOT RUN. Any further test is a new run |
+| B. The FAIL halts the run, and the owner decides with the observation at hand [REC] | One more wait. The decision follows §4.5 |
+| C. The FAIL is recorded and the run goes on | All observations in one run, but the later ones rest on a reading already contradicted |
+
+**Until OD-5 is decided, the operator does what variant B says.** PG-08's own remaining cases finish,
+because the claim covers a fresh and an existing volume. If any of them is FAIL, the operator starts
+neither PG-09 nor PG-10, and records the halt:
+
+```bash
+e3_stop 'PG-08 is FAIL: waiting for the owner'
+```
+
+From then on the other functions refuse to run. The report names the case and what was observed: a
+start, an exit with 0, or a value in the log.
 
 ### 8.7 PG-09: missing file, unreadable file, directory
 
@@ -1250,7 +1396,7 @@ e3_pg09
 - **PASS:** all six combinations exit non-zero on every attempt and never start the server. **FAIL:**
   any of them serves or exits with 0. **INCONCLUSIVE:** as PG-08. For the directory, the log is read
   by a person: another visible cause makes it INCONCLUSIVE.
-- **STOP:** FAIL. A start with an unintended or empty password stops S3.
+- **STOP** (for the owner's decision)**:** FAIL. A start with an unintended or empty password stops S3.
 
 ### 8.8 PG-10: line endings
 
@@ -1263,7 +1409,7 @@ e3_pg10
 
 For each content, five logins are tried: the exact bytes `P`, `P\n`, `P\r\n`, `P\n\n` and `P\r`.
 
-| File content | Name | The plan's expectation | `initdb` reading (§2.4) | Observed |
+| File content | Name | The plan's expectation | `initdb` source reading (§2.4), not a test | Observed |
 |---|---|---|---|---|
 | `P` | `plain` | `P` | `P` | |
 | `P\n` | `lf` | `P` | `P` | |
@@ -1276,9 +1422,15 @@ For each content, five logins are tried: the exact bytes `P`, `P\n`, `P\r\n`, `P
 - **FAIL:** none: PG-10 only characterizes. If a start fails, the function's `CONTRADICTS` line and
   its proposed FAIL mean "not as any reading expects". It is recorded and goes to the owner.
 - **INCONCLUSIVE:** none or several candidates accepted, or a login is `UNCLEAR`.
-- **Afterwards:** the report compares the results with BE-11's earlier harness (contract §4.3, §8.6),
-  which ran on Windows and is not current evidence. Any difference from the plan's column goes to the
-  owner.
+- **What is observed:** the password that the whole start applied. The test cannot tell whether the
+  entrypoint or `initdb` removed a character.
+- **Interpretation: open, for the owner.** The two expectations differ for `crlf` and `cr` (§2.4). The
+  operator fills in the last column, notes for each row which expectation it agrees with, and draws no
+  conclusion about PG-10's criterion or D-13. Under the plan, a difference from its expectation goes
+  back to the owner. An agreement with the `initdb` reading is such a difference, not a confirmation
+  that settles it.
+- **Afterwards:** the report also compares the results with BE-11's earlier harness (contract §4.3,
+  §8.6), which ran on Windows and is not current evidence.
 
 ## 9. Evidence
 
@@ -1287,8 +1439,11 @@ For each content, five logins are tried: the exact bytes `P`, `P\n`, `P\r\n`, `P
 ```text
 evidence/
   session.log         every message with its UTC time
-  STOP                only after a STOP: time and reason
-  ENV/                preflight.txt, files.txt, windows.txt (the output of §5.1, added by hand)
+  STOP                only while the run is halted: time and reason
+  STOP-n, resume-n.md only after a resumption: the lifted STOP and the owner's decision (§4.5)
+  gate-*              empty; which gates were opened
+  ENV/                before.txt, preflight.txt, files.txt, after.txt, windows.txt (the output of
+                      §5.1, added by hand)
   PG-03/              pull.txt, image.txt, container.txt, export.err, entrypoint.txt, result.txt
   PG-04.txt           the identifiers of every container
   PG-05/ … PG-10/     one directory per case: result.txt, render-*.txt, config-*.txt,
@@ -1311,14 +1466,24 @@ A case's directory name gives its PG item, case, volume and policy, so each file
 
 ### 9.3 Saving
 
-After the last test or after a STOP, fill in `report.md`, then:
+After the last test or after a STOP, list what the engine holds now and compare it with the list from
+before the run:
+
+```bash
+e3_inventory "$E3_EVID/ENV/after.txt"
+echo 'gone since the start:'; LC_ALL=C comm -23 "$E3_EVID/ENV/before.txt" "$E3_EVID/ENV/after.txt"
+echo 'new since the start:'; LC_ALL=C comm -13 "$E3_EVID/ENV/before.txt" "$E3_EVID/ENV/after.txt"
+```
+
+Nothing may be gone. What is new is sorted in §10, step 1. (If the run stopped before §5.5, there is
+no `before.txt` and E3 has created nothing: skip this.) Then fill in `report.md`, and:
 
 ```bash
 e3_seal
 ```
 
-It searches the evidence for the test values and writes `SHA256SUMS`. If a value is found: do not
-copy, report. (After a STOP before §8 there are no values, and `grep` says so.) Then copy it from
+`e3_seal` searches the evidence for the test values and writes `SHA256SUMS`. If a value is found: do
+not copy, report. (After a STOP before §8 there are no values, and `grep` says so.) Then copy it from
 Windows, into a new folder that the owner names:
 
 ```powershell
@@ -1333,20 +1498,47 @@ the repository; recording a result in the plan is a separate change.
 
 Only after §9.3, and after a STOP only when the owner has decided.
 
-1. List what is there. Every container and volume must be the run's own (`e3-…`):
+In a new shell, first run `. ~/e3/work/lib.sh` and define `e3_inventory` again (§5.5).
+
+Cleanup concerns the resources of this run and nothing else. It does not empty the engine. A resource
+belongs to E3 only if it is **both** absent from `ENV/before.txt` **and** one of these:
+
+| Resource | Identified by |
+|---|---|
+| Container | The name `e3-postgres` or `e3-pg03` |
+| Volume | The name `e3-pg…_postgres` |
+| Network | The name `e3-pg…_backend` |
+| Image | The ID that the digest of §2.2 resolves to |
+
+1. Sort what is new into E3's own and unexpected:
 
    ```bash
-   docker ps -a --format '{{.Names}} {{.Status}}'; docker volume ls -q; docker network ls --filter type=custom --format '{{.Name}}'
+   cd ~/e3/work
+   img=$(docker image inspect -f '{{.ID}}' "$E3_IMAGE") || img='no image'
+   LC_ALL=C comm -13 "$E3_EVID/ENV/before.txt" "$E3_EVID/ENV/after.txt" >new.txt
+   awk -v img="$img" '
+     ($1 == "container" && $3 ~ /^e3-(postgres|pg03)$/) ||
+     ($1 == "volume" && $2 ~ /^e3-pg[0-9a-z-]+_postgres$/) ||
+     ($1 == "network" && $3 ~ /^e3-pg[0-9a-z-]+_backend$/) ||
+     ($1 == "image" && $2 == img)' new.txt >own.txt
+   echo 'own:'; cat own.txt
+   echo 'unexpected:'; LC_ALL=C comm -23 new.txt own.txt
    ```
 
-2. Remove the containers, volumes and networks of the run, then the image:
+   **Unexpected resources are not removed.** Record them, look for their origin in the evidence, and
+   report them to the owner, who decides. E3's own can still be removed.
+
+2. Remove E3's own, by the entries of `own.txt` only:
 
    ```bash
-   docker ps -aq --filter name='^/e3-' | xargs -r docker rm -f -v
-   docker volume ls -q --filter name='^e3-' | xargs -r docker volume rm
-   docker network ls -q --filter name='^e3-' | xargs -r docker network rm
-   docker image rm dhi.io/postgres@sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424
+   awk '$1 == "container" { print $2 }' own.txt | xargs -r docker container rm -f
+   awk '$1 == "volume" { print $2 }' own.txt | xargs -r docker volume rm
+   awk '$1 == "network" { print $2 }' own.txt | xargs -r docker network rm
+   if grep -q '^image ' own.txt; then docker image rm "$E3_IMAGE"; fi
    ```
+
+   No `prune`, no `--force` for the image, no filter that could match something else, and no `-v`, which
+   would also remove an unexpected anonymous volume. If a removal is refused, record it and report: something else may use the resource.
 
 3. Remove the test values and the working files:
 
@@ -1354,17 +1546,24 @@ Only after §9.3, and after a STOP only when the owner has decided.
    rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/pg03.tar
    ```
 
-4. Log out, and check that no credential is left. The count must be 0:
+4. Log out of `dhi.io`, and check that its credential is gone. The count must be 0:
 
    ```bash
-   docker logout dhi.io; grep -c '"auth"' ~/.docker/config.json
+   docker logout dhi.io; grep -c 'dhi\.io' ~/.docker/config.json
    ```
 
-5. Check that nothing is left. All four must be 0:
+5. Check the result against the lists. All three must be empty, apart from the unexpected resources
+   already reported in step 1:
 
    ```bash
-   docker ps -aq | wc -l; docker volume ls -q | wc -l; docker network ls -q --filter type=custom | wc -l; docker image ls -q | wc -l
+   e3_inventory final.txt
+   echo 'own, not removed:'; LC_ALL=C comm -12 own.txt final.txt
+   echo 'there before the run, now gone:'; LC_ALL=C comm -23 "$E3_EVID/ENV/before.txt" final.txt
+   echo 'not there before the run:'; LC_ALL=C comm -13 "$E3_EVID/ENV/before.txt" final.txt
    ```
+
+   Any other line is recorded and reported, not corrected. The lists compare identity (IDs and names),
+   not the contents or settings of a resource.
 
 6. On Windows, stop the distribution and check that the default one is unchanged:
 
@@ -1376,7 +1575,8 @@ Only after §9.3, and after a STOP only when the owner has decided.
 **The distribution is not removed.** Removing it needs the saved evidence and the owner's separate
 consent. The owner may revoke the read-only token.
 
-Steps 1 to 6 are recorded in the copy of the report, as a dated addition.
+Steps 1 to 6 and their outputs are recorded in the copy of the report, as a dated addition. The sealed
+evidence is not changed.
 
 ## 11. Report template
 
@@ -1387,7 +1587,7 @@ Steps 1 to 6 are recorded in the copy of the report, as a dated addition.
    Start commit (full SHA); blobs of the contract, the plan and this runbook (ENV/preflight.txt)
    E0a: audited commit, impact assessment or new audit
    Owner's acceptance of the runbook, P2 and P3 consents: date and scope
-   Decisions OD-1 to OD-4
+   Decisions OD-1 to OD-5 (OD-5: decided or open)
    Operator; reviewer; start and end in UTC
 2. Environment
    Required and observed versions; containerd, runc and kernel; image store and snapshotter
@@ -1399,12 +1599,14 @@ Steps 1 to 6 are recorded in the copy of the report, as a dated addition.
    | Item | Case | Observation | Evidence file | Proposed result | Owner's evaluation |
    PG-03, PG-04, PG-05, PG-06, PG-07, PG-08 (2 combinations), PG-09 (6), PG-10 (5)
    Each is PASS, FAIL, INCONCLUSIVE, STOP or NOT RUN. An item is PASS only if all its cases are.
-5. PG-10: observed, the plan's expectation, the initdb reading, BE-11's earlier harness
-6. STOPs, errors, restarts, repeats and deviations, each with its time
+5. PG-10: observed, the plan's expectation, the initdb source reading (not a test), BE-11's earlier
+   harness; which expectation each row agrees with; interpretation left to the owner
+6. STOPs with their kind (§4.3), resumptions with the owner's decision (§4.5), errors, restarts,
+   repeats and deviations, each with its time
 7. Limits (§1.2, §1.3) and anything that a result does not show
 8. Interpretation, kept apart from 4: what the results may mean for D-1
 9. Questions for the owner
-10. Cleanup: steps done, what is left
+10. Cleanup: E3's own resources removed; earlier resources still there; unexpected resources
 ```
 
 The report must not say that E3 is complete, that D-1 is closed or that an item's status has changed.
@@ -1420,12 +1622,14 @@ Those are the owner's decisions.
 | OD-2 (O-17) | The restart policy in PG-08 and PG-09 (§8.2) | C |
 | OD-3 (O-18) | Whether the existing Ubuntu distribution is stopped (§5.1) | Stop it |
 | OD-4 | The required `containerd.io` version, and what "verified" means for runc and the kernel (§5.3) | Require 2.3.6; record runc and the kernel |
+| OD-5 | Whether a FAIL of PG-08 blocks the rest of the run (§8.6). Until it is decided, the operator halts the run | B: halt, and decide with the observation at hand |
 
 ### 12.2 Acceptance and consents, each separate
 
 1. The owner's acceptance of this runbook for execution, by blob. It also covers the runbook's own
-   choices: the fixture of §8.1, the "missing" case of §8.7, waiting on §6.4 before the tests, and the
-   waiting and observation times.
+   choices: the two kinds of STOP and their causes (§4.3), the handling of INCONCLUSIVE (§4.4), the
+   fixture of §8.1, the "missing" case of §8.7, waiting on §6.4 before the tests, and the waiting and
+   observation times.
 2. E0a for this stage: an impact assessment, or a new audit, at the start commit.
 3. P2: create and configure the distribution, install Docker Engine, run the tests.
 4. P3: log in to `dhi.io` and pull the image.
@@ -1443,8 +1647,10 @@ Those are the owner's decisions.
 
 ### 12.4 Other matters for the owner
 
-- **PG-10 and `initdb`** (§2.4): whether the plan's expectation is annotated before the run. The run
-  does not depend on it.
+- **PG-10 and `initdb`** (§2.4), **unresolved:** how PG-10's observations are interpreted when they
+  differ from the plan's expectation, and whether the plan's expectation, PG-10's criterion or D-13's
+  rationale needs a change. The test can be run without an answer; its result cannot be evaluated
+  without one.
 - **Not decided here:** G5, E3 mode 1, PG-11, PV-09, and the PostgreSQL parts of E2 and E6.
 
 ### 12.5 Limits of this runbook
@@ -1452,8 +1658,9 @@ Those are the owner's decisions.
 - Its commands have not been run on a real Docker Engine, on Compose v5.6.0 or in WSL. While it was
   written, the functions ran against a stand-in for `docker`, and the Perl helpers on synthetic
   archives and JSON. That shows their logic, not the engine's behaviour, and not that the
-  `--format` templates are accepted. An error in a command gives INCONCLUSIVE and goes back to
-  review; it is not fixed on the spot.
+  `--format` templates are accepted. An error in a command makes the item INCONCLUSIVE. It is not
+  fixed on the spot: if the command would have to be changed, that is an unconditional STOP (§4.3), and
+  the runbook goes back to review.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
 - A failing container is observed for 20 s. That shows no start within that time, not for ever.
 - The operator's shell functions propose results from text patterns. The saved logs and outputs are
