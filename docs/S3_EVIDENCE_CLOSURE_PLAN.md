@@ -459,10 +459,11 @@ Three evidence modes, kept apart:
 2. **Read-only inspection on the VPS** (P4). It establishes identity only (PG-01, PG-02) and proves
    no behaviour.
 3. **Runtime tests of the exact VPS image:** PG-05 to PG-10 on the image identified by PG-01's
-   digest. By the owner's decision on G3 (§9.6) they may run once off the VPS, on an isolated Linux
-   Docker Engine, on that digest, pulled by digest (PG-03). The environment of that run and its STOP
-   on a digest mismatch are decided too (§9.6, the decisions of 2026-12-25). Tests on the VPS (P5)
-   would need a separate decision. D-1 closes only with this mode (contract line 275).
+   digest. By the owner's decision on G3 (§9.6) they may run once off the VPS, on that digest, pulled
+   by digest (PG-03). They run in the single-use WSL test environment that the owner accepted on
+   2026-12-25, with the limitations recorded in §9.6: it is separate, but not fully isolated. A
+   digest mismatch means STOP (§9.6). Tests on the VPS (P5) would need a separate decision. D-1
+   closes only with this mode (contract line 275).
 
 **When E3 closes D-1.** E3 counts as complete, as the stage that closes D-1, only when the runtime
 tests of mode 3 have run on the exact VPS image: PG-01 to PG-10, with PG-04's comparison of the
