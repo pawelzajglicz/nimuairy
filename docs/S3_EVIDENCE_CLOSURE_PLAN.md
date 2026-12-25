@@ -3757,8 +3757,8 @@ tried on a daemon]:
 
 | Result | When |
 |---|---|
-| COMPLETE | All of these: RC-0 as expected; every exit status 0; one line `component=runc` with a version and a commit; `DefaultRuntime=runc`; `RuncCommit` equal to RC-1's commit; one resolved file in RC-3b; its version and commit equal to RC-1's; the file owned by `containerd.io`, whose status is `ii`; and the runtime's path linked to that file, as below |
-| INCONCLUSIVE | A required value is missing, or is `N/A`; an exit status is not 0, or a check was not run; RC-3b gives several files or `NOT RESOLVED`; the file belongs to no package or to another one; the runtime's path cannot be linked to the file |
+| COMPLETE | All of these: RC-0 as expected; every exit status 0; one line `component=runc` with a version and a commit; `DefaultRuntime=runc`; `RuncCommit` equal to RC-1's commit; one resolved file in RC-3b; its version and commit equal to RC-1's; RC-3d with exit status 0 and exactly one result, which names `containerd.io` as the file's only owner; the status of `containerd.io` in RC-3e is `ii`; and the runtime's path linked to that file, as below |
+| INCONCLUSIVE | A required value is missing, or is `N/A`; an exit status is not 0, or a check was not run; RC-3b gives several files or `NOT RESOLVED`; RC-3d fails, or names no owner, several owners, an owner other than `containerd.io`, or gives an ambiguous result; the runtime's path cannot be linked to the file |
 | STOP, the owner decides | RC-0 not as expected; a default runtime other than `runc`; versions or commits that contradict each other; anything unforeseen |
 
 *Linking the runtime's path to the file of RC-3:*
