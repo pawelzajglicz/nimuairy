@@ -3321,7 +3321,8 @@ not limited to E7a: this consent covers exactly one session outside E7a.
   stopping or creating a container; a change of configuration; a registry operation or the pull of an
   image; a run of E3 mode 3. It is no P2, P3, P5 or P6 consent, and no consent for an E7a session.
 - *One session.* Another session needs its own P4 consent, whatever the result of this one.
-- *Not carried out* when this was recorded.
+- *Not carried out* when this was recorded. The session took place later on 2026-12-25 (§9.6), so this
+  consent is used.
 
 ### 7.2 What consent to this plan covers
 
@@ -3604,7 +3605,7 @@ only the one-time run before implementation.
   | Component | Rule |
   |---|---|
   | `containerd.io` | Read in WSL and compared with the version read on the VPS: 2.3.6 (CO-08), as a package `2.3.6-1~ubuntu.24.04~noble` in the raw output of the session of 2026-12-21. A difference is a STOP and needs the owner's decision |
-  | runc | Read in WSL and recorded. No baseline from the VPS is accepted and none may be assumed, so conformity cannot be confirmed: STOP before the tests, until the conditions below are met |
+  | runc | Read in WSL and recorded. Baseline from the VPS, accepted by the owner on 2026-12-25: `1.5.1`, commit `v1.5.1-0-g8f2685a4` (end of this section). Its conformity in WSL is not decided yet: STOP before the tests, until the conditions below are met |
   | Kernel | Read in WSL and recorded for information. Conformity with the VPS's kernel is not required |
 
   The operator never chooses another version, and never judges runc to be conforming.
@@ -3614,7 +3615,8 @@ only the one-time run before implementation.
     conforms to it. Until all of that is done, E3's tests do not start. Neither the operator nor
     Claude Code can lift the STOP.
     The method for the reading is at the end of this section. The owner accepted it on 2026-12-25 and gave
-    P4 consent for one session (§7.1). The reading itself is still to be made.
+    P4 consent for one session (§7.1). The reading was made on the same day, and the owner
+    accepted its version as the baseline. The conformity of the version in WSL is still open.
   - *E7a's session of 2026-12-21 gives no baseline.* The preserved material holds no reading of runc,
     and the commands recorded in it do not print its version. That does not prove that no reading was
     made. The version is not derived from the `containerd.io` package.
@@ -3682,7 +3684,8 @@ accepted when this was written. They concern only the one-time run before implem
   runbook, and they give no P2, P3, P4, P5, P6 or G1 consent.
 
 **The method for reading runc's version on the VPS** (OD-4, E0a-07). **ACCEPTED by the owner on 2026-12-25;
-not carried out yet.** Two separate decisions of that day:
+carried out once on the same day** (the result follows the method). Two separate decisions came before the
+session:
 
 - *The method.* The owner accepted RC-0 to RC-3 for OD-4 and E0a-07: exactly the commands and the evaluation
   criteria below, as they stand on `master` at `88f3035b004bd4e5d0b24e05cfda2246ed7a8cbb`, the merge of
@@ -3690,9 +3693,9 @@ not carried out yet.** Two separate decisions of that day:
   acceptance alters none of them. The limits on what the readings show are part of the accepted method.
 - *The session.* The owner gave P4 consent for one session with these commands only. Its scope is in §7.1.
 
-Neither decision closes E0a-07 or accepts a version of runc. E0a-07 stays OPEN until the session has been
-carried out, its evidence has been evaluated, and the owner has separately accepted the version read as
-the baseline. OD-4's comparison with the version in WSL stays required.
+This records the position before the session. Neither decision closes E0a-07 or accepts a version of runc.
+E0a-07 stays OPEN until the session has been carried out, its evidence has been evaluated, and the owner
+has separately accepted the version read as the baseline. OD-4's comparison with the version in WSL stays required.
 
 *Conditions.*
 
@@ -3800,6 +3803,38 @@ under `Documents\Nimuairy\S3` on the owner's computer, with the SHA-256 of each 
 version as the baseline. Only then can the conformity of the version in WSL be decided, after the
 preflight of E3 mode 3, as OD-4 requires. Every other limit of OD-4 stays. D-1 stays OPEN, S3 stays
 Deferred, and the runbook of E3 mode 3 stays a draft, not ready for execution.
+
+**The reading of runc's version: session of 2026-12-25, COMPLETE; the baseline is accepted** (OD-4, E0a-07).
+The operator ran RC-0 to RC-3 once on the VPS, under the P4 consent of §7.1, which is used.
+
+| | [VPS] |
+|---|---|
+| Account and host | `deploy`, in the group `docker`; `sandra183` |
+| Start of each block (UTC) | RC-0 21:19:04, RC-1 21:19:31, RC-2 21:19:48, RC-3 21:20:04 |
+| RC-0 | As expected |
+| RC-1 | Engine 29.8.2; `runc` version `1.5.1`, commit `v1.5.1-0-g8f2685a4` |
+| RC-2 | `DefaultRuntime=runc`; `RuncCommit` `v1.5.1-0-g8f2685a4`; the runtime's path is the relative `runc` |
+| RC-3 | One resolved file, `/usr/bin/runc`: version `1.5.1`, commit `v1.5.1-0-g8f2685a4`; its only owner is `containerd.io`, `2.3.6-1~ubuntu.24.04~noble`, status `ii` |
+| Exit statuses | All 0 |
+
+- *Commands.* As echoed in the output, the four blocks are byte-identical to those above.
+- *Evidence.* Outside the repository, in `Documents\Nimuairy\S3\RC-2026-12-25` on the owner's computer: the
+  raw output (SHA-256 `b683c8128690e9953f9ea8c0cacbb7ecc1eed32ad4e3c4837e9e8076dbc35933`), the same text by
+  block, a register, and `SHA256SUMS` (SHA-256
+  `6b5ca75f2e6c40e007a31aabfa287a47c06324888282df2a4c127707c028f986`). The register was written before the
+  decisions below and calls them open.
+- *The owner's decisions of 2026-12-25,* two separate ones:
+  1. the session is evaluated as COMPLETE;
+  2. runc `1.5.1`, commit `v1.5.1-0-g8f2685a4`, is accepted as the baseline from the VPS for OD-4.
+- *Limitations.* The version and the commit are linked, but it is not shown that the daemon runs this very
+  file. RC-1 and RC-2 are not independent confirmations. The reading holds for the time of the session: it
+  does not show which version started the containers that were already running.
+- *E0a-07.* The conditions that this section set for it are met. Its formal closing is the owner's decision
+  and is not recorded here.
+- *What stays.* OD-4's STOP before E3's tests: the version in WSL is still to be read, and the owner decides
+  whether it conforms to the baseline. The other conditions of E3 mode 3 stay, D-1 stays OPEN and S3 stays
+  Deferred. The decisions are no P2, P3, P4, P5 or P6 consent and do not accept the runbook of E3 mode 3 for
+  execution.
 
 ### 9.7 Acceptance criteria and their evidence
 
