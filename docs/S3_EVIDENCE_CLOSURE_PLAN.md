@@ -3029,6 +3029,17 @@ consent to documentation, not to an operation: it authorizes no WSL or Docker en
 installation of Docker, no login to `dhi.io`, no pull, no run of PG-03 or PG-05 to PG-10, and no
 Stage A or Stage B work, and it gives neither P2 nor P3 consent.
 
+OD-1 covers no other file. At the owner's separate request of 2026-12-25, one more file was added
+without G1: `scripts/s3-e3-mode3-p2-engine-tests.sh`, the tests of that runbook's shell functions
+against a stand-in for `docker`. They cover D1 and D2 (runbook §12.4), OD-5, and the rule that no
+Docker operation follows a STOP. The script runs only on the runbook whose SHA-256 it names.
+Three things are separate:
+
+- *Prepared.* The script is in the repository, and its syntax was checked. No test has run.
+- *P2 tests.* Running the script needs the owner's own P2 consent. This paragraph is not that consent.
+- *Verification on a real engine.* A pass of the script would show only the logic of the functions.
+  How Docker Engine, Compose and WSL behave is observed only in E3's run, with its own consents.
+
 ### 7.2 What consent to this plan covers
 
 Consent to prepare this plan covers P1 reading only. It covers no activity of P2 to P6.
