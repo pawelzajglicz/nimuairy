@@ -3155,9 +3155,9 @@ points that the decision on G3 above left open: the environment, and a registry 
 while the platform manifest is equal. The owner chose variant A in both. They concern only the
 one-time run before implementation, PG-03 and PG-05 to PG-10.
 
-- **Decision 1, the environment.** A new, single-use Ubuntu 24.04 distribution in WSL 2 with a native
-  Linux Docker Engine, without Docker Desktop. Its versions are those read on the VPS in E7a's
-  session of 2026-12-21 (CO-08, PG-01e) [VPS]:
+- **Decision 1, the environment.** A new, single-use Ubuntu 24.04 distribution in WSL 2 with a
+  native Linux Docker Engine, without Docker Desktop. Its versions are those read on the VPS in
+  E7a's session of 2026-12-21 (CO-08, PG-01e) [VPS]:
 
   | Component | Required |
   |---|---|
@@ -3183,8 +3183,8 @@ one-time run before implementation, PG-03 and PG-05 to PG-10.
      logging out.
   10. The distribution is removed only after the evidence is saved, and with the owner's separate
       consent.
-- **The environment's limits.** It is a single-use, separate WSL test environment with a native Linux
-  Docker Engine. It is not a fully isolated environment.
+- **The environment's limits.** It is a single-use, separate WSL test environment with a native
+  Linux Docker Engine. It is not a fully isolated environment.
   - A separate WSL distribution is equivalent neither to a separate virtual machine nor to full
     system isolation. WSL distributions share the kernel and part of WSL's infrastructure.
   - Disabling the integration with Windows limits the access to Windows resources. It does not
