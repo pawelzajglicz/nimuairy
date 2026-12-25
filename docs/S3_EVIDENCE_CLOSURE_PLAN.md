@@ -459,9 +459,11 @@ Three evidence modes, kept apart:
 2. **Read-only inspection on the VPS** (P4). It establishes identity only (PG-01, PG-02) and proves
    no behaviour.
 3. **Runtime tests of the exact VPS image:** PG-05 to PG-10 on the image identified by PG-01's
-   digest. By the owner's decision on G3 (§9.6) they may run once off the VPS, on an isolated Linux
-   Docker Engine, on that digest, pulled by digest (PG-03). Tests on the VPS (P5) would need a
-   separate decision. D-1 closes only with this mode (contract line 275).
+   digest. By the owner's decision on G3 (§9.6) they may run once off the VPS, on that digest, pulled
+   by digest (PG-03). They run in the single-use WSL test environment that the owner accepted on
+   2026-12-25, with the limitations recorded in §9.6: it is separate, but not fully isolated. A
+   digest mismatch means STOP (§9.6). Tests on the VPS (P5) would need a separate decision. D-1
+   closes only with this mode (contract line 275).
 
 **When E3 closes D-1.** E3 counts as complete, as the stage that closes D-1, only when the runtime
 tests of mode 3 have run on the exact VPS image: PG-01 to PG-10, with PG-04's comparison of the
@@ -3148,6 +3150,74 @@ separate from D-11's CI job. The contract now records it (§4.4, §8.5).
   among what a stage needs, record the position before this decision.
 - **E0a.** The contract is an input of the impact assessment (§6). This decision changes it and this
   plan, so the later stages need an assessment of that difference. This record does not make it.
+
+**The owner's decisions on E3 mode 3's one-time run,** of 2026-12-25. They settle the first two
+points that the decision on G3 above left open: the environment, and a registry digest that differs
+while the platform manifest is equal. The owner chose variant A in both. They concern only the
+one-time run before implementation, PG-03 and PG-05 to PG-10.
+
+- **Decision 1, the environment.** A new, single-use Ubuntu 24.04 distribution in WSL 2 with a
+  native Linux Docker Engine, without Docker Desktop. Its versions are those read on the VPS in
+  E7a's session of 2026-12-21 (CO-08, PG-01e) [VPS]:
+
+  | Component | Required |
+  |---|---|
+  | Docker Engine and CLI | `5:29.8.2-1~ubuntu.24.04~noble` |
+  | Docker Compose | `5.6.0-1~ubuntu.24.04~noble` |
+  | Image store | containerd |
+  | Snapshotter | `overlayfs` |
+
+  Its conditions:
+  1. The new distribution does not interfere with the user's existing Ubuntu distribution.
+  2. Docker Desktop is off during the whole configuration and all tests.
+  3. The test files are in the distribution's Linux file system.
+  4. The automatic mounting of Windows drives and the running of Windows programs are disabled.
+  5. The test containers use an internal network, with no published port.
+  6. Before the tests, the versions of Engine, CLI, Compose, containerd and runc, the kernel's
+     version, and the types of the image store and the snapshotter are recorded and verified.
+  7. If a required version or setting does not match: STOP. Nobody chooses other versions or changes
+     the environment on their own.
+  8. The test configuration keeps the required properties, among them the volume's path, the
+     healthcheck, the limits and the image by the required digest. The contract requires the image's
+     identity (§4.4); the other three come from `compose.yaml` and `compose.prod.yaml`.
+  9. The owner logs in to `dhi.io`, with a read-only token. After the tests, the login is removed by
+     logging out.
+  10. The distribution is removed only after the evidence is saved, and with the owner's separate
+      consent.
+- **The environment's limits.** It is a single-use, separate WSL test environment with a native
+  Linux Docker Engine. It is not a fully isolated environment.
+  - A separate WSL distribution is equivalent neither to a separate virtual machine nor to full
+    system isolation. WSL distributions share the kernel and part of WSL's infrastructure.
+  - Disabling the integration with Windows limits the access to Windows resources. It does not
+    create a full security boundary.
+  - The results do not reproduce the VPS's kernel, its LXC configuration or its UID mapping, and
+    verify none of them. The separate checks stay required by the contract.
+  - Where the decision on G3 and contract §4.4 speak of an isolated Linux Docker Engine, the owner
+    accepted this environment for the one-time run, with these limits.
+- **Decision 2, a digest mismatch: STOP and report.** For the one-time run:
+  - If the registry digest of the pulled image differs from the one that PG-01 requires, the run
+    stops, even when the platform manifest is equal. PG-05 to PG-10 are not started.
+  - A report gives the identifiers observed, the configuration and the circumstances. Any further
+    interpretation needs a separate decision by the owner.
+  - A required identifier that is missing means INCONCLUSIVE and STOP.
+  - An equal platform manifest gives neither an automatic PASS nor consent to go on with the tests.
+- **CI-03 is not affected.** In its runs different digests can be acceptable with a documented
+  comparison, as the contract requires (§4.4).
+- **PG-03's criteria are not changed.** A different registry digest with an equal platform manifest
+  is still neither a PASS nor a failure by itself. The decision only settles that the one-time run
+  stands still until the owner has decided.
+- **What the decisions are not:**
+  - P2 consent to create the distribution, or to install or configure Docker Engine;
+  - P3 consent to log in to `dhi.io` or to pull an image;
+  - consent to run PG-03 or PG-05 to PG-10;
+  - P5 consent or G1.
+- **Not decided:** G5, which the availability of Compose 5.6.0 as a package does not close; E3 mode
+  1; PG-11; and the PostgreSQL tests in E2 and E6.
+- **Unchanged:** D-1 stays open and S3 stays Deferred. No stage starts, E3 included. The contract,
+  every evidence status, the criteria of the tests and the order of the stages are as before.
+- **What E3 mode 3 still needs:** a new E0a and the owner's consents to P3 with P2. The decision on
+  G3 above and the impact assessment after PR #216 (§6) call these two points open: they record the
+  position before these decisions.
 
 ### 9.7 Acceptance criteria and their evidence
 
