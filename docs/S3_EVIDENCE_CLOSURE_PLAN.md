@@ -484,6 +484,93 @@ was read-only. Its record below comes from the audit's commands and report of 20
 - **Limited independence.** The assistant that made this audit also prepared most of the changes
   audited.
 
+This records the position at `c23b88b`. What changed later is in the record of the audit at `3a9fe70`, next.
+
+E0a of 2026-12-25 at `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`, the merge of PR #230 (§6),
+accepted by the owner on 2026-12-25 as PASS WITH RECORDED EXCEPTIONS: E0a-15 and E0a-16 below. The audit
+was read-only. Its record below comes from the audit's commands and report of 2026-12-25, 21:33:55 to
+21:35:30 UTC, and from a read-only follow-up on E0a-16 and the P2 archives, 21:40:59 to 21:42:04 UTC and
+shortly after. Both are kept in the session record of the assistant that made them and not in the
+repository:
+
+- **Repository state.** Branch `master`; HEAD `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`, equal to
+  `origin/master` after `git fetch origin` and to the remote `master` (by `git ls-remote`). Working
+  tree clean at the start and at the end; no stash at the start.
+- **Since `c23b88bf06b0d23e8ff2059a763d4c530bb802e8`.** PR #226 to PR #230, all merged, changed this plan
+  only, to blob `0662d77a58e040d217bee03f936db4397bafc132`. `git diff --check` between the two commits
+  exits 0. What each changed is in the impact assessment after PR #230 (§6).
+- **Checks,** all PASS:
+  - this plan's register: 81 items with unique IDs and the statuses that they had at `c23b88b`, every item
+    ID and gate resolving to an entry, 21 rows in §9.7 for the contract's 21 criteria, D-1 to D-15 in §5;
+  - the runbook of E3 mode 3, blob `ef5f413bafcc2cdbeaebf1106a01da6c68e32905`, and the script of its P2
+    tests: unchanged since `c23b88b`. The runbook's SHA-256 is the one that the script names;
+  - the syntax of the runbook's 22 Bash blocks, its three Perl helpers and the P2 script;
+  - the image's two digests and the entrypoint's SHA-256 in the runbook, and the versions of Engine, CLI,
+    Compose and `containerd.io` that it requires, against the raw output of E7a's session of 2026-12-21;
+  - the runc baseline in OD-4 (§9.6) against the raw output of the session of 2026-12-25. The accepted
+    commands and criteria of RC-0 to RC-3 are unchanged since `88f3035`;
+  - the SHA-256 sums of the saved material of both sessions and of the P2 run of `261f8e9`.
+- **Findings, as the owner decided them on 2026-12-25:**
+
+  | Finding | Status | Limitation or reason |
+  |---|---|---|
+  | E0a-07 | CLOSED | The owner's earlier decision of 2026-12-25 (§9.6) stands |
+  | E0a-15 | RECORDED EXCEPTION, unchanged | As in the record of the audit at `c23b88b` |
+  | E0a-16, new, minor | RECORDED EXCEPTION | The runbook says that runc has no accepted baseline and that P4 was not given. The decision is below |
+
+- **E0a-16, the owner's decision.** The runbook of E3 mode 3 (blob
+  `ef5f413bafcc2cdbeaebf1106a01da6c68e32905`) says in §5.3, §12.1 and §12.2 item 5 that runc has no
+  accepted VPS baseline and that P4 was not given. This was written before the session of 2026-12-25. This
+  plan prevails (§9.6, OD-4; §7.1).
+  - *The exception.* The owner was shown this difference and accepted it as a limited documentation
+    exception. For these statements only, the "stop and report" of the runbook's §2.1 is met by this
+    record, and they cause no further STOP. The runbook is not corrected now; the statements are to be
+    corrected at its next justified change.
+  - *Its limits.* The exception waives no other STOP and covers no other difference. OD-4's STOP after the
+    preflight in WSL stays: the owner still decides whether the version of runc read there conforms to the
+    baseline. The exception does not accept the runbook for execution, does not permit E3 to start, and
+    is no P2, P3, P4, P5 or P6 consent.
+  - *Why the runbook stays as it is.* The difference is one of fact, not of a rule, a command or a
+    criterion, and no function of the runbook relies on it. A correction would change the runbook's
+    SHA-256, which the P2 script names and the P2 result covers.
+- **The archive of the P2 run of `261f8e9`.** Two files have the name
+  `E3-P2-2026-12-25-pr225-correction.zip`. The owner confirmed the first as the canonical archive:
+
+  | | Canonical: inside the output folder | Beside the output folder |
+  |---|---|---|
+  | Path | `C:\Users\pawel\Documents\Nimuairy\S3\E3-P2-2026-12-25-pr225-correction\E3-P2-2026-12-25-pr225-correction.zip` | `C:\Users\pawel\Documents\Nimuairy\S3\E3-P2-2026-12-25-pr225-correction.zip` |
+  | Size in bytes | 2408884 | 3337469 |
+  | SHA-256 | `e6e16e898f486951e086d522ea5f2407403f8f1f82ea196ae1ca5d5e0d9d7529`, the one in §7.1 | `fd456140a6fa66730310327ba03bcdef82f295ac60f7a7a6d3a4a55613be0a87` |
+  | Regular files | 4337 | 4338 |
+
+  - *Comparison.* Both were unpacked and compared by path, size and SHA-256 of every regular file, and by
+    the list of folders. The second holds everything under a parent folder, and the canonical archive
+    itself. Nothing else differs. Who made the second, and why, was not established.
+  - *Covered by the manifest.* `SHA256SUMS` lists 4336 files. All of them match in both archives and in the
+    output folder. It does not list itself; its own SHA-256, in §7.1, is the same in all three.
+  - *Not covered by the manifest.* The named pipe `harness/z03-file-not-searched/e3/evidence/pipe`, which
+    the negative test `z03` creates on purpose. The archives hold it as `pipe.lnk`. It was compared
+    separately: its bytes are the same in both archives and in the folder (SHA-256
+    `e748b354824d80c06ffe5d645c75f243179f07daea33486470862d99570c1c23`). That shows that the three copies
+    agree, not that the manifest covers it.
+  - Both archives are kept.
+- **Impact.** E0a holds for every later stage that starts from this commit. The stages' other conditions
+  stay (§6). For E3 mode 3 still needed are: the owner's acceptance of the runbook for execution, by blob
+  `ef5f413bafcc2cdbeaebf1106a01da6c68e32905`; separate P2 and P3 consents for the run; and, after the
+  preflight, the owner's decision on the conformity of runc in WSL.
+- **What the acceptance is not:** an acceptance of the runbook for execution, which stays a draft for
+  review and not ready for execution; consent to start E3; P2, P3, P4, P5 or P6 consent. It does not close
+  D-1, which stays OPEN, and does not resume S3, which stays Deferred.
+- **Limits of the evidence:**
+  - the contract and the unchanged parts of the runbook were not read again in full;
+  - neither the P2 script nor any function of the runbook was run, and neither Docker, WSL, `dhi.io` nor
+    the VPS was used. In a real environment no function of the runbook has been run;
+  - the result holds for this commit only.
+- **PR #230's procedure.** It was squash-merged while the check `security-result` had failed, because of
+  the image scan of the backend: two known findings, deferred by the owner. The tree of `3a9fe70` equals
+  that of its head, `2c7b55b`.
+- **Limited independence.** The assistant that made this audit also prepared the changes audited.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
@@ -583,8 +670,8 @@ of its reading (E7a, §6).
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
-**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-25, at `c23b88b`,
-after PR #225 (§3). E0b's GitHub reads,
+**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-25, at `3a9fe70`,
+after PR #230 (§3). E0b's GitHub reads,
 CO-10's indirect reading and PV-03, were done on 2026-12-21, and E0b passed (§6). The owner
 evaluated CO-10's reading of one CI run PASS, and the item CO-10 is PARTIALLY VERIFIED; PV-03 is
 VERIFIED. Then E7a (read-only VPS
@@ -1784,8 +1871,13 @@ its result, and the repository state when a later stage starts.
     that it checked (§3). It covers no later commit: the change that records it here is a difference
     after it.
   - 2026-12-25: `c23b88bf06b0d23e8ff2059a763d4c530bb802e8`, the merge of PR #225, accepted by the
+    owner as PASS WITH RECORDED EXCEPTIONS (§3). It was the latest audited commit recorded until the
+    audit at `3a9fe70` below. For later stages it supersedes the audit at `3bc5de4`, within the scope
+    that it checked (§3). It covers no later commit: the change that records it here is a difference
+    after it.
+  - 2026-12-25: `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`, the merge of PR #230, accepted by the
     owner as PASS WITH RECORDED EXCEPTIONS (§3). It is the latest audited commit recorded. For later
-    stages it supersedes the audit at `3bc5de4`, within the scope that it checked (§3). It covers no
+    stages it supersedes the audit at `c23b88b`, within the scope that it checked (§3). It covers no
     later commit: the change that records it here is a difference after it.
 - **The E0a planned before E7a.** When this paragraph was added, it planned one new E0a of the
   then-current `master` commit after its merge. That E0a is the audit of 2026-12-20 at `01a388e`
@@ -2711,11 +2803,44 @@ were recorded.
   difference from `94b5564` is this record, the results above stand, including those that require a
   new E0a.
 
+**Impact assessment of 2026-12-25 after PR #230, for E3 mode 3.** It applies the rules above to the start
+of E3 mode 3 only. It is not a new E0a. It was made before the audit at `3a9fe70`, when the latest audited
+commit was `c23b88b`, and it is the reason for that audit.
+
+- **The commits.** The latest audited commit then: `c23b88bf06b0d23e8ff2059a763d4c530bb802e8`, the merge of
+  PR #225. The commit assessed: `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`, the merge of PR #230, equal to
+  `origin/master` after a fetch, with a clean working tree.
+- **The differences covered.** `git diff --name-status` lists one modified file, this plan, and
+  `git diff --check` exits 0. By merge:
+
+  | PR | What it changes | Effect on E3 mode 3 |
+  |---|---|---|
+  | #226 | The record of the audit at `c23b88b` and of the decisions on its findings | None |
+  | #227 | The proposed method RC-0 to RC-3 (§9.6) | None: it authorized nothing yet |
+  | #228 | The owner criterion of RC-3d | None: it concerns the evaluation of that session only |
+  | #229 | The acceptance of the method, and P4 consent for one session (§7.1) | None directly: E3 needs P2 and P3 |
+  | #230 | The result of the session, the runc baseline in OD-4, and the closing of E0a-07 (§9.6) | It changes a condition on which E3 mode 3 relies |
+
+- **Unchanged:** the contract, the runbook of E3 mode 3 and the script of its P2 tests, the E7a runbook and
+  its harness, the code, the Compose files and the workflows; in this plan §5, §7.3, §8, §9.1, §9.7 and
+  §10.
+- **Its result: NEW E0a REQUIRED.** OD-4 decides on the STOP before E3's tests. PR #230 changed its rule for
+  runc from no accepted baseline to a named version and commit. The change helps the stage, but the rules
+  above make no exception for that.
+- **What followed.** The owner accepted this assessment on 2026-12-25, chose to leave the runbook as it is
+  (E0a-16, §3) and asked for the new E0a. That is the audit at `3a9fe70` (§3).
+- **Who made it.** Claude Code (Claude Opus 5.6), in the owner's session, with read-only `git` and `gh`
+  commands. It also prepared the changes assessed, so its independence is limited.
+- **What it does not do.** It covers no other stage. It gives no consent or permission, P2 to P6 included,
+  starts no stage, and changes no status, criterion or gate.
+- **The impact of this record.** The change that adds this assessment and the audit at `3a9fe70` is a
+  difference after the audited commit. It is assessed before E3 mode 3 starts, as set out above.
+
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
-| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20, twice on 2026-12-21 and three times on 2026-12-25, the latest at `c23b88b` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
+| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20, twice on 2026-12-21 and four times on 2026-12-25, the latest at `3a9fe70` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
 | E0b GitHub reads. **Done** on 2026-12-21, PASS: the owner evaluated CO-10's reading of one CI run PASS, the item CO-10 staying PARTIALLY VERIFIED, and PV-03 PASS, the item VERIFIED (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
