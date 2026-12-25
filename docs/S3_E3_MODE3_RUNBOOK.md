@@ -8,7 +8,8 @@ no status: E3 has not started, D-1 stays open and S3 stays `Deferred`.
 **Prepared:** 2026-12-25, against the repository at `8099faf2d2d679925aef5575a134f25d11251892`.
 
 **Corrected:** 2026-12-25, after a review of the revision at
-`315cf2ddb38021b5b1719c19c8cc3feaff8e462d`. The correction changes no decision of the owner.
+`315cf2ddb38021b5b1719c19c8cc3feaff8e462d`. The correction changes no decision of the owner. It applies
+D1 and D2, decided by the owner on the same day (§12.4).
 
 **Not a consent.** Preparing, reviewing or merging this document is no P2, P3, P4, P5 or G1 consent
 and no acceptance of the runbook for execution.
@@ -1105,18 +1106,65 @@ e3_logs() {
     echo 'unread: not saved' >"$out.unread"; e3_doubt "$1: the log could not be saved"; return 1
   fi
 }
-e3_start() { # <step>: starts the created container and waits until it serves
-  e3_due start "$1" || return
-  docker start "$E3_CID" >/dev/null 2>"$E3_DIR/start-$1.err" || { e3_doubt "$1: docker start failed"; return 1; }
-  e3_ready "$1"
+# D2: whether the engine reports an OOM or an error of its own for the container since <time>. Prints
+# FOUND, none or UNREADABLE, then what was read. A successful restart clears OOMKilled and Error, and
+# a failed one has no event of its own. So "none" also needs one start event for each start that
+# RestartCount implies: a gap means a failed start, or events that the engine no longer keeps.
+e3_engine() { # <since, in epoch seconds>
+  local i x before after events status count ooms=UNREADABLE starts=UNREADABLE want=unknown found= out
+  for ((i = 0; i < 5; i++)); do # until the state is the same before and after the events were read
+    before=$(e3_engine_state)
+    events=$(docker events --since "$1" --until "$(date +%s.%N)" --filter type=container --filter event=oom \
+      --filter event=start --filter "container=$E3_CID" --format 'event={{.Action}}') || events=UNREADABLE
+    after=$(e3_engine_state)
+    for x in "$before" "$after"; do # kept, even if the next reading no longer shows it
+      if [[ $x == *' oom=true '* ]] || [[ $x != UNREADABLE && $x != *'error=[]' ]]; then found=$x; fi
+    done
+    [[ $events != *event=oom* ]] || found=${found:-oom event}
+    [ "$before" != "$after" ] || break
+    sleep 0.2
+  done
+  if [ "$events" != UNREADABLE ]; then
+    ooms=$(grep -c '^event=oom$' <<<"$events") starts=$(grep -c '^event=start$' <<<"$events")
+  fi
+  if [ "$after" != UNREADABLE ]; then
+    read -r status count x <<<"$after"
+    case $status in running | exited) want=$((count + 1)) ;; restarting) want=$count ;; esac
+  fi
+  out="oom events=$ooms; start events=$starts, expected=$want; state=$after"
+  if [ -n "$found" ]; then out="FOUND ($out; seen=$found)"
+  elif [ "$before" = "$after" ] && [ "$ooms" = 0 ] && [ "$starts" = "$want" ]; then out="none ($out)"
+  else out="UNREADABLE ($out)"; fi
+  echo "${out//$'\n'/ }"
 }
-e3_ready() {
-  local rc
+e3_engine_state() {
+  local s # captured first: a failed inspect can still print something
+  s=$(docker container inspect -f '{{.State.Status}} {{.RestartCount}} oom={{.State.OOMKilled}} error=[{{.State.Error}}]' "$E3_CID") || s=UNREADABLE
+  echo "$s"
+}
+e3_start() { # <step>: starts the created container and waits until it serves
+  local since
+  e3_due start "$1" || return
+  since=$(date +%s)
+  docker start "$E3_CID" >/dev/null 2>"$E3_DIR/start-$1.err" || { e3_doubt "$1: docker start failed"; return 1; }
+  e3_ready "$1" "$since"
+}
+e3_ready() { # <step> <time before the start, in epoch seconds>
+  local rc cause=none
   e3_wait; rc=$?
   e3_logs "$1"
   case $rc in
     0) ;;
-    2) e3_bad "$1: the container exited instead of serving" ;;
+    2) # D2 covers PG-05 to PG-09, not PG-10. After a STOP the engine is not asked any more.
+      if [ "$E3_PG" != PG-10 ]; then
+        if [ -n "${E3_HALTED-}" ]; then cause='UNREADABLE (not asked: the run is halted)'; else cause=$(e3_engine "$2"); fi
+        e3_say "  $1: OOM or engine error: $cause"
+      fi
+      case $cause in
+        none*) e3_bad "$1: the container exited instead of serving" ;;
+        FOUND*) e3_doubt "$1: the container exited, with an OOM or an engine error" ;;
+        *) e3_doubt "$1: the container exited; whether by an OOM or an engine error could not be read" ;;
+      esac ;;
     *) e3_doubt "$1: the server did not become ready" ;;
   esac
   [ -z "${E3_HALTED-}" ] || return 1
@@ -1196,13 +1244,14 @@ e3_pg05() {
 }
 # PG-06 with P in the file; PG-07 with Q in the file and P still expected.
 e3_switch() { # <PG> <case> <value in the file>
-  local step old
+  local step old since
   e3_case "$1" "$2" || return
   if e3_existing && e3_model file "$E3_VAL/$3" && e3_create switched && e3_start switched; then
     for step in switched restarted recreated; do
       if [ "$step" = restarted ]; then
+        since=$(date +%s)
         docker restart "$E3_CID" >/dev/null 2>&1 || { e3_doubt 'docker restart failed'; break; }
-        e3_ready "$step" || break
+        e3_ready "$step" "$since" || break
       elif [ "$step" = recreated ]; then
         [ "$1" = PG-06 ] || break
         old=$E3_CID
@@ -1245,7 +1294,7 @@ e3_policies() { echo unless-stopped no; } # OD-2: the primary result first, then
 # Starts a container that must fail, observes it for E3_WINDOW seconds and reads each exit from the
 # engine's events, so that a restart cannot hide the first one.
 e3_failing() { # <text expected in the log, or empty>
-  local t0 t1 rc n zero served state status restarts events=read
+  local t0 t1 rc n zero served state status restarts engine events=read
   t0=$(date +%s)
   e3_due start failing || return
   docker start "$E3_CID" >/dev/null 2>"$E3_DIR/start-failing.err"; rc=$?
@@ -1255,25 +1304,26 @@ e3_failing() { # <text expected in the log, or empty>
   docker events --since "$t0" --until "$t1" --filter type=container --filter event=die --filter "container=$E3_CID" \
     --format '{{.Time}} exit={{index .Actor.Attributes "exitCode"}}' >"$E3_DIR/exits.txt" || events=UNREADABLE
   state=$(docker container inspect -f '{{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error=[{{.State.Error}}]' "$E3_CID") || state=UNREADABLE
+  engine=$(e3_engine "$t0")
+  e3_say "  OOM or engine error: $engine"
   docker stop "$E3_CID" >/dev/null 2>&1 || e3_say '  docker stop failed'
-  # The log is evaluated first: a start or a logged value contradicts the claim even if another
-  # reading is missing.
+  # What contradicts the claim is evaluated first: a start, a logged value or an exit with 0 counts
+  # even if another reading is missing, no exit was seen (D1), or the engine had a problem (D2).
   if e3_logs failing && [ "$E3_HITS" = 0 ]; then
     served=$(grep -c -e 'ENTRYPOINT: Starting database' -e 'ready to accept connections' "$E3_DIR/log-failing.txt")
     [ "$served" = 0 ] || e3_bad "the server was started ($served log lines)"
   fi
+  zero=$(grep -c 'exit=0$' "$E3_DIR/exits.txt" 2>/dev/null)
+  [ "${zero:-0}" = 0 ] || e3_bad 'an exit with status 0'
   [ "$events" = read ] || { e3_doubt 'the events could not be read'; return; }
   [ "$state" != UNREADABLE ] || { e3_doubt 'the state could not be read'; return; }
   status=${state%% *} restarts=${state#*restarts=} restarts=${restarts%% *}
   n=$(grep -c 'exit=' "$E3_DIR/exits.txt")
-  zero=$(grep -c 'exit=0$' "$E3_DIR/exits.txt")
   e3_say "  start exit=$rc; after ${E3_WINDOW}s: $state; exits: $n [$(cut -d' ' -f2 "$E3_DIR/exits.txt" | tr '\n' ' ')]"
-  if [ "$rc" != 0 ] || [[ $state != *'error=[]' ]] || [[ $state == *'oom=true'* ]]; then e3_doubt 'the engine did not run the entrypoint normally'; return; fi
-  [ "$zero" = 0 ] || e3_bad 'an exit with status 0'
-  if [ "$n" = 0 ]; then
-    if [ "$status" = running ]; then e3_bad 'the container kept running'; else e3_doubt 'no exit was observed'; fi
-    return
-  fi
+  if [ "$rc" != 0 ] || [[ $engine == FOUND* ]]; then e3_doubt 'the engine did not run the entrypoint normally'; return; fi
+  if [[ $engine != none* ]]; then e3_doubt 'whether there was an OOM or an engine error could not be read'; return; fi
+  # D1: the state alone, "running" included, contradicts nothing.
+  if [ "$n" = 0 ]; then e3_doubt "no exit was observed within ${E3_WINDOW}s (state: $status)"; return; fi
   if [ "$E3_POLICY" = no ]; then
     [ "$n $status $restarts" = '1 exited 0' ] || e3_doubt 'with "no", exactly one exit and the state exited were expected'
   else
@@ -1635,6 +1685,32 @@ grep -E 'proposed|STOP' "$E3_EVID/session.log"
 | INCONCLUSIVE | §4.4 |
 | STOP | §4.3 |
 
+**OOM and engine errors in PG-05 to PG-09 (D2, §12.4).** An OOM or a Docker Engine error that keeps a
+test from being carried out reliably gives INCONCLUSIVE. Alone, it is no evidence against the tested
+configuration and never a FAIL.
+
+- *What counts:* a failed `docker start` or `docker restart`; an `oom` event of the container since the
+  start; `.State.OOMKilled`; or a text in `.State.Error`.
+- *What a restart can hide* (moby `docker-v29.8.2`) [SOURCE]. A successful start clears both state fields
+  (`daemon/container/state.go`). An OOM keeps its `oom` event. A failed start has no event of its own,
+  only `Error`. After a failed automatic restart the engine normally stops the container and keeps
+  `Error` (`daemon/monitor.go`). If it handles another exit event before that, it can restart the
+  container again, and a start that then succeeds clears `Error`. The engine also keeps only its last 256
+  events, of all objects (`daemon/events/events.go`).
+- *How such a gap is noticed.* `RestartCount` implies a number of starts, and each successful start has a
+  `start` event. `e3_engine` compares the two, on a state that did not change while the events were
+  read. If they differ, a start failed or events are missing. Which one is not known, so the reading is
+  `UNREADABLE`, never `none`.
+- *An exit is then not attributed.* A container that exited instead of serving is a FAIL only if
+  `e3_engine` says `none`. `FOUND` and `UNREADABLE` give INCONCLUSIVE.
+- *The record* in `result.txt` names each reading: `oom events=0` was read and there were none;
+  `oom events=UNREADABLE` was not read.
+- *A contradiction observed independently stays a FAIL,* for example a wrong login accepted, the
+  expected one refused, a value in the log, an exit with 0, a server that started although it must not,
+  or a volume in the wrong state.
+- §4.4 applies to the INCONCLUSIVE. If the cause could affect other tests, that is a STOP for the
+  owner's decision.
+
 ### 8.1 Test configuration
 
 The base is the repository's own `compose.yaml` and `compose.prod.yaml` at the start commit, with
@@ -1798,8 +1874,9 @@ e3_pg05
 
 - **Expected:** login with `P` `ACCEPTED`; with `W` `REFUSED`; without a password
   `PASSWORD-REQUIRED` [PROC]; no line of `Config.Env` holds `P`; `POSTGRES_PASSWORD_FILE` is the path.
-- **PASS:** all of these. **FAIL:** the container exits instead of serving, or any of them is
-  contradicted. **INCONCLUSIVE:** a login is `UNCLEAR`, or the server runs without becoming ready.
+- **PASS:** all of these. **FAIL:** the container exits instead of serving, without an OOM or an engine
+  error, or any of them is contradicted. **INCONCLUSIVE:** a login is `UNCLEAR`, the server runs
+  without becoming ready, or an OOM or an engine error prevented the test (D2, §8).
 - **STOP** (for the owner's decision)**:** FAIL. S7-D09c is not met, and an alternative needs
   approval (contract §4.4).
 
@@ -1817,8 +1894,9 @@ e3_pg06
 - **Expected**, at each of the three starts (after the switch, after `docker restart`, after a
   recreate): healthy; `P` `ACCEPTED`; `W` `REFUSED` [PROC]; the same cluster identifier as before the
   switch [PROC], which shows that the existing data was used.
-- **PASS:** healthy and `P` accepted at each start, on the same cluster. **FAIL:** a start fails, or
-  `P` is refused. **INCONCLUSIVE:** the starting state could not be made, or a login is `UNCLEAR`.
+- **PASS:** healthy and `P` accepted at each start, on the same cluster. **FAIL:** a start fails
+  without an OOM or an engine error, or `P` is refused. **INCONCLUSIVE:** the starting state could not
+  be made, a login is `UNCLEAR`, or an OOM or an engine error prevented the test (D2, §8).
 - The clusters are compared only after `P` was `ACCEPTED`, because only that login gives the
   identifier. A missing identifier is therefore never a FAIL. A different identifier that was read, or
   `W` accepted, contradicts what is expected, and `lib.sh` proposes FAIL.
@@ -1853,9 +1931,12 @@ e3_pg08
   and holds none of the values; the fresh volume stays uninitialized and the existing one initialized.
 - Each case runs under both policies of §8.2, `unless-stopped` first.
 - **PASS:** it exits in both cases and no value is logged. **FAIL:** it starts, exits with 0, or a
-  value is in the log (the log is then not saved, and LM-04 is affected). **INCONCLUSIVE:** the engine
-  could not run the entrypoint, no exit was observed, the log names no matching cause, or a reading
-  failed (the events, the state, the log or the volume).
+  value is in the log (the log is then not saved, and LM-04 is affected). **INCONCLUSIVE:** an OOM or an
+  engine error prevented the test (D2, §8), no exit was observed, the log names no matching cause, or a
+  reading failed (the events, the state, the log or the volume).
+- **No exit within the 20 s (D1, §12.4)** is INCONCLUSIVE whatever the final state is. A container that
+  is still `running` contradicts nothing by that alone. If a contradiction was observed independently,
+  such as a start in the log or the volume's state, the result is FAIL.
 - The volume's state is a control [PROC]. If it was read and is not as expected, `lib.sh` proposes FAIL,
   because the entrypoint then did more than refuse. If it could not be read: INCONCLUSIVE.
 - **If negative (plan):** if it starts, the variable's precedence must be read before the D-3 reset can
@@ -2255,12 +2336,17 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
 
 - **After PG-10 has run:** what a difference means for PG-10, D-1 and D-13's rationale.
 - **Not decided here:** G5, E3 mode 1, PG-11, PV-09, and the PostgreSQL parts of E2 and E6.
-- **D1, open: a container still running after 20 s, without an exit (PG-08, PG-09).** `lib.sh` proposes
-  FAIL ("the container kept running"). §8.6 lists "no exit was observed" under INCONCLUSIVE. Which one
-  applies is the owner's decision; neither was changed.
-- **D2, open: a container ended by a lack of memory or an engine error.** In PG-05 to PG-07 `lib.sh`
-  proposes FAIL, because the container exited instead of serving; in PG-08 and PG-09, INCONCLUSIVE.
-  Whether they should agree is the owner's decision; neither was changed.
+
+Two classifications were decided by the owner on 2026-12-25. They accept neither this runbook nor any
+operation:
+
+- **D1 (variant B): no `die` event within the 20 s (PG-08, PG-09).** The case is INCONCLUSIVE, also if
+  the final state is `running`, which alone is not enough for a FAIL. A contradiction observed
+  independently stays a FAIL. Applied in §8.6 and `e3_failing`.
+- **D2: an OOM or a Docker Engine error (PG-05 to PG-09).** If it keeps the test from being carried out
+  reliably, the case is INCONCLUSIVE. Alone it is no evidence of a faulty configuration and no FAIL. A
+  contradiction observed independently stays a FAIL. Applied in §8, `e3_engine`, `e3_ready` and
+  `e3_failing`. PG-10 is not covered and keeps its rule (§8.8).
 
 ### 12.5 Limits of this runbook
 
@@ -2273,8 +2359,9 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
 - The correction of 2026-12-25 was checked by reading and by a syntax check only. The functions that it
   changed or added, among them `e3_stop`, `e3_case`, `e3_due`, `e3_due_end`, `e3_case_missing`,
   `e3_end`, `e3_pg08_cases`, `e3_pg08_left`, `e3_pg08_stop`, `e3_pg08`,
-  `e3_interrupted`, `e3_create`, `e3_logs`, `e3_failing`, `e3_volume`, `e3_missing` and `e3_seal`, have
-  not run since, not against the stand-in either. [REC] Run them there before the runbook is accepted.
+  `e3_interrupted`, `e3_create`, `e3_logs`, `e3_engine`, `e3_engine_state`, `e3_start`,
+  `e3_ready`, `e3_switch`, `e3_failing`, `e3_volume`, `e3_missing` and `e3_seal`, have not run since,
+  not against the stand-in either. [REC] Run them there before the runbook is accepted.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
 - A failing container is observed for 20 s. That shows no start within that time, not for ever.
 - The operator's shell functions propose results from text patterns. The saved logs and outputs are
