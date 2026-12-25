@@ -533,6 +533,11 @@ identifiers. Therefore:
 The expected outcomes below come from the source reading in contract §4.4 (lines 246-254). They are
 hypotheses to test, not results.
 
+In E3 mode 3's one-time run, the owner's decisions D1 and D2 (§9.6) say when a result of PG-05 to PG-09
+is INCONCLUSIVE instead of FAIL: no observed exit, an OOM or a Docker Engine error. They apply to the
+outcomes below, PG-05's "initialization fails" included. A contradiction observed independently stays a
+FAIL.
+
 **Login checks must use TCP with password authentication**, for example from a client container on
 the same network, as the backend connects (`compose.yaml:36`). The local socket logs in without a
 password, which is how `backup-db.sh` works (F-15), so a socket login would pass whatever the
@@ -3040,10 +3045,36 @@ The script tests that runbook's shell functions against a stand-in for `docker`.
 and D2 (runbook §12.4), OD-5, and the rule that no Docker operation follows a STOP. The script runs
 only on the runbook whose SHA-256 it names. Three things are separate:
 
-- *Prepared.* The script is in the repository, and its syntax was checked. No test has run.
+- *Prepared.* The script is in the repository, and its syntax was checked.
 - *P2 tests.* Running the script needs the owner's own P2 consent. This paragraph is not that consent.
+  It ran twice on 2026-12-25 (below).
 - *Verification on a real engine.* A pass of the script would show only the logic of the functions.
   How Docker Engine, Compose and WSL behave is observed only in E3's run, with its own consents.
+
+**The P2 runs of 2026-12-25.** Each had its own one-time P2 consent, which is used. Both ran in Git Bash
+on Windows (Bash 5.3.15) against the stand-in, on the runbook with SHA-256
+`5314b4a9228191296bc6ac57319dee97f6503a8e71de615cb844f6996a907dc0` (blob
+`921b58ee12f978b0f3e80dcbb59f7042ce64b37d`). The output is kept outside the repository, in
+`Documents\Nimuairy\S3` on the owner's computer.
+
+| | First run | Second run |
+|---|---|---|
+| Commit | `82a6bbdbec2cddb9462f77a9f39a050d2046a3aa` | `b5e4712737d0c612b616c04a351a7a9335ec3cbd` (PR #222) |
+| Script, SHA-256 | `c9e05687f682d5657a9877c9082b1b1d6dd1be8b62aa352eaf89321f77915de4` | `c48700eab740774096d46b37d02d8db7878dcf52bd8985ecbe23dc169265f7fa` |
+| Time (UTC) | 16:30:57 to 16:42:08 | 16:57:38 to 17:07:40 |
+| Exit status | 0 | 0 |
+| Cases ended | 95 of 95 | 95 of 95 |
+| Checks passed; failed | 694; 0 | 700; 0 |
+| Output folder | `E3-P2-2026-12-25` | `E3-P2-2026-12-25-pr222` |
+
+- *The difference.* The cases are the same. The second script has three more checks in each of `x05` and
+  `s10`: the rename succeeded and the inspect after it failed, these were the last calls, and the STOP
+  names the case and the container.
+- *Not covered by either run:* the real `e3_create`, `e3_ids`, `e3_switch`, `e3_missing`, `e3_seal`,
+  `e3_preflight`, `e3_values` and the functions of PG-03.
+- *What they show.* The logic of the functions tested, in that revision of the runbook. They are no
+  result of PG-03 to PG-10. The runbook was corrected afterwards (§9.6): the runs do not cover the
+  corrected functions, and the script refuses the new revision until it is updated.
 
 ### 7.2 What consent to this plan covers
 
@@ -3344,7 +3375,8 @@ only the one-time run before implementation.
     the current one.
 - **OD-5, a FAIL of PG-08:** variant B. It halts the run. The operator records the STOP with the exact
   case and the observation. PG-09 and PG-10 do not start automatically. Going on needs a separate,
-  documented decision by the owner. PG-08's criterion and its "if negative" (§5.1) are unchanged.
+  documented decision by the owner. PG-08's criterion and its "if negative" (§5.1) are unchanged. What
+  happens to PG-08's own remaining cases is settled by E0a-08 below.
 - **PG-10, line endings:**
   1. The five cases stay: `P`, `P\n`, `P\r\n`, `P\n\n` and `P\r`.
   2. The characterizing criterion stays (§5.1).
@@ -3365,6 +3397,40 @@ only the one-time run before implementation.
   conformity. This record makes none of them.
 - The record of the E0a audit at `cdd3217` (§3) lists O-16 to O-18 as still to be settled. This
   records the position before these decisions.
+
+**The owner's further decisions on E3 mode 3's results,** of 2026-12-25. D1 and D2 were made for the
+runbook's correction in PR #221 and stood only there (runbook §12.4). E0a-08 to E0a-11 answer findings
+of the E0a audit of `1373dd58c4a5229ffb49dd986d337733853044dd`, whose result the owner had not yet
+accepted when this was written. They concern only the one-time run before implementation.
+
+- **D1, no exit observed** (PG-08, PG-09). No Docker `die` event within the 20 s is INCONCLUSIVE, also
+  if the container's final state is `running`. That state alone is not enough for a FAIL.
+- **D2, an OOM or a Docker Engine error** (PG-05 to PG-09). If it keeps the test from being carried out
+  reliably, the result is INCONCLUSIVE. Alone it is no evidence of a faulty configuration.
+- In both, a contradiction observed independently stays a FAIL.
+- **E0a-08, a FAIL in PG-08** (it details OD-5). The remaining cases of the current PG-08 series are
+  finished, and then the STOP is recorded. PG-09 and PG-10 stay blocked. This is no consent to go on
+  with any later step of the run. Another cause of a STOP still halts the series at once (runbook §8.6).
+- **E0a-09, a repeated test.** Both attempts' records are kept. If the first is INCONCLUSIVE and the
+  repetition is PASS, the item stays INCONCLUSIVE. The results are never combined into a PASS.
+- **E0a-10, a contradiction before a STOP.** A contradiction observed independently stays a FAIL even if
+  a STOP follows in the same case. The report gives both.
+- **E0a-11, a contradiction while an existing volume is prepared.** A contradiction observed
+  independently, for example a test value in the log, is kept as evidence and reported as FAIL. It does
+  not become INCONCLUSIVE only because it occurred in a precondition. The owner confirmed on the same
+  day how that step's readings are classified:
+
+  | Observation while an existing volume is prepared | Result |
+  |---|---|
+  | A test value is in the log | FAIL |
+  | The server exits instead of serving | INCONCLUSIVE |
+  | The password `P` is refused | INCONCLUSIVE |
+  | The control of `Config.Env` does not find `P` exactly once | INCONCLUSIVE |
+
+  The last three only show that there is no valid starting state.
+- **Unchanged:** the claims and PASS criteria of PG-01 to PG-10, OD-1 to OD-5, D-1 (open), S3's status
+  (Deferred), and every item's and stage's status. The decisions accept neither the audit nor the
+  runbook, and they give no P2, P3, P4, P5, P6 or G1 consent.
 
 ### 9.7 Acceptance criteria and their evidence
 
