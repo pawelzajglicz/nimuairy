@@ -3310,15 +3310,22 @@ only the one-time run before implementation.
   | Component | Rule |
   |---|---|
   | `containerd.io` | Read in WSL and compared with the version read on the VPS: 2.3.6 (CO-08), as a package `2.3.6-1~ubuntu.24.04~noble` in the raw output of the session of 2026-12-21. A difference is a STOP and needs the owner's decision |
-  | runc | Read in WSL and recorded. No baseline from the VPS is accepted and none may be assumed, so conformity cannot be confirmed. Before the tests: STOP and a separate decision by the owner |
+  | runc | Read in WSL and recorded. No baseline from the VPS is accepted and none may be assumed, so conformity cannot be confirmed: STOP before the tests, until the conditions below are met |
   | Kernel | Read in WSL and recorded for information. Conformity with the VPS's kernel is not required |
 
   The operator never chooses another version, and never judges runc to be conforming.
-  - *A fact found while recording this decision.* The decision rests on the statement that the
-    available evidence holds no runc version from the VPS. That is true of E7a's sessions. S6's
-    contract records runc `v1.5.1-0-g8f2685a4` on 2026-11-12 and 1.5.1 on 2026-11-19
-    (`docs/S6_DESIGN_CONTRACT.md`, "Docker Engine, Compose, runc" and P2). Whether that may serve as
-    a baseline is open, and the owner's to decide. Until then the rule applies as decided.
+  - *What lifts the STOP for runc,* by the owner's clarification of the same day. A new reading on the
+    VPS, after a separate P4 consent, documented with its date, its context and the raw output or other
+    suitable evidence. The owner then accepts it as the baseline, and accepts that the version in WSL
+    conforms to it. Until all of that is done, E3's tests do not start. Neither the operator nor
+    Claude Code can lift the STOP.
+  - *E7a's session of 2026-12-21 gives no baseline.* The preserved material holds no reading of runc,
+    and the commands recorded in it do not print its version. That does not prove that no reading was
+    made. The version is not derived from the `containerd.io` package.
+  - *Historical records, not accepted as a baseline.* `v1.5.1-0-g8f2685a4` on 2026-11-12 [VPS], and
+    1.5.1 on 2026-11-19 [VPS, USER-REPORTED] (`docs/S6_DESIGN_CONTRACT.md`, "Docker Engine, Compose,
+    runc" and P2). Their raw output was not found. They confirm neither the version of 2026-12-21 nor
+    the current one.
 - **OD-5, a FAIL of PG-08:** variant B. It halts the run. The operator records the STOP with the exact
   case and the observation. PG-09 and PG-10 do not start automatically. Going on needs a separate,
   documented decision by the owner. PG-08's criterion and its "if negative" (§5.1) are unchanged.
@@ -3337,8 +3344,9 @@ only the one-time run before implementation.
 - **Unchanged:** D-1 stays open and S3 stays Deferred. No stage starts, E3 included. The contract, every
   evidence status, the tests' criteria, the other gates and the earlier exceptions are as before.
 - **What E3 mode 3 still needs:** the owner's acceptance of the runbook, by blob; an impact assessment
-  of this change and the runbook, or a new E0a; the owner's consents to P3 with P2; and, during the
-  run, the owner's decision on runc. This record makes none of them.
+  of this change and the runbook, or a new E0a; the owner's consents to P3 with P2; for runc, a
+  new reading on the VPS with its own P4 consent, and the owner's acceptance of the baseline and of the
+  conformity. This record makes none of them.
 - The record of the E0a audit at `cdd3217` (§3) lists O-16 to O-18 as still to be settled. This
   records the position before these decisions.
 

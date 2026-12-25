@@ -191,8 +191,9 @@ decision may end the run, or resume it under §4.5. The causes:
 
 - `containerd.io` differs from the version read on the VPS, or that version is not available (OD-4,
   §5.3).
-- runc has no accepted VPS baseline, so its conformity cannot be confirmed (OD-4, §5.3). **This STOP
-  occurs in every run,** at the end of the preflight.
+- runc: its VPS baseline, or its conformity with that baseline, is not accepted by the owner (OD-4,
+  §5.3). **This STOP occurs in every run,** at the end of the preflight. Without an accepted baseline
+  it cannot be lifted.
 - The pull failed with a login or network error, so nothing is known about the digest.
 - PG-03 is INCONCLUSIVE for a reason other than an identifier: the image's settings could not be read,
   the container for the inspection could not be created, or the export or its reading is incomplete or
@@ -243,7 +244,9 @@ Only the owner can resume the run, by a written decision that names:
 
 1. the STOP it refers to, by its time and reason;
 2. the exact point from which the run goes on (the function), and which tests stay NOT RUN;
-3. after the preflight: the versions of `containerd.io` and runc that it accepts for this run;
+3. after the preflight: the accepted runc baseline with its evidence (§5.3), the acceptance of the
+   version read in WSL against it, and, if `containerd.io` differs, what applies to it. Without an
+   accepted runc baseline the run cannot be resumed;
 4. the conditions, among them how the results that follow may be interpreted, and `E3_REPEAT`'s value
    if a function is started again;
 5. what happens to the halted case's container, if there is one.
@@ -354,7 +357,7 @@ wsl --distribution nimuairy-e3 --cd ~
 | `docker-compose-plugin` | `5.6.0-1~ubuntu.24.04~noble` | Plan §9.6 |
 | Image store; snapshotter | containerd; `overlayfs` | Plan §9.6 |
 | `containerd.io` | `2.3.6-1~ubuntu.24.04~noble`, as read on the VPS | OD-4, below |
-| runc | Nothing to compare with: always a STOP for the owner's decision | OD-4, below |
+| runc | No accepted VPS baseline yet: STOP before the tests | OD-4, below |
 | Kernel | None: recorded for information | OD-4, below |
 
 **OD-4, decided by the owner on 2026-12-25.** It says what "recorded and verified" means in plan §9.6
@@ -363,18 +366,33 @@ wsl --distribution nimuairy-e3 --cd ~
 | Component | Kind | Rule |
 |---|---|---|
 | `containerd.io` | Required comparison | Read in WSL and compared with E7a's reading on the VPS of 2026-12-21 (CO-08b), `2.3.6-1~ubuntu.24.04~noble`. A difference is a STOP for the owner's decision |
-| runc | Missing data | Read in WSL and recorded. There is no accepted VPS baseline, so conformity **cannot be confirmed**. Before the tests: STOP and a separate decision of the owner |
+| runc | Missing data | Read in WSL and recorded. There is no accepted VPS baseline, so conformity **cannot be confirmed**: STOP before the tests, until the conditions below are met |
 | Kernel | Information only | Read in WSL and recorded. No conformity is required: WSL does not reproduce the VPS's kernel |
 
 The operator never chooses another version and never judges a version of runc to be conforming.
 
-**For the owner: an older reading of runc exists.** The decision rests on the statement that the
-available evidence holds no runc version from the VPS. That is true of E7a's sessions. S6's contract,
-however, records runc `v1.5.1-0-g8f2685a4` on the VPS on 2026-11-12, and 1.5.1 again on 2026-11-19
-([S6 contract](S6_DESIGN_CONTRACT.md), "Docker Engine, Compose, runc" and P2). Whether the version has
-changed since is not known. **This runbook does not use that value as a baseline.** Whether it may
-serve as one, or a new reading is needed (P4), is the owner's decision (§12.4). Until then the rule
-above applies unchanged.
+**What lifts the STOP for runc** (the owner's clarification of OD-4, 2026-12-25). All of these, in
+this order:
+
+1. **A new reading of runc's version on the VPS,** after the owner's separate P4 consent. This runbook
+   neither contains nor authorizes it.
+2. **Its documentation:** the date and time in UTC, the context (account, session, command) and the raw
+   output, or other suitable evidence.
+3. **The owner's acceptance** of that reading as the baseline, and of the version read in WSL as
+   conforming to it. It is given under §4.5.
+
+Neither the operator nor Claude Code can lift this STOP. The reading may be made before the
+environment is created; that avoids a run that stands still with its shell open [REC].
+
+**Earlier records are not a baseline:**
+
+- *E7a, 2026-12-21:* the preserved material holds no reading of runc, and the commands recorded in it do
+  not print its version. That does not prove that no reading was made. The version is not derived from
+  the `containerd.io` package.
+- *S6, historical, not accepted as a baseline:* `v1.5.1-0-g8f2685a4` on 2026-11-12 [VPS] and 1.5.1 on
+  2026-11-19 [VPS, USER-REPORTED] ([S6 contract](S6_DESIGN_CONTRACT.md), "Docker Engine, Compose, runc"
+  and P2). Their raw output was not found. They confirm neither the version of 2026-12-21 nor the
+  current one.
 
 ```bash
 sudo apt-get update
@@ -460,10 +478,11 @@ e3_preflight
 information. **It always ends with a STOP:**
 
 - unconditional, if there is a `MISMATCH`;
-- otherwise for the owner's decision, because runc has no accepted baseline, and because of
-  `containerd.io` if it differs.
+- otherwise for the owner's decision, because runc's baseline and conformity are the owner's to accept,
+  and because of `containerd.io` if it differs.
 
-The tests start only after the owner's decision under §4.5. The operator reports both versions with
+The tests start only after the owner's decision under §4.5, which needs an accepted runc baseline
+(§5.3). The operator reports both versions with
 `preflight.txt`. It checks:
 
 - an ordinary user, `xtrace` off, no `DOCKER_*` or `COMPOSE_*` redirection, a plain engine;
@@ -526,7 +545,7 @@ e3_is() { # <what> <got> <want>
   if [ "$2" = "$3" ]; then echo "ok        $1: $2"; else echo "MISMATCH  $1: [$2], required [$3]"; fi
 }
 e3_preflight() {
-  local out why='runc has no accepted VPS baseline'
+  local out why='runc needs a VPS baseline and a conformity that the owner has accepted'
   e3_open || return
   mkdir -p "$E3_EVID/ENV"
   out=$E3_EVID/ENV/preflight.txt
@@ -555,9 +574,9 @@ e3_preflight() {
     e3_is 'perl modules' "$(perl -MJSON::PP -MDigest::SHA -e 'print "ok"' 2>&1)" ok
     e3_is 'existing Ubuntu (OD-3)' "$E3_EXISTING_UBUNTU" stopped
     e3_is 'working tree' "$(git -C "$E3_REPO" status --porcelain | wc -l)" 0
-    # OD-4: a difference, or a missing baseline, is for the owner. Neither is judged here.
+    # OD-4: a containerd.io difference, and runc in every case, are for the owner. Not judged here.
     e3_is 'containerd.io' "$(dpkg-query -W -f='${Version}' containerd.io 2>&1)" "$E3_CONTAINERD" | sed 's/^MISMATCH/OWNER   /'
-    echo "OWNER     runc: $(runc --version 2>&1 | tr '\n' ';') no accepted VPS baseline"
+    echo "OWNER     runc: $(runc --version 2>&1 | tr '\n' ';') not judged here: baseline and conformity need the owner's acceptance (§5.3)"
     echo "recorded  commit: $(git -C "$E3_REPO" rev-parse HEAD)"
     git -C "$E3_REPO" ls-tree HEAD compose.yaml compose.prod.yaml docs/S3_DESIGN_CONTRACT.md docs/S3_EVIDENCE_CLOSURE_PLAN.md docs/S3_E3_MODE3_RUNBOOK.md
     echo "recorded  containerd: $(containerd --version 2>&1)"
@@ -1618,11 +1637,13 @@ evidence is not changed.
    Start commit (full SHA); blobs of the contract, the plan and this runbook (ENV/preflight.txt)
    E0a: audited commit, impact assessment or new audit
    Owner's acceptance of the runbook, P2 and P3 consents: date and scope
-   The owner's decision after the preflight: accepted versions of containerd.io and runc (§4.5)
+   runc's VPS baseline: P4 consent, date, context, raw output, the owner's acceptance (§5.3)
+   The owner's decision after the preflight on runc's conformity, and on containerd.io if it differs
    Operator; reviewer; start and end in UTC
 2. Environment
    Required and observed versions; image store and snapshotter
-   containerd.io compared with the VPS's reading; runc without a baseline; kernel for information
+   containerd.io compared with the VPS's reading; runc in WSL and its accepted baseline;
+   kernel for information
    Docker Desktop off and the existing Ubuntu distribution stopped, at each check
 3. Image
    Both identifiers and their comparison; kind per the daemon's descriptor; image ID (diagnostic)
@@ -1656,7 +1677,7 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
 | OD-1 (O-16) | A separate, limited exception to G1: preparing, reviewing and maintaining this document only | Plan §7.1 |
 | OD-2 (O-17) | PG-08 and PG-09 run under `unless-stopped` (primary) and then `"no"` (control), reported separately; no PASS on the control alone | §8.2 |
 | OD-3 (O-18) | The existing Ubuntu distribution is stopped for the configuration and the whole run | §5.1 |
-| OD-4 | `containerd.io` is compared with the VPS's reading; runc has no accepted baseline, so STOP before the tests; the kernel is recorded for information | §5.3, §5.5 |
+| OD-4 | `containerd.io` is compared with the VPS's reading; runc has no accepted baseline, so STOP before the tests, until a new VPS reading (own P4 consent) is documented and the owner accepts it and the conformity; the kernel is recorded for information | §4.5, §5.3, §5.5 |
 | OD-5 | A FAIL of PG-08 halts the run until the owner decides | §8.6 |
 | PG-10 | The five cases and the criterion stay; the two expectations are kept apart; every difference goes to the owner before PG-10 and D-1 are interpreted | §2.4, §8.8 |
 
@@ -1669,9 +1690,11 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
 2. E0a for this stage: an impact assessment, or a new audit, at the start commit.
 3. P2: create and configure the distribution, install Docker Engine, run the tests.
 4. P3: log in to `dhi.io` and pull the image.
-5. During the run: the owner's decision after the preflight on runc, and on `containerd.io` if it
-   differs (§5.5).
-6. Later and separate: removing the distribution.
+5. P4: one new reading of runc's version on the VPS, then the owner's acceptance of it as the baseline
+   (§5.3). Not given yet; OD-4 is no P4 consent.
+6. During the run: the owner's decision after the preflight on runc's conformity, and on
+   `containerd.io` if it differs (§5.5).
+7. Later and separate: removing the distribution.
 
 ### 12.3 The observations of the E0a audit at `cdd3217`
 
@@ -1685,9 +1708,6 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
 
 ### 12.4 Other matters for the owner
 
-- **runc's baseline** (§5.3): whether S6's reading of runc 1.5.1 on the VPS, of 2026-11-12 and
-  2026-11-19, may serve as one, or a new reading is wanted. Without an answer the STOP of §5.5 stays,
-  and the owner decides there.
 - **After PG-10 has run:** what a difference means for PG-10, D-1 and D-13's rationale.
 - **Not decided here:** G5, E3 mode 1, PG-11, PV-09, and the PostgreSQL parts of E2 and E6.
 
