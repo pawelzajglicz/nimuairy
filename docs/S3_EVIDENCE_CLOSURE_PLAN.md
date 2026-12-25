@@ -454,6 +454,9 @@ was read-only. Its record below comes from the audit's commands and report of 20
   | E0a-14 | CLOSED WITH RECORDED LIMITATION | The resumption after a STOP in PG-03 (runbook §4.5) was checked by reading, not carried out |
   | E0a-15, new, minor | RECORDED EXCEPTION | The runbook's header and §12.5 say that the changed functions and the updated script have not run. That was written before the P2 runs (§7.1). To be made precise at the next justified change of the runbook, because any change alters the SHA-256 that the P2 result covers |
 
+  The table records the position at this audit. The owner closed E0a-07 later on 2026-12-25, after the
+  reading of runc's version (§9.6).
+
 - **What ran where.** Three things are separate:
   - the P2 script ran against the stand-in, at `9be37bc` and `261f8e9`, before this audit. It runs the
     runbook's shell functions with a stand-in in place of `docker`;
@@ -3829,8 +3832,8 @@ The operator ran RC-0 to RC-3 once on the VPS, under the P4 consent of §7.1, wh
 - *Limitations.* The version and the commit are linked, but it is not shown that the daemon runs this very
   file. RC-1 and RC-2 are not independent confirmations. The reading holds for the time of the session: it
   does not show which version started the containers that were already running.
-- *E0a-07.* The conditions that this section set for it are met. Its formal closing is the owner's decision
-  and is not recorded here.
+- *E0a-07: CLOSED* by the owner on 2026-12-25, in a separate decision after the two above. The conditions that
+  this section set for it are met. The closing concerns this finding only.
 - *What stays.* OD-4's STOP before E3's tests: the version in WSL is still to be read, and the owner decides
   whether it conforms to the baseline. The other conditions of E3 mode 3 stay, D-1 stays OPEN and S3 stays
   Deferred. The decisions are no P2, P3, P4, P5 or P6 consent and do not accept the runbook of E3 mode 3 for
