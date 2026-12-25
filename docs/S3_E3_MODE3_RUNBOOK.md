@@ -1168,15 +1168,16 @@ e3_logs() {
   fi
   [ -z "$gaps" ]
 }
-# Writes the record that stands in for a log and reads it back. If it does not hold exactly these lines,
-# or is not the only record of its step, that is a STOP: the callers run no Docker operation after it.
+# Writes the record that stands in for a log, only if its step has none yet, and compares it byte for
+# byte with what was due: $(...) would drop newlines at the end. Any failure, one of cmp included, is a
+# STOP: the callers run no Docker operation after it. The expected text is kept outside the evidence.
 e3_log_record() { # <step> <withheld or unread> <line>...
-  local x n=0 out=$E3_DIR/log-$1 kind=$2 step=$1
+  local ok= out=$E3_DIR/log-$1 kind=$2 step=$1 want=$E3_WORK/log-record.tmp
   shift 2
-  if printf '%s\n' "$@" >"$out.$kind" && [ "$(cat "$out.$kind")" = "$(printf '%s\n' "$@")" ]; then
-    for x in txt withheld unread; do [ ! -e "$out.$x" ] || n=$((n + 1)); done
-    [ "$n" != 1 ] || return 0
-  fi
+  if [ ! -e "$out.txt" ] && [ ! -e "$out.withheld" ] && [ ! -e "$out.unread" ] &&
+    printf '%s\n' "$@" >"$want" && printf '%s\n' "$@" >"$out.$kind" && cmp -s "$want" "$out.$kind"; then ok=yes; fi
+  rm -f "$want"
+  [ -z "$ok" ] || return 0
   e3_stop "owner decides: $E3_PROJECT: log-$step.$kind could not be written or confirmed; its evidence is incomplete"
 }
 # D2: whether the engine reports an OOM or an error of its own for the container since <time>. Prints
@@ -2215,9 +2216,11 @@ evidence/
   - *No value was found:* INCONCLUSIVE, with `log-<step>.unread`. It does not show that no value is there.
 - **`log-<step>.unread`** says why a log could not be read, searched or saved, and needs the matching
   `UNCLEAR` line.
-- **`.withheld` and `.unread` are read back** when they are written. If the text differs, or the step has
-  another record too, that is a STOP for the owner's decision (§4.3). The `CONTRADICTS` and `UNCLEAR`
-  lines come first, so what was found is not lost. The evidence stays incomplete and cannot be sealed.
+- **`.withheld` and `.unread` are compared byte for byte** with the expected text when they are written.
+  If they differ or cannot be compared, that is a STOP for the owner's decision (§4.3). So is a step that
+  already has a record: it is not overwritten, and no second one is written. The `CONTRADICTS` and
+  `UNCLEAR` lines come first, so what was found is not lost. The STOP holds even if the check of the
+  evidence later accepts the record. If the record is missing or not usable, the evidence cannot be sealed.
 
 A case's directory name gives its PG item, case, volume and policy, so each file belongs to one item.
 
@@ -2329,7 +2332,7 @@ belongs to E3 only if it is **both** absent from `ENV/before.txt` **and** one of
 3. Remove the test values and the working files:
 
    ```bash
-   rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/pg03.tar ~/e3/work/seal.lst ~/e3/work/sums
+   rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/log-record.tmp ~/e3/work/pg03.tar ~/e3/work/seal.lst ~/e3/work/sums
    ```
 
 4. Log out of `dhi.io`, and check that its credential is gone. The count must be 0:
