@@ -3718,8 +3718,14 @@ The path in the line `runtime=runc` is recorded as *the runtime's path*.
   printf '%s\n' "$all"
   first=$(head -n 1 <<<"$all")
   p=$(readlink -f -- "$first"); echo "RC-3b exit=$? (resolved: [$first] -> [$p])"
-  echo 'RC-3b files, each once:'
-  while IFS= read -r f; do readlink -f -- "$f" || echo "NOT RESOLVED: [$f]"; done <<<"$all" | sort -u
+  files=; n=0; failed=0
+  while IFS= read -r f; do
+    r=$(readlink -f -- "$f"); rc=$?
+    echo "RC-3b file exit=$rc: [$f] -> [$r]"
+    if [ "$rc" -ne 0 ] || [ -z "$r" ]; then echo "NOT RESOLVED: [$f]"; failed=$((failed + 1)); continue; fi
+    case $'\n'"$files" in *$'\n'"$r"$'\n'*) ;; *) files+=$r$'\n'; n=$((n + 1)) ;; esac
+  done <<<"$all"
+  echo "RC-3b different resolved files: $n, not resolved: $failed"; printf '%s' "$files"
   if [ -n "$p" ]; then
     env -u XDG_RUNTIME_DIR "$p" --version 2>&1; echo "RC-3c exit=$? (runc --version)"
     dpkg-query -S "$p" 2>&1; echo "RC-3d exit=$? (package that owns the file)"
