@@ -59,7 +59,8 @@ T_RESULTS=$T_ROOT/results.txt T_CASES=0
 #   T_ID       another answer to the identifier check after a rename; or FAIL
 #   T_CORRUPT  start or stop: that call also damages due.txt, so that the next entry fails
 #   T_LOSE     a case whose exits.txt is deleted when its containers are removed
-# It runs in subshells too, so what must last is in files.
+# It runs in subshells too, so what must last is in files. The exit statuses of a rename and of an
+# identifier check go to "outcomes": lib.sh writes the same STOP for either failure.
 docker() {
   local n op=$1
   case $1 in container | volume) op="$1 $2" ;; compose) op="compose ${!#}" ;; esac
@@ -81,7 +82,10 @@ docker() {
           [ "$n" != FAIL ] || { echo; return 1; } # a failed inspect prints an empty line
           echo "${n//\\n/$'\n'}" ;;
         *'{{.Id}}'*)
-          [ "$T_ID" != FAIL ] && [ -e "$T_BOX/containers/${!#}" ] || { echo; return 1; }
+          n=0
+          [ "$T_ID" != FAIL ] && [ -e "$T_BOX/containers/${!#}" ] || n=1
+          echo "inspect ${!#} exit=$n" >>"$T_BOX/outcomes"
+          [ "$n" = 0 ] || { echo; return 1; }
           if [ -n "$T_ID" ]; then echo "$T_ID"; else cat "$T_BOX/containers/${!#}"; fi ;;
         *.State.Health.Status*) echo healthy ;;
         *) echo "$T_WAIT" ;;
@@ -100,8 +104,10 @@ docker() {
     rename)
       # OD-5: the FAIL must already be readable when the container is touched.
       ! grep -qF -- "$E3_PROJECT: " "$E3_EVID/PG-08-fail" || echo "$E3_PROJECT" >>"$T_BOX/noted-before-rename"
-      [ "$T_RENAME_RC" = 0 ] || return "$T_RENAME_RC"
-      mv "$T_BOX/containers/$2" "$T_BOX/containers/$3" ;;
+      n=$T_RENAME_RC
+      [ "$n" != 0 ] || mv "$T_BOX/containers/$2" "$T_BOX/containers/$3" || n=$?
+      echo "rename $3 exit=$n" >>"$T_BOX/outcomes"
+      return "$n" ;;
     run)
       case "$*" in
         *pg_isready*) ;;
@@ -367,6 +373,15 @@ end_not_kept() { # <docker calls> <container afterwards> [NAME=value ...]
   containers "$2"
   recovered
 }
+inspect_failed() { # after a rename that succeeded; and no docker call followed, up to the end of the case
+  ok 'rename and inspect ended' "$(paste -sd, "$T_BOX/outcomes")" "rename $KEPT exit=0,inspect $KEPT exit=1"
+  ok 'the last docker calls' "$(tail -n 2 "$T_BOX/ops" | paste -sd, -)" 'rename,container inspect'
+  stop_says "PG-08 is FAIL in $FIRST, and its container could not be renamed to $KEPT"
+}
+end_inspect_fails() {
+  end_not_kept 'rename,container inspect' $KEPT ID=FAIL
+  inspect_failed
+}
 end_register_not_closed() { # <PG> <contradictions> <result>: the STOP comes from e3_due_end
   if [ "$1" = PG-08 ]; then pg08_fail; else given PG="$1"; new; fi
   E3_BAD=$2 E3_DUE_N=7
@@ -408,7 +423,7 @@ run x01-fail-noted-then-renamed end_fail_kept
 run x02-note-not-written end_note_not_written
 run x03-note-not-read-back end_note_not_read_back
 run x04-rename-fails end_not_kept rename e3-postgres RENAME_RC=1
-run x05-inspect-after-rename-fails end_not_kept 'rename,container inspect' $KEPT ID=FAIL
+run x05-inspect-after-rename-fails end_inspect_fails
 run x06-other-identifier-after-rename end_not_kept 'rename,container inspect' $KEPT ID=other
 run x07-register-not-closed-with-fail end_register_not_closed PG-08 1 FAIL
 run x08-register-not-closed-without-fail end_register_not_closed PG-08 0 STOP
@@ -502,6 +517,10 @@ series_stopped() { # <result of the first case> <text in STOP> <container> [NAME
   last_stop_says "$LAST (no such result)"
   blocked
 }
+series_inspect_fails() {
+  series_stopped FAIL 'could not be renamed' $KEPT FAILS=$FIRST ID=FAIL
+  inspect_failed
+}
 series_interrupted() { # the shell is gone in the first case
   : >"$E3_EVID/gate-PG-03"
   e3_case PG-08 pg08-fresh-unless-stopped unless-stopped
@@ -539,7 +558,7 @@ run s06-pass-with-evidence-lost series_evidence_lost
 run s07-inconclusive-with-evidence-lost series_evidence_lost DOUBTS=$FIRST
 run s08-note-not-written series_stopped FAIL 'PG-08-fail could not be written' e3-postgres FAILS=$FIRST BREAK=note
 run s09-rename-fails series_stopped FAIL 'could not be renamed' e3-postgres FAILS=$FIRST RENAME_RC=1
-run s10-inspect-after-rename-fails series_stopped FAIL 'could not be renamed' $KEPT FAILS=$FIRST ID=FAIL
+run s10-inspect-after-rename-fails series_inspect_fails
 run s11-register-fails-in-a-case series_stopped STOP 'due.txt could not be written (exits:failing)' e3-postgres CORRUPT=start
 run s12-interrupted-shell-gone series_interrupted
 run s13-open-series-blocks-a-new-shell series_open
