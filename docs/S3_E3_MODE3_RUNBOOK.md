@@ -1,8 +1,9 @@
 # S3 E3 Mode 3: Exact-Image Test Runbook
 
-**Status:** DRAFT FOR REVIEW. **NOT READY FOR EXECUTION.** Some of its steps wait for the owner's
-decisions, marked `OWNER DECISION REQUIRED` and listed in §12. It records no result, starts no stage
-and changes no status: E3 has not started, D-1 stays open and S3 stays `Deferred`.
+**Status:** DRAFT FOR REVIEW. **NOT READY FOR EXECUTION.** The owner decided OD-1 to OD-5 and
+PG-10's interpretation on 2026-12-25 (§12.1). That is no acceptance of this runbook and no consent to
+run it: §12.2 lists what is still needed. This document records no result, starts no stage and changes
+no status: E3 has not started, D-1 stays open and S3 stays `Deferred`.
 
 **Prepared:** 2026-12-25, against the repository at `8099faf2d2d679925aef5575a134f25d11251892`.
 
@@ -42,6 +43,8 @@ single-use WSL test environment. **It is not a fully isolated environment.**
 - A separate distribution is neither a separate virtual machine nor full system isolation. WSL 2
   distributions share the kernel, the network namespace, the device tree, memory and swap. They have
   their own PID, mount, user and cgroup namespaces (Microsoft's WSL documentation, "What is WSL 2?").
+- Stopping the existing Ubuntu distribution (§5.1) removes one source of mutual influence. The kernel and
+  part of the host's infrastructure stay shared, and the environment does not reproduce the VPS's.
 - Disabling automount and interop limits access to Windows resources. It is no security boundary.
 - The results say nothing about the VPS's kernel, its LXC configuration or its UID mapping. E3 does
   not verify them, and the report must not present them as verified.
@@ -63,7 +66,8 @@ item; [REC] a recommendation.
 | Contract §4.3 (D-13), §8.1, §9 (2), §12 | Line endings, the tests, the criterion, what is not authorized |
 | Plan §5.0, §5.1 | The rules for evidence records; the claims and outcomes of PG-03 to PG-10 |
 | Plan §6, "E7a runbook" | The owner's decisions of 2026-12-23 on §D.3 items 1, 3 and 5 of the E7a runbook |
-| Plan §9.6 | G3, and the decisions of 2026-12-25 on the environment and on a digest mismatch |
+| Plan §9.6 | G3, and the decisions of 2026-12-25 on the environment, on a digest mismatch, and on this runbook (OD-1 to OD-5, PG-10) |
+| Plan §7.1 | The exception to G1 for this document |
 
 If this runbook and the plan or the contract differ, they prevail: stop and report.
 
@@ -102,7 +106,7 @@ These are hypotheses, not results [SOURCE]:
   exit without naming a cause. If it did not exit, a fresh volume would still stop at the check for an
   empty password, but an existing volume would start. That combination matters most in PG-09.
 
-### 2.4 Unresolved: PG-10's expectation and `initdb`
+### 2.4 PG-10: the plan's expectation and the `initdb` source reading
 
 The plan's expectation for PG-10 follows the entrypoint alone (contract §4.4). The entrypoint then
 hands the value to `initdb` in a password file. In PostgreSQL 18.7's source, `get_su_pwd()`
@@ -119,13 +123,13 @@ hands the value to `initdb` in a password file. In PostgreSQL 18.7's source, `ge
 
 - **This is an analysis of PostgreSQL's published source, not a test result.** It was not observed on
   the DHI image of §2.2 and does not replace PG-10 on it.
-- **It matters for PG-10's interpretation.** For `P\r\n` and `P\r` the two columns name different
-  passwords, so an observation can agree with one and contradict the other. D-13's rationale
-  (contract §4.3, lines 200 and 202) rests on how trailing CR is treated.
-- **It is not resolved here.** PG-10's criterion, the plan's expectation and D-13 are unchanged.
-  Whether any of them needs a change is the owner's decision (§12.4).
-- **What the run does:** §8.8 records the observation next to both columns, and the owner evaluates
-  it. That test, like every other, needs the consents of §12.2 first.
+- **The two columns are kept apart.** The first is what the plan expects of the test. The second is a
+  prediction from source. For `P\r\n` and `P\r` they name different passwords, so whatever is observed
+  there differs from at least one of them.
+- **The owner's decision of 2026-12-25** (plan §9.6): the five cases and PG-10's characterizing
+  criterion stay. The results do not automatically change D-13 or the rules for validating secrets.
+  Every difference between an expectation and an observation goes back to the owner before PG-10 and
+  D-1 are interpreted (§8.8).
 
 ## 3. Roles
 
@@ -143,7 +147,7 @@ hands the value to `initdb` in a password file. In PostgreSQL 18.7's source, `ge
 
 All of these, recorded in the report:
 
-1. OD-1 to OD-4 of §12.1 are decided. OD-5 may stay open: §8.6 says what applies until it is decided.
+1. The owner's decisions of §12.1 are on `master`, in plan §7.1 and §9.6.
 2. The owner has accepted this runbook for execution, naming its blob.
 3. E0a holds for E3 mode 3 at the start commit (plan §6). The latest audited commit is `cdd3217`;
    this document is a later difference and an input of the stage, so it needs at least an impact
@@ -170,20 +174,25 @@ There are two kinds. In both the run is halted, and the operator cannot lift the
 attempt is a new run from §4.1, with its own consents. The causes:
 
 - A required version or setting does not match (plan §9.6, decision 1, condition 7), or the
-  distribution stops during the run.
+  distribution stops during the run. For `containerd.io` and runc, OD-4 applies instead (below).
 - The digest is not available, or the pulled image cannot be linked to PG-01's image: the registry
   digest differs, **even when the platform manifest is equal**; the platform manifest differs; or a
   required identifier is missing (INCONCLUSIVE and STOP). PG-05 to PG-10 are not started, the
   identifiers and circumstances are reported, and an equal platform manifest is no PASS.
 - The image's `Config.Entrypoint` is not the expected path, or the entrypoint's hash is different: the
   results of PG-05 to PG-10 could not be interpreted.
-- Docker Desktop starts, a port is published, or the test configuration differs from §8.1.
+- Docker Desktop or the existing Ubuntu distribution (OD-3) is found running, a port is published, or
+  the test configuration differs from §8.1.
 - A real secret would be needed, or appears anywhere.
 - A command would have to be changed.
 
 **STOP for the owner's decision.** The run stays halted until the owner decides explicitly. The
 decision may end the run, or resume it under §4.5. The causes:
 
+- `containerd.io` differs from the version read on the VPS, or that version is not available (OD-4,
+  §5.3).
+- runc has no accepted VPS baseline, so its conformity cannot be confirmed (OD-4, §5.3). **This STOP
+  occurs in every run,** at the end of the preflight.
 - The pull failed with a login or network error, so nothing is known about the digest.
 - PG-03 is INCONCLUSIVE for a reason other than an identifier: the image's settings could not be read,
   the container for the inspection could not be created, or the export or its reading is incomplete or
@@ -192,7 +201,7 @@ decision may end the run, or resume it under §4.5. The causes:
 - PG-04 is FAIL (§7).
 - PG-05, PG-06, PG-07 or PG-09 is FAIL: contract §4.4 or the plan stops the PostgreSQL part. A
   decision to resume the remaining tests does not lift that and does not change the FAIL.
-- PG-08 is FAIL, until OD-5 is decided (§8.6).
+- PG-08 is FAIL (OD-5, §8.6).
 - INCONCLUSIVE where §4.4 says so.
 
 If several causes apply, or the operator cannot tell which kind it is, the stricter kind applies.
@@ -208,9 +217,9 @@ Anything unforeseen is a STOP for the owner's decision.
 4. Leave the containers, volumes and the image as they are until the owner has decided. No other
    image, version, method or test on the VPS follows automatically.
 
-`lib.sh` (§6.1) enforces a part of this: while `evidence/STOP` exists, or before §6 has opened its
-gate, its test functions refuse to run. Its messages begin with `unconditional STOP:` or
-`owner decides:`; only for a failed pull does the operator determine the kind (§6.3). It halts the run
+`lib.sh` (§6.1) enforces a part of this: while `evidence/STOP` exists, or before the gates
+of §5.5 and §6.4 are open, its test functions refuse to run. Its messages begin with
+`unconditional STOP:` or `owner decides:`; only for a failed pull does the operator determine the kind (§6.3). It halts the run
 in the same way for both kinds and cannot check a decision. If a message and this section differ, this
 section applies. **The file is a brake, not the authority:** that it is missing, renamed or
 removed permits nothing.
@@ -234,17 +243,18 @@ Only the owner can resume the run, by a written decision that names:
 
 1. the STOP it refers to, by its time and reason;
 2. the exact point from which the run goes on (the function), and which tests stay NOT RUN;
-3. the conditions, among them how the results that follow may be interpreted, and `E3_REPEAT`'s value
+3. after the preflight: the versions of `containerd.io` and runc that it accepts for this run;
+4. the conditions, among them how the results that follow may be interpreted, and `E3_REPEAT`'s value
    if a function is started again;
-4. what happens to the halted case's container.
+5. what happens to the halted case's container, if there is one.
 
 If one of these is missing, the run stays halted. Only then does the operator, in this order:
 
 1. copy the decision with its date and source to `evidence/resume-1.md` (then `resume-2.md`, …);
 2. if the decision says that the halted case's container is removed: `e3_dc down`. Its volume stays;
 3. rename `evidence/STOP` to `STOP-1` (same number);
-4. only if the decision resumes the run after §6.4 without `CONFIRMED`: create the empty file
-   `evidence/gate-PG-03`;
+4. create the gate that the STOP kept closed, as an empty file: `evidence/gate-ENV` after the preflight,
+   `evidence/gate-PG-03` after §6.4 without `CONFIRMED`; none after any other STOP;
 5. if the logout was done, ask the owner to log in again only if the image still has to be pulled;
 6. go on from the named point, and nowhere else. At the end, save the evidence again (§9.3), into
    another folder.
@@ -284,16 +294,16 @@ Get-Process | Where-Object { $_.Name -match 'docker' } | Select-Object Name, Id
 - Never `wsl --shutdown`: it stops all distributions. Never `wsl --unregister`: removing the
   distribution needs the owner's separate consent.
 
-**`OWNER DECISION REQUIRED` — OD-3 (O-18): is the existing Ubuntu distribution stopped?** The plan's
-conditions require that the new distribution does not interfere with it, and do not say.
+**The existing Ubuntu distribution is stopped (OD-3).** The owner decided on 2026-12-25 that it is
+stopped for the configuration and the whole run. The tests run in the new, single-use distribution.
 
-| Variant | Consequence |
-|---|---|
-| A. Stop it before §5.2 and keep it stopped until §10 ends [REC] | Its processes end, so the owner first saves work there. The new engine's bridges, firewall rules and `ip_forward` cannot affect it while it runs, and none of its processes or engine can reach the test bridges or add rules |
-| B. Leave it running | Nothing in it is interrupted. Both share one network namespace: a Docker Engine in it would work on the same `docker0` and rules as the new one, and an effect in either direction cannot be ruled out. Its state then has to be recorded as a limitation of every result |
-
-Stopping it is not literally required by the accepted conditions. It is recommended because the first
-condition can hardly be shown to hold otherwise. With variant A, after the owner's decision:
+- *Why:* both share one network namespace. A running Docker Engine or process there could affect the
+  test bridges and rules, and the new engine's could affect it.
+- *Before:* the owner saves their work there, because its processes end.
+- *How long:* from before §5.2 until §10 has ended. Nobody opens it meanwhile, also not through
+  `\\wsl.localhost`, which would start it.
+- *Check:* `wsl --list --running` does not list it. Repeat this before §6, before §8 and after the last
+  test, together with the check of Docker Desktop. If it is running: unconditional STOP.
 
 ```powershell
 wsl --terminate <name of the existing distribution>
@@ -343,16 +353,28 @@ wsl --distribution nimuairy-e3 --cd ~
 | `docker-ce`, `docker-ce-cli` | `5:29.8.2-1~ubuntu.24.04~noble` | Plan §9.6 |
 | `docker-compose-plugin` | `5.6.0-1~ubuntu.24.04~noble` | Plan §9.6 |
 | Image store; snapshotter | containerd; `overlayfs` | Plan §9.6 |
-| `containerd.io`, runc, kernel | **`OWNER DECISION REQUIRED` — OD-4** | Below |
+| `containerd.io` | `2.3.6-1~ubuntu.24.04~noble`, as read on the VPS | OD-4, below |
+| runc | Nothing to compare with: always a STOP for the owner's decision | OD-4, below |
+| Kernel | None: recorded for information | OD-4, below |
 
-**OD-4.** Plan §9.6 (condition 6) asks that containerd, runc and the kernel are "recorded and
-verified", but gives no value to verify against. E7a read `containerd.io` 2.3.6 on the VPS (CO-08b);
-runc was not read; the kernel is WSL's and cannot match.
+**OD-4, decided by the owner on 2026-12-25.** It says what "recorded and verified" means in plan §9.6
+(condition 6) for the three components:
 
-| Variant | Consequence |
-|---|---|
-| A. Require `containerd.io` 2.3.6; record the runc that this package brings, and the kernel [REC] | The runtime matches the VPS's reading as far as it goes. If 2.3.6 is not available: STOP |
-| B. Record all three without a required value | "Verified" then means only that a value was read. A different containerd is a recorded difference |
+| Component | Kind | Rule |
+|---|---|---|
+| `containerd.io` | Required comparison | Read in WSL and compared with E7a's reading on the VPS of 2026-12-21 (CO-08b), `2.3.6-1~ubuntu.24.04~noble`. A difference is a STOP for the owner's decision |
+| runc | Missing data | Read in WSL and recorded. There is no accepted VPS baseline, so conformity **cannot be confirmed**. Before the tests: STOP and a separate decision of the owner |
+| Kernel | Information only | Read in WSL and recorded. No conformity is required: WSL does not reproduce the VPS's kernel |
+
+The operator never chooses another version and never judges a version of runc to be conforming.
+
+**For the owner: an older reading of runc exists.** The decision rests on the statement that the
+available evidence holds no runc version from the VPS. That is true of E7a's sessions. S6's contract,
+however, records runc `v1.5.1-0-g8f2685a4` on the VPS on 2026-11-12, and 1.5.1 again on 2026-11-19
+([S6 contract](S6_DESIGN_CONTRACT.md), "Docker Engine, Compose, runc" and P2). Whether the version has
+changed since is not known. **This runbook does not use that value as a baseline.** Whether it may
+serve as one, or a new reading is needed (P4), is the owner's decision (§12.4). Until then the rule
+above applies unchanged.
 
 ```bash
 sudo apt-get update
@@ -372,13 +394,13 @@ sudo apt-get update
 apt-cache madison docker-ce docker-ce-cli docker-compose-plugin containerd.io | grep -E '29\.8\.2|5\.6\.0|2\.3\.6'
 ```
 
-If a required version is not listed: unconditional STOP. Otherwise, with OD-4's version in place of the
-placeholder:
+If `containerd.io` is not listed in the required version: STOP for the owner's decision. If another
+required version is not listed: unconditional STOP. Otherwise:
 
 ```bash
 sudo apt-get install -y \
   docker-ce='5:29.8.2-1~ubuntu.24.04~noble' docker-ce-cli='5:29.8.2-1~ubuntu.24.04~noble' \
-  docker-compose-plugin='5.6.0-1~ubuntu.24.04~noble' containerd.io='<OD-4: version as listed>'
+  docker-compose-plugin='5.6.0-1~ubuntu.24.04~noble' containerd.io='2.3.6-1~ubuntu.24.04~noble'
 sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin containerd.io
 sudo usermod -aG docker "$(id -un)"
 exit
@@ -403,14 +425,10 @@ ls -l ~/e3/work
 The last command extracts the files of §6.1, §6.2 and §8.1 from the accepted revision, so nothing is
 retyped: `lib.sh`, `ids.pl`, `tar.pl`, `render.pl` and five `e3-*.yaml` files.
 
-Record the owner's decisions, replacing each placeholder:
+Record the operator's confirmation of §5.1's check. The preflight accepts only `stopped`:
 
 ```bash
-cat > ~/e3/work/decisions.sh <<'EOF'
-E3_RESTART_VARIANT='<OD-2: A, B or C>'
-E3_CONTAINERD_VERSION='<OD-4: version as listed, or record-only>'
-E3_EXISTING_UBUNTU='<OD-3: stopped or running>'
-EOF
+echo "E3_EXISTING_UBUNTU='<stopped or running>'" > ~/e3/work/confirm.sh
 ```
 
 ### 5.5 Preflight
@@ -437,22 +455,31 @@ Then the preflight:
 e3_preflight
 ```
 
-`e3_preflight` (§6.1) writes `evidence/ENV/preflight.txt` and ends with `preflight: PASS` or a STOP.
-It checks:
+`e3_preflight` (§6.1) writes `evidence/ENV/preflight.txt`. It has three kinds of lines: `ok` or
+`MISMATCH` for a required value, `OWNER` for what OD-4 leaves to the owner, and `recorded` for
+information. **It always ends with a STOP:**
+
+- unconditional, if there is a `MISMATCH`;
+- otherwise for the owner's decision, because runc has no accepted baseline, and because of
+  `containerd.io` if it differs.
+
+The tests start only after the owner's decision under §4.5. The operator reports both versions with
+`preflight.txt`. It checks:
 
 - an ordinary user, `xtrace` off, no `DOCKER_*` or `COMPOSE_*` redirection, a plain engine;
-- Ubuntu 24.04 on `x86_64`; the four packages by exact version; client, server and Compose as they
-  report themselves;
+- Ubuntu 24.04 on `x86_64`; the packages of Engine, CLI, Compose and containerd by exact version;
+  client, server and Compose as they report themselves;
 - the `overlayfs` driver with `io.containerd.snapshotter.v1`; working memory, swap and PID limits;
 - no Windows drive under `/mnt`, automount and interop disabled in `wsl.conf`, `~/e3` not on a
   Windows file system;
-- no container, volume, image or user-defined network yet; the decisions filled in.
+- no container, volume, image or user-defined network yet; the existing Ubuntu distribution confirmed
+  as stopped.
 
 The last check describes a new, single-use engine. If something is there, that is an unconditional
 STOP: nothing is deleted to make the check pass.
 
-It records without judging: containerd, runc, the kernel, the cgroup version, security options, the
-commit, and the blobs of the contract, the plan, this runbook and the two Compose files.
+It records for information: containerd's own version string, the kernel, the cgroup version, security
+options, the commit, and the blobs of the contract, the plan, this runbook and the two Compose files.
 
 **Limitation.** With the drives not mounted, there is no Windows program to try, so interop is checked
 by its configuration only.
@@ -472,9 +499,10 @@ E3_VAL=$E3_WORK/values
 E3_REGISTRY=sha256:7b5b237b8f6757feeabfe568a68e8456587013942b3400a41686a14daebfd424
 E3_PLATFORM=sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979
 E3_IMAGE=dhi.io/postgres@$E3_REGISTRY
+E3_CONTAINERD='2.3.6-1~ubuntu.24.04~noble' # read on the VPS, 2026-12-21 (OD-4)
 E3_WINDOW=20 # seconds that a container expected to fail is observed
 E3_DIR=
-. "$E3_WORK/decisions.sh"
+. "$E3_WORK/confirm.sh"
 
 e3_say() {
   local line
@@ -498,7 +526,7 @@ e3_is() { # <what> <got> <want>
   if [ "$2" = "$3" ]; then echo "ok        $1: $2"; else echo "MISMATCH  $1: [$2], required [$3]"; fi
 }
 e3_preflight() {
-  local out
+  local out why='runc has no accepted VPS baseline'
   e3_open || return
   mkdir -p "$E3_EVID/ENV"
   out=$E3_EVID/ENV/preflight.txt
@@ -513,11 +541,6 @@ e3_preflight() {
     e3_is 'docker-ce' "$(dpkg-query -W -f='${Version}' docker-ce 2>&1)" '5:29.8.2-1~ubuntu.24.04~noble'
     e3_is 'docker-ce-cli' "$(dpkg-query -W -f='${Version}' docker-ce-cli 2>&1)" '5:29.8.2-1~ubuntu.24.04~noble'
     e3_is 'docker-compose-plugin' "$(dpkg-query -W -f='${Version}' docker-compose-plugin 2>&1)" '5.6.0-1~ubuntu.24.04~noble'
-    if [ "$E3_CONTAINERD_VERSION" = record-only ]; then
-      echo "recorded  containerd.io: $(dpkg-query -W -f='${Version}' containerd.io 2>&1)"
-    else
-      e3_is 'containerd.io' "$(dpkg-query -W -f='${Version}' containerd.io 2>&1)" "$E3_CONTAINERD_VERSION"
-    fi
     e3_is 'client and server' "$(docker version --format '{{.Client.Version}} {{.Server.Version}}' 2>&1)" '29.8.2 29.8.2'
     e3_is 'Compose' "$(docker compose version 2>&1)" 'Docker Compose version v5.6.0'
     e3_is 'driver' "$(docker info --format '{{.Driver}}' 2>&1)" overlayfs
@@ -530,22 +553,23 @@ e3_preflight() {
     e3_is 'containers, volumes, images' "$(docker ps -aq | wc -l) $(docker volume ls -q | wc -l) $(docker image ls -q | wc -l)" '0 0 0'
     e3_is 'user-defined networks' "$(docker network ls -q --filter type=custom | wc -l)" 0
     e3_is 'perl modules' "$(perl -MJSON::PP -MDigest::SHA -e 'print "ok"' 2>&1)" ok
-    e3_is 'restart variant (OD-2)' "$(case $E3_RESTART_VARIANT in A | B | C) echo decided ;; *) echo open ;; esac)" decided
-    e3_is 'existing Ubuntu (OD-3)' "$(case $E3_EXISTING_UBUNTU in stopped | running) echo decided ;; *) echo open ;; esac)" decided
+    e3_is 'existing Ubuntu (OD-3)' "$E3_EXISTING_UBUNTU" stopped
     e3_is 'working tree' "$(git -C "$E3_REPO" status --porcelain | wc -l)" 0
-    echo "recorded  decisions: restart=$E3_RESTART_VARIANT containerd=$E3_CONTAINERD_VERSION existing Ubuntu=$E3_EXISTING_UBUNTU"
+    # OD-4: a difference, or a missing baseline, is for the owner. Neither is judged here.
+    e3_is 'containerd.io' "$(dpkg-query -W -f='${Version}' containerd.io 2>&1)" "$E3_CONTAINERD" | sed 's/^MISMATCH/OWNER   /'
+    echo "OWNER     runc: $(runc --version 2>&1 | tr '\n' ';') no accepted VPS baseline"
     echo "recorded  commit: $(git -C "$E3_REPO" rev-parse HEAD)"
     git -C "$E3_REPO" ls-tree HEAD compose.yaml compose.prod.yaml docs/S3_DESIGN_CONTRACT.md docs/S3_EVIDENCE_CLOSURE_PLAN.md docs/S3_E3_MODE3_RUNBOOK.md
     echo "recorded  containerd: $(containerd --version 2>&1)"
-    echo "recorded  runc: $(runc --version 2>&1 | tr '\n' ';')"
     echo "recorded  kernel: $(uname -r)"
     docker info --format 'recorded  cgroup={{.CgroupDriver}}/{{.CgroupVersion}} security={{json .SecurityOptions}} DriverStatus={{json .DriverStatus}} warnings={{json .Warnings}}'
     (cd "$E3_WORK" && sha256sum lib.sh ids.pl tar.pl render.pl e3-*.yaml)
   } >"$out" 2>&1
   cat "$out"
   if grep -q '^MISMATCH' "$out"; then e3_stop 'unconditional STOP: preflight: a required version or setting does not match'; return; fi
-  : >"$E3_EVID/gate-ENV"
-  e3_say 'preflight: PASS'
+  ! grep -q '^OWNER *containerd.io' "$out" || why="containerd.io differs from the VPS's reading; $why"
+  # OD-4: the preflight never opens gate-ENV; only the owner's decision does (§4.5).
+  e3_stop "owner decides: preflight: $why"
 }
 
 # --- PG-03 -----------------------------------------------------------------------------------
@@ -845,7 +869,7 @@ e3_pg10() {
 }
 
 # --- PG-08, PG-09 ----------------------------------------------------------------------------
-e3_policies() { case $E3_RESTART_VARIANT in A) echo unless-stopped ;; B) echo no ;; C) echo no unless-stopped ;; esac; }
+e3_policies() { echo unless-stopped no; } # OD-2: the primary result first, then the control
 # Starts a container that must fail, observes it for E3_WINDOW seconds and reads each exit from the
 # engine's events, so that a restart cannot hide the first one.
 e3_failing() { # <text expected in the log, or empty>
@@ -1111,8 +1135,8 @@ This covers the one-time run only. PG-04's part about CI runs still depends on C
 
 ## 8. PG-05 to PG-10
 
-Before §8: PG-03's gate is open, and Docker Desktop is still off (§5.1). Then create the test values
-once:
+Before §8: PG-03's gate is open, and Docker Desktop and the existing Ubuntu distribution are still off
+(§5.1). Then create the test values once:
 
 ```bash
 e3_values
@@ -1211,12 +1235,12 @@ services:
 | Healthcheck | `pg_isready`, 5 s, 10 retries | `compose.yaml` |
 | Limits | 512 MiB memory, no swap, 256 PIDs | `compose.prod.yaml` |
 | Network | `backend`, internal, no published port | `compose.yaml` |
-| Restart | `unless-stopped`; for PG-08 and PG-09 see OD-2 | `compose.yaml` |
+| Restart | `unless-stopped`; `"no"` only in the control cases of PG-08 and PG-09 (§8.2) | `compose.yaml`; OD-2 |
 | Password | From the file; from the variable only where the test needs today's model or the conflict | PG-05 to PG-10 |
 
 Two checks precede every start [PROC]. `render.pl` compares the case's render with the render of the
-two repository files: only the name, image, environment, secrets and, with OD-2, the restart policy
-may differ. It prints key names only. Then the created container's limits, policy, ports and network
+two repository files: only the name, image, environment, secrets and, in OD-2's control
+cases, the restart policy may differ. It prints key names only. Then the created container's limits, policy, ports and network
 are read. A difference is an unconditional STOP.
 
 ```perl file=render.pl
@@ -1256,10 +1280,23 @@ and LF from it. The outcome is one of four:
 | `PASSWORD-REQUIRED` | Exit 2 and `no password supplied`: the server asks for a password |
 | `UNCLEAR` | Anything else, such as a network error. Never counted as a refusal |
 
-### 8.2 `OWNER DECISION REQUIRED` — OD-2 (O-17): the restart policy in PG-08 and PG-09
+### 8.2 OD-2: the restart policy in PG-08 and PG-09
 
 `compose.yaml` sets `restart: unless-stopped`. PG-08 and PG-09 check that the container exits with an
-error.
+error. The owner decided on 2026-12-25 that every case of both runs under two policies, in this order:
+
+| Order | Policy | Role |
+|---|---|---|
+| 1 | `unless-stopped` | **The primary result:** the property of the production configuration |
+| 2 | `"no"` | **A control,** for diagnosis: one attempt, a final `exited` state, one exit code. It differs from `compose.yaml` in this one property |
+
+- **Both results are reported separately,** never as one.
+- **No PASS rests on the control alone.** If the primary result is not PASS, the item is not PASS,
+  whatever the control shows.
+- **If the control contradicts a primary PASS,** or is itself FAIL or INCONCLUSIVE, that is reported and
+  handled as in §8. The item is not proposed as PASS before the owner has seen it.
+
+What this rests on:
 
 - **Effect on the observation.** After a non-zero exit the engine starts the container again, waiting
   100 ms and doubling that up to 1 min. The status alternates between `restarting` and `running`, and
@@ -1269,21 +1306,13 @@ error.
 - **Effect on the test.** The policy acts only after the process has ended. It changes neither the
   image nor the entrypoint, the environment or the mounts, so it cannot change the outcome of the
   first attempt.
-- **Unambiguous evidence** in every variant: the exit code of each attempt from the engine's `die`
+- **Unambiguous evidence** under both policies: the exit code of each attempt from the engine's `die`
   events; `RestartCount`; no `ENTRYPOINT: Starting database...` and no `ready to accept connections`
   in the log; and the volume's state afterwards.
 
-| Variant | For | Against |
-|---|---|---|
-| A. Keep `unless-stopped` | Exactly the repository's property; also shows that every retry fails | The container never stays stopped, so "exits" has to be read as "each attempt exits" |
-| B. Test-only `restart: "no"` for these cases | One attempt, a final `exited` state and one exit code: the plan's wording, literally | The test configuration differs from `compose.yaml` in one property. Plan §9.6 (condition 8) lists required properties with "among them" and does not name this one |
-| C. Both: B gives the result, A repeats each case as a control [REC] | Literal evidence, and proof that production's policy does not end in a start | Twice as many cases, 16 instead of 8; the same deviation as B |
-
-`docker update --restart=no` after the start is not a variant: it races with the first exit.
-
-Until OD-2 is decided, the preflight refuses and PG-08 and PG-09 cannot run. In variant C, if the
-control contradicts the result, the item is not PASS: its FAIL or INCONCLUSIVE is handled as in §8. In every variant the
-other tests keep `unless-stopped`, and their readiness check requires zero restarts.
+Under `unless-stopped` the container never stays stopped, so "exits" is read as "each attempt exits".
+`docker update --restart=no` after the start is not used: it races with the first exit. The other tests
+keep `unless-stopped` only, and their readiness check requires zero restarts.
 
 ### 8.3 PG-05: first initialization from the file
 
@@ -1338,7 +1367,7 @@ e3_pg07
 ### 8.6 PG-08: the variable together with the file
 
 - **Requirement:** D-1 (3), third point; plan PG-08.
-- **Preconditions:** OD-2 decided; the file holds `P` and the variable another value, `V`; once on a
+- **Preconditions:** the file holds `P` and the variable another value, `V`; once on a
   fresh volume and once on an existing one, prepared as in PG-06.
 
 ```bash
@@ -1347,43 +1376,37 @@ e3_pg08
 
 - **Expected:** every attempt exits non-zero; the server is never started; the log names the conflict
   and holds none of the values; the fresh volume stays uninitialized and the existing one initialized.
+- Each case runs under both policies of §8.2, `unless-stopped` first.
 - **PASS:** it exits in both cases and no value is logged. **FAIL:** it starts, exits with 0, or a
   value is in the log (the log is then not saved, and LM-04 is affected). **INCONCLUSIVE:** the engine
   could not run the entrypoint, no exit was observed, or the log names no matching cause.
 - **If negative (plan):** if it starts, the variable's precedence must be read before the D-3 reset can
   be relied on. If it logs the value, LM-04 fails.
 
-**`OWNER DECISION REQUIRED` — OD-5: does a FAIL of PG-08 block the rest of the run?** The plan gives
-PG-08 no STOP, unlike PG-09, and does not say whether the tests go on. `lib.sh` follows the plan: it
-records no STOP, finishes PG-08's own cases and would then accept the next test.
+**A FAIL of PG-08 halts the run (OD-5, decided by the owner on 2026-12-25).** It is a STOP for the
+owner's decision:
 
-- *For going on:* PG-09 and PG-10 use their own volumes, networks and containers, and never set the
-  variable, so a FAIL here does not alter their state.
-- *For halting:* the entrypoint would have behaved differently from the reading that also carries the
-  expectations of PG-09 and PG-10, although its hash was confirmed. A logged value may appear in
-  their logs too. And D-3's assessment is affected.
+1. PG-08's own remaining cases finish, because the claim covers a fresh and an existing volume.
+   `lib.sh` records no STOP for PG-08, so the next steps are the operator's.
+2. The operator starts neither PG-09 nor PG-10.
+3. The operator records the STOP with the exact case and what was observed, from the `CONTRADICTS` lines
+   of its `result.txt`. No password value is written:
 
-| Variant | Consequence |
-|---|---|
-| A. The FAIL ends the run | PG-09 and PG-10 stay NOT RUN. Any further test is a new run |
-| B. The FAIL halts the run, and the owner decides with the observation at hand [REC] | One more wait. The decision follows §4.5 |
-| C. The FAIL is recorded and the run goes on | All observations in one run, but the later ones rest on a reading already contradicted |
+   ```bash
+   e3_stop 'owner decides: PG-08 is FAIL: <case>: <a start, an exit with 0, or a value in the log>'
+   ```
 
-**Until OD-5 is decided, the operator does what variant B says.** PG-08's own remaining cases finish,
-because the claim covers a fresh and an existing volume. If any of them is FAIL, the operator starts
-neither PG-09 nor PG-10, and records the halt:
+4. The run goes on only by the owner's separate, documented decision (§4.5).
 
-```bash
-e3_stop 'owner decides: PG-08 is FAIL'
-```
+*Why:* the entrypoint would have behaved differently from the reading that also carries the
+expectations of PG-09 and PG-10, although its hash was confirmed; and D-3's assessment is affected.
 
-From then on the other functions refuse to run. The report names the case and what was observed: a
-start, an exit with 0, or a value in the log.
+Once the STOP is recorded, the other functions refuse to run.
 
 ### 8.7 PG-09: missing file, unreadable file, directory
 
 - **Requirement:** D-1 (3), fourth point; plan PG-09.
-- **Preconditions:** OD-2 decided; `ENV/files.txt` shows `unreadable` with mode `600` and a UID other
+- **Preconditions:** `ENV/files.txt` shows `unreadable` with mode `600` and a UID other
   than 70, and `directory` as a directory.
 
 ```bash
@@ -1396,7 +1419,8 @@ e3_pg09
 | Unreadable | The source has mode `0600` and another owner | `Permission denied` |
 | Directory | A directory is the secret's source | Nothing required: the read may fail without a message (§2.3) |
 
-- Each case runs on a fresh and on an existing volume: six combinations, times the policies of OD-2.
+- Each case runs on a fresh and on an existing volume: six combinations, each under
+  both policies of §8.2, `unless-stopped` first.
 - **Missing** is made inside the container on purpose. What Compose does when the *source* is missing
   on the host is PV-09; Compose might refuse, and the entrypoint would then not be tested.
 - **PASS:** all six combinations exit non-zero on every attempt and never start the server. **FAIL:**
@@ -1415,7 +1439,7 @@ e3_pg10
 
 For each content, five logins are tried: the exact bytes `P`, `P\n`, `P\r\n`, `P\n\n` and `P\r`.
 
-| File content | Name | The plan's expectation | `initdb` source reading (§2.4), not a test | Observed |
+| File content | Name | The plan's expectation of the test | Prediction from `initdb`'s source (§2.4), not a test | Observed |
 |---|---|---|---|---|
 | `P` | `plain` | `P` | `P` | |
 | `P\n` | `lf` | `P` | `P` | |
@@ -1430,11 +1454,12 @@ For each content, five logins are tried: the exact bytes `P`, `P\n`, `P\r\n`, `P
 - **INCONCLUSIVE:** none or several candidates accepted, or a login is `UNCLEAR`.
 - **What is observed:** the password that the whole start applied. The test cannot tell whether the
   entrypoint or `initdb` removed a character.
-- **Interpretation: open, for the owner.** The two expectations differ for `crlf` and `cr` (§2.4). The
-  operator fills in the last column, notes for each row which expectation it agrees with, and draws no
-  conclusion about PG-10's criterion or D-13. Under the plan, a difference from its expectation goes
-  back to the owner. An agreement with the `initdb` reading is such a difference, not a confirmation
-  that settles it.
+- **Interpretation (the owner's decision of 2026-12-25).** The operator fills in the last column and
+  notes for each row whether it agrees with each of the two expectations.
+  - Every difference goes back to the owner **before** PG-10 and D-1 are interpreted. For `crlf` and
+    `cr` the two expectations differ, so there is always one.
+  - A match with the source prediction does not settle a difference from the plan's expectation.
+  - The results do not automatically change D-13 or the rules for validating secrets.
 - **Afterwards:** the report also compares the results with BE-11's earlier harness (contract §4.3,
   §8.6), which ran on Windows and is not current evidence.
 
@@ -1593,20 +1618,22 @@ evidence is not changed.
    Start commit (full SHA); blobs of the contract, the plan and this runbook (ENV/preflight.txt)
    E0a: audited commit, impact assessment or new audit
    Owner's acceptance of the runbook, P2 and P3 consents: date and scope
-   Decisions OD-1 to OD-5 (OD-5: decided or open)
+   The owner's decision after the preflight: accepted versions of containerd.io and runc (§4.5)
    Operator; reviewer; start and end in UTC
 2. Environment
-   Required and observed versions; containerd, runc and kernel; image store and snapshotter
-   Docker Desktop off at each check; state of the existing Ubuntu distribution
+   Required and observed versions; image store and snapshotter
+   containerd.io compared with the VPS's reading; runc without a baseline; kernel for information
+   Docker Desktop off and the existing Ubuntu distribution stopped, at each check
 3. Image
    Both identifiers and their comparison; kind per the daemon's descriptor; image ID (diagnostic)
    Entrypoint: hash, the seven paths and their types
 4. Results
    | Item | Case | Observation | Evidence file | Proposed result | Owner's evaluation |
    PG-03, PG-04, PG-05, PG-06, PG-07, PG-08 (2 combinations), PG-09 (6), PG-10 (5)
+   PG-08 and PG-09: one row for unless-stopped (primary) and one for "no" (control) per combination
    Each is PASS, FAIL, INCONCLUSIVE, STOP or NOT RUN. An item is PASS only if all its cases are.
-5. PG-10: observed, the plan's expectation, the initdb source reading (not a test), BE-11's earlier
-   harness; which expectation each row agrees with; interpretation left to the owner
+5. PG-10: observed, the plan's expectation, the prediction from initdb's source (not a test), BE-11's
+   earlier harness; every difference, for the owner before PG-10 and D-1 are interpreted
 6. STOPs with their kind (§4.3), resumptions with the owner's decision (§4.5), errors, restarts,
    repeats and deviations, each with its time
 7. Limits (§1.2, §1.3) and anything that a result does not show
@@ -1618,17 +1645,20 @@ evidence is not changed.
 The report must not say that E3 is complete, that D-1 is closed or that an item's status has changed.
 Those are the owner's decisions.
 
-## 12. Open questions and consents
+## 12. Decisions, consents and open questions
 
-### 12.1 `OWNER DECISION REQUIRED`
+### 12.1 The owner's decisions of 2026-12-25
 
-| ID | Question | Recommendation [REC] |
+The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook nor any operation.
+
+| ID | Decided | Applied in |
 |---|---|---|
-| OD-1 (O-16) | A G1 exception for this document. The exception in plan §7.1 names the E7a runbook and its harness only | A separate exception of the same kind: create and maintain this runbook, nothing else. Record it in the plan, in its own change |
-| OD-2 (O-17) | The restart policy in PG-08 and PG-09 (§8.2) | C |
-| OD-3 (O-18) | Whether the existing Ubuntu distribution is stopped (§5.1) | Stop it |
-| OD-4 | The required `containerd.io` version, and what "verified" means for runc and the kernel (§5.3) | Require 2.3.6; record runc and the kernel |
-| OD-5 | Whether a FAIL of PG-08 blocks the rest of the run (§8.6). Until it is decided, the operator halts the run | B: halt, and decide with the observation at hand |
+| OD-1 (O-16) | A separate, limited exception to G1: preparing, reviewing and maintaining this document only | Plan §7.1 |
+| OD-2 (O-17) | PG-08 and PG-09 run under `unless-stopped` (primary) and then `"no"` (control), reported separately; no PASS on the control alone | §8.2 |
+| OD-3 (O-18) | The existing Ubuntu distribution is stopped for the configuration and the whole run | §5.1 |
+| OD-4 | `containerd.io` is compared with the VPS's reading; runc has no accepted baseline, so STOP before the tests; the kernel is recorded for information | §5.3, §5.5 |
+| OD-5 | A FAIL of PG-08 halts the run until the owner decides | §8.6 |
+| PG-10 | The five cases and the criterion stay; the two expectations are kept apart; every difference goes to the owner before PG-10 and D-1 are interpreted | §2.4, §8.8 |
 
 ### 12.2 Acceptance and consents, each separate
 
@@ -1639,24 +1669,26 @@ Those are the owner's decisions.
 2. E0a for this stage: an impact assessment, or a new audit, at the start commit.
 3. P2: create and configure the distribution, install Docker Engine, run the tests.
 4. P3: log in to `dhi.io` and pull the image.
-5. Later and separate: removing the distribution.
+5. During the run: the owner's decision after the preflight on runc, and on `containerd.io` if it
+   differs (§5.5).
+6. Later and separate: removing the distribution.
 
 ### 12.3 The observations of the E0a audit at `cdd3217`
 
 | ID | Finding | Status |
 |---|---|---|
-| O-16 | This document supplies the missing procedure. The existing G1 exception does not cover it | Procedure drafted; OD-1 open |
-| O-17 | The policy affects how a failure is observed, not whether the first attempt fails (§8.2) | Analysed; OD-2 open |
-| O-18 | Stopping the other distribution is not literally required, but without it mutual influence cannot be ruled out (§5.1) | Analysed; OD-3 open |
+| O-16 | This document supplies the missing procedure. Plan §7.1 has an exception to G1 for it | Procedure drafted; OD-1 decided |
+| O-17 | The policy affects how a failure is observed, not whether the first attempt fails (§8.2) | OD-2 decided |
+| O-18 | Stopping the other distribution is not literally required, but without it mutual influence cannot be ruled out (§5.1) | OD-3 decided |
 | O-19 | Contract §4.4 says "isolated"; plan §9.6 accepts this environment under that word, with limits. §1.3 states them. No conflict blocks the run | Settled for this runbook. A pointer from contract §4.4 to plan §9.6 is a separate suggestion |
 | O-20 | ST-03 and ST-04 concern documentation and close-out after Stage B. No PG item depends on them | No effect on this run. The plan's table stays an open, separate matter |
 
 ### 12.4 Other matters for the owner
 
-- **PG-10 and `initdb`** (§2.4), **unresolved:** how PG-10's observations are interpreted when they
-  differ from the plan's expectation, and whether the plan's expectation, PG-10's criterion or D-13's
-  rationale needs a change. The test can be run without an answer; its result cannot be evaluated
-  without one.
+- **runc's baseline** (§5.3): whether S6's reading of runc 1.5.1 on the VPS, of 2026-11-12 and
+  2026-11-19, may serve as one, or a new reading is wanted. Without an answer the STOP of §5.5 stays,
+  and the owner decides there.
+- **After PG-10 has run:** what a difference means for PG-10, D-1 and D-13's rationale.
 - **Not decided here:** G5, E3 mode 1, PG-11, PV-09, and the PostgreSQL parts of E2 and E6.
 
 ### 12.5 Limits of this runbook

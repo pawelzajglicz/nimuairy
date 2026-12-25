@@ -3021,6 +3021,14 @@ Exception, decided by the owner on 2026-12-17: the E7a runbook
 test the commands of an evidence stage and implement nothing of S3. This exception authorizes no
 other repository change, no Stage A work, no VPS session and no change to an item's status.
 
+A second, separate exception, decided by the owner on 2026-12-25 (OD-1, §9.6): the runbook of E3
+mode 3 (`docs/S3_E3_MODE3_RUNBOOK.md`), with the scripts embedded in it, may be prepared, reviewed
+and maintained without G1. That covers its corrections, the documentation changes that follow from
+its review, and keeping it in line with the owner's decisions. It covers no other file. It is a
+consent to documentation, not to an operation: it authorizes no WSL or Docker environment, no
+installation of Docker, no login to `dhi.io`, no pull, no run of PG-03 or PG-05 to PG-10, and no
+Stage A or Stage B work, and it gives neither P2 nor P3 consent.
+
 ### 7.2 What consent to this plan covers
 
 Consent to prepare this plan covers P1 reading only. It covers no activity of P2 to P6.
@@ -3279,6 +3287,60 @@ one-time run before implementation, PG-03 and PG-05 to PG-10.
 - **What E3 mode 3 still needs:** a new E0a and the owner's consents to P3 with P2. The decision on
   G3 above and the impact assessment after PR #216 (§6) call these two points open: they record the
   position before these decisions.
+
+**The owner's decisions on E3 mode 3's runbook,** of 2026-12-25. They answer the questions OD-1 to
+OD-5 of `docs/S3_E3_MODE3_RUNBOOK.md` and settle how PG-10's results are interpreted. They concern
+only the one-time run before implementation.
+
+- **OD-1, the exception to G1** (O-16). A separate, limited exception for preparing, reviewing and
+  maintaining that runbook. Its text is in §7.1. G1 itself is not granted.
+- **OD-2, the restart policy in PG-08 and PG-09** (O-17): variant C. Every case runs under both
+  policies:
+  - `restart: unless-stopped` gives the primary result. It is the production configuration's property;
+  - `restart: "no"` is a control, for diagnosis. It is the only accepted difference of the test
+    configuration from `compose.yaml` in this property (condition 8 above);
+  - both results are reported separately, and no PASS rests on the result under `"no"` alone.
+- **OD-3, the existing Ubuntu distribution** (O-18): variant A. It is stopped for the configuration
+  and the whole run. The tests run in the new, single-use distribution. The environment's limits
+  above stay: WSL shares the kernel and part of the host's infrastructure, is not fully isolated and
+  does not reproduce the VPS's environment.
+- **OD-4, containerd, runc and the kernel.** It says what "recorded and verified" (condition 6
+  above) means for them, and how condition 7 applies:
+
+  | Component | Rule |
+  |---|---|
+  | `containerd.io` | Read in WSL and compared with the version read on the VPS: 2.3.6 (CO-08), as a package `2.3.6-1~ubuntu.24.04~noble` in the raw output of the session of 2026-12-21. A difference is a STOP and needs the owner's decision |
+  | runc | Read in WSL and recorded. No baseline from the VPS is accepted and none may be assumed, so conformity cannot be confirmed. Before the tests: STOP and a separate decision by the owner |
+  | Kernel | Read in WSL and recorded for information. Conformity with the VPS's kernel is not required |
+
+  The operator never chooses another version, and never judges runc to be conforming.
+  - *A fact found while recording this decision.* The decision rests on the statement that the
+    available evidence holds no runc version from the VPS. That is true of E7a's sessions. S6's
+    contract records runc `v1.5.1-0-g8f2685a4` on 2026-11-12 and 1.5.1 on 2026-11-19
+    (`docs/S6_DESIGN_CONTRACT.md`, "Docker Engine, Compose, runc" and P2). Whether that may serve as
+    a baseline is open, and the owner's to decide. Until then the rule applies as decided.
+- **OD-5, a FAIL of PG-08:** variant B. It halts the run. The operator records the STOP with the exact
+  case and the observation. PG-09 and PG-10 do not start automatically. Going on needs a separate,
+  documented decision by the owner. PG-08's criterion and its "if negative" (§5.1) are unchanged.
+- **PG-10, line endings:**
+  1. The five cases stay: `P`, `P\n`, `P\r\n`, `P\n\n` and `P\r`.
+  2. The characterizing criterion stays (§5.1).
+  3. The runbook keeps two things apart: the expectation of the plan and the test, and the
+     prediction from `initdb`'s source. PostgreSQL 18.7's source suggests that `initdb` removes every
+     trailing CR and LF, so that `P` would be applied in all five cases. That is a source reading,
+     not a test on the DHI image.
+  4. The results do not automatically change D-13 or the rules for validating secrets.
+  5. Every difference between an expectation and an observation goes back to the owner before PG-10
+     and D-1 are interpreted.
+- **What the decisions are not:** an acceptance of the runbook for execution; P2, P3, P4, P5 or P6
+  consent; G1; or consent to any test, installation, login or pull.
+- **Unchanged:** D-1 stays open and S3 stays Deferred. No stage starts, E3 included. The contract, every
+  evidence status, the tests' criteria, the other gates and the earlier exceptions are as before.
+- **What E3 mode 3 still needs:** the owner's acceptance of the runbook, by blob; an impact assessment
+  of this change and the runbook, or a new E0a; the owner's consents to P3 with P2; and, during the
+  run, the owner's decision on runc. This record makes none of them.
+- The record of the E0a audit at `cdd3217` (§3) lists O-16 to O-18 as still to be settled. This
+  records the position before these decisions.
 
 ### 9.7 Acceptance criteria and their evidence
 
