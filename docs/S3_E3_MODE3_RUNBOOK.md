@@ -235,6 +235,8 @@ decision may end the run, or resume it under §4.5. The causes:
 - PG-08's series began and did not end as a complete one, or the evidence of one of its cases is
   incomplete (§8.6).
 - A case's register of due artifacts (`due.txt`, §9.1) could not be written or closed.
+- The record that stands in for a log, `log-<step>.withheld` or `log-<step>.unread` (§9.1), could not be
+  written or confirmed.
 - The record of PG-04 for a container could not be completed or confirmed (§7). The container is not
   started.
 - `docker compose down` failed after a case or while an existing volume was prepared, or a container
@@ -1138,13 +1140,14 @@ e3_wait() {
 # Leaves exactly one record: log-<step>.txt; .withheld, with the number of matches for each value's
 # name; or .unread. A gap in the reading or the search never ends it early: a value found in what could
 # be read contradicts all the same, once for the log, and the gap is recorded beside it. Return code 1
-# if there was a gap or the log could not be saved.
+# if there was a gap, the log could not be saved, or its record could not be confirmed (a STOP). What was
+# found is counted and said before the record is written, so a failed write cannot lose it.
 e3_logs() {
   local k n counts= gaps= out=$E3_DIR/log-$1 tmp=$E3_WORK/log.tmp
   E3_HITS=0
   e3_due log "$1" || return
   # Emptied first: an earlier container's log must never be searched in place of this one.
-  : >"$tmp" || { echo 'unread: no file for it' >"$out.unread"; e3_doubt "$1: the log could not be read: no file for it"; return 1; }
+  : >"$tmp" || { e3_doubt "$1: the log could not be read: no file for it"; e3_log_record "$1" unread 'unread: no file for it'; return 1; }
   docker logs "$E3_CID" >"$tmp" 2>&1 || gaps=' docker logs failed;'
   for k in P Q W V; do
     n=$(e3_count "$k" "$tmp")
@@ -1156,14 +1159,25 @@ e3_logs() {
     fi
     counts="$counts $k=$n"
   done
-  if [ "$E3_HITS" != 0 ]; then
-    { echo "withheld:$counts"; [ -z "$gaps" ] || echo "incomplete:$gaps"; } >"$out.withheld"
-    E3_PREPARING= e3_bad "$1: the log holds a test value; it is not saved"
-  elif [ -n "$gaps" ]; then echo "unread:$gaps" >"$out.unread"
-  elif ! mv "$tmp" "$out.txt"; then
-    echo 'unread: not saved' >"$out.unread"; e3_doubt "$1: the log could not be saved"; return 1
+  [ "$E3_HITS" = 0 ] || E3_PREPARING= e3_bad "$1: the log holds a test value; it is not saved"
+  [ -z "$gaps" ] || e3_doubt "$1: the log could not be read or searched completely:$gaps"
+  if [ "$E3_HITS" != 0 ]; then e3_log_record "$1" withheld "withheld:$counts" ${gaps:+"incomplete:$gaps"} || return
+  elif [ -n "$gaps" ]; then e3_log_record "$1" unread "unread:$gaps"
+  elif ! mv "$tmp" "$out.txt" || [ ! -f "$out.txt" ]; then
+    e3_doubt "$1: the log could not be saved"; e3_log_record "$1" unread 'unread: not saved'; return 1
   fi
-  [ -z "$gaps" ] || { e3_doubt "$1: the log could not be read or searched completely:$gaps"; return 1; }
+  [ -z "$gaps" ]
+}
+# Writes the record that stands in for a log and reads it back. If it does not hold exactly these lines,
+# or is not the only record of its step, that is a STOP: the callers run no Docker operation after it.
+e3_log_record() { # <step> <withheld or unread> <line>...
+  local x n=0 out=$E3_DIR/log-$1 kind=$2 step=$1
+  shift 2
+  if printf '%s\n' "$@" >"$out.$kind" && [ "$(cat "$out.$kind")" = "$(printf '%s\n' "$@")" ]; then
+    for x in txt withheld unread; do [ ! -e "$out.$x" ] || n=$((n + 1)); done
+    [ "$n" != 1 ] || return 0
+  fi
+  e3_stop "owner decides: $E3_PROJECT: log-$step.$kind could not be written or confirmed; its evidence is incomplete"
 }
 # D2: whether the engine reports an OOM or an error of its own for the container since <time>. Prints
 # FOUND, none or UNREADABLE, then what was read. A successful restart clears OOMKilled and Error, and
@@ -2056,6 +2070,7 @@ owner's decision:
 | Evidence of a case incomplete, whatever its result | The proposed result stays. After the last case: STOP, naming the case and what is missing. `gate-PG-08` stays closed |
 | `due.txt` cannot be written or closed | STOP at once; the other cases are NOT RUN. `lib.sh` runs no Docker operation after it: the container is not stopped, renamed or removed, and may still run or be restarted by its policy. If the case had already shown a contradiction, its result stays FAIL and the STOP names it |
 | Interrupted, or a later case refused to start | STOP, with the FAILs known so far and the cases without a result: by `e3_interrupted` or by `e3_pg08` itself, at the latest when a test is started again. `gate-PG-08` stays closed |
+| `log-<step>.withheld` or `log-<step>.unread` cannot be written or confirmed | STOP at once; the other cases are NOT RUN. No Docker operation follows: the container is not stopped, renamed or removed, and may still run or be restarted by its policy. A contradiction already seen, a test value in this log included, stays a FAIL; otherwise the case is recorded as STOP |
 | `docker stop` fails after the observation | STOP at once; the other cases are NOT RUN. The log and the volume are not read, and the container is neither renamed nor removed, so its log can still be read if the owner so decides. An exit with 0 that was already read stays a FAIL; otherwise the case is recorded as STOP |
 | `PG-08-fail` cannot be written | STOP at once; the other cases are NOT RUN. The container is not renamed and stays `e3-postgres`. The FAIL is also in the shell, in `result.txt` and in the STOP |
 | The container cannot be renamed | STOP at once; the other cases are NOT RUN. The container stays under the name it has, with its volume and network; the error is in `compose.txt`. The operator does not rename or remove it |
@@ -2200,6 +2215,9 @@ evidence/
   - *No value was found:* INCONCLUSIVE, with `log-<step>.unread`. It does not show that no value is there.
 - **`log-<step>.unread`** says why a log could not be read, searched or saved, and needs the matching
   `UNCLEAR` line.
+- **`.withheld` and `.unread` are read back** when they are written. If the text differs, or the step has
+  another record too, that is a STOP for the owner's decision (§4.3). The `CONTRADICTS` and `UNCLEAR`
+  lines come first, so what was found is not lost. The evidence stays incomplete and cannot be sealed.
 
 A case's directory name gives its PG item, case, volume and policy, so each file belongs to one item.
 
@@ -2471,8 +2489,8 @@ is in plan §9.6, with D1 and D2. They accept neither the audit, nor this runboo
   `e3_ids`, `e3_switch`, `e3_missing`, `e3_seal`, `e3_preflight`, `e3_values` or the functions of PG-03.
 - The correction after the E0a audit came later and was checked by reading and by a syntax check only.
   The functions that it changed or added, `e3_ids`, `e3_case`, `e3_bad`, `e3_case_missing`, `e3_end`,
-  `e3_interrupted`, `e3_logs`, `e3_existing`, `e3_unprepared` and `e3_failing`, and `ids.pl`, have not
-  run since, not against the stand-in either.
+  `e3_interrupted`, `e3_logs`, `e3_log_record`, `e3_existing`, `e3_unprepared` and `e3_failing`, and
+  `ids.pl`, have not run since, not against the stand-in either.
   The P2 script names the SHA-256 of the earlier revision and refuses this one until it is updated,
   which needs the owner's separate consent. [REC] Run the tests before the runbook is accepted.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
