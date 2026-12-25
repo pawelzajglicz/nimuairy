@@ -297,6 +297,60 @@ not in the repository:
 
   The change that records this audit addresses the first.
 
+E0a of 2026-12-25 at `cdd3217b4bc52bb5d09a56ef327e882231ef4820`, the merge of PR #218 (§6),
+accepted by the owner on 2026-12-25 with the report's reservations. Its record below comes from the
+audit's commands and report of 2026-12-25, 08:10:19 to 08:11:16 UTC, kept in the session record of
+the assistant that made it and not in the repository:
+
+- **Repository state.** Branch `master`; HEAD `cdd3217b4bc52bb5d09a56ef327e882231ef4820`, equal to
+  `origin/master` after `git fetch origin` and to the remote `master` (by `git ls-remote`). Working
+  tree clean, with no untracked files, at the start and at the end; no stash.
+- **Since `eaf6ec4`.** PR #200 to PR #218, all merged, changed only the contract, this plan and the
+  E7a runbook. `git diff --check` between the two commits exits 0.
+  - The contract's blob went from `eaeea3dc3f1d3819e141f0ab2e07be5c43d61754` to
+    `222fd443fb845793dce4198efaa433a8938ac9e6`, by PR #216: five lines, none of them moved.
+  - The runbook's blob is `689476d9051f371475204b59d900fa8e881bdba2`. Its 35 command blocks are
+    identical to those of blob `b8c84ba`, which the owner accepted.
+  - The harness is unchanged. The code, the Compose files, the workflows and
+    `docs/DEFERRED_WORK.md` are unchanged since `8b338ae`.
+- **Checks,** all PASS:
+  - this plan's register: 81 items with unique IDs, statuses that match §4, every item ID, range
+    and gate used in this plan resolving to an entry, a row of §9.7 for each of the contract's 21
+    criteria, D-1 to D-15 in §5;
+  - the statuses that changed since `eaf6ec4`, those of PG-01, PG-02, CO-10 and PV-03: each has a
+    recorded decision or evaluation by the owner;
+  - the contract's blob against this plan's header, and the lines of the contract that this plan
+    cites;
+  - the digests, the entrypoint's hash and the package versions recorded here against the raw output
+    of E7a's session of 2026-12-21, whose SHA-256 sums matched;
+  - the owner's decisions of 2026-12-23 and 2026-12-25 against each other and the contract: D-1
+    stays open, and they give no operational consent.
+- **Impact.** The result covers the contract's change by PR #216 and the decisions on E3 mode 3
+  (§9.6). E0a holds for every later stage that starts from this commit. The stages' other conditions
+  stay (§6).
+- **Limits of the evidence:**
+  - the harness, the runbook's §G.2 and §G.3 were not run; the harness and the command blocks are
+    unchanged since `eaf6ec4`, where the harness passed;
+  - the contract was read in its changed lines. The rest is identical to the version read in full in
+    the audit at `55e00e8`;
+  - neither Docker, WSL nor the VPS was used. The result holds for this commit only.
+- **Limited independence.** The assistant that made this audit also prepared most of PR #200 to
+  PR #218.
+- **Observations,** none of which changed the result of any check. The first three are to be settled
+  before E3 mode 3's tests:
+  - O-16: no procedure with commands exists for E3's tests. The exception to G1 covers the E7a
+    runbook and its harness only (§7.1), so a procedure in the repository needs a similar exception;
+  - O-17: `compose.yaml` sets `restart: unless-stopped`, while PG-08 and PG-09 check that the
+    container exits with an error. The procedure has to take that into account;
+  - O-18: WSL distributions share their network. The conditions of §9.6 require Docker Desktop to be
+    off, but do not say whether the user's existing Ubuntu distribution is stopped too;
+  - O-19: contract §4.4 says "isolated" without qualification; only §9.6 explains what that means
+    for the WSL environment;
+  - O-20: ST-03 and ST-04 have no row in §6's stage table; they are placed in §9.4 and §9.7 only.
+
+  Still open from before: the runbook's §D.4 and PG-01's case 2, which rely on the image ID, and
+  PV-08's evidence, which does not name the readings of 2026-12-21.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
@@ -396,8 +450,8 @@ of its reading (E7a, §6).
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
-**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-21, at `eaf6ec4`,
-after PR #199 (§3). E0b's GitHub reads,
+**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-25, at `cdd3217`,
+after PR #218 (§3). E0b's GitHub reads,
 CO-10's indirect reading and PV-03, were done on 2026-12-21, and E0b passed (§6). The owner
 evaluated CO-10's reading of one CI run PASS, and the item CO-10 is PARTIALLY VERIFIED; PV-03 is
 VERIFIED. Then E7a (read-only VPS
@@ -1576,9 +1630,16 @@ its result, and the repository state when a later stage starts.
     at `eaf6ec4` below. For later stages it supersedes the audit at `cccbc32`, within the scope that
     it checked (§3). It covers no later commit.
   - 2026-12-21: `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the merge of PR #199, accepted by the
-    owner. It is the latest audited commit recorded. For later stages it supersedes the audit at
-    `55e00e8`, within the scope that it checked (§3). It covers no later commit: the change that
-    records it and the audit at `55e00e8` here is a difference after it.
+    owner. It was the latest audited commit recorded until the audit at `cdd3217` below. For later
+    stages it supersedes the audit at `55e00e8`, within the scope that it checked (§3). It covers no
+    later commit: the change that records it and the audit at `55e00e8` here is a difference after
+    it.
+  - 2026-12-25: `cdd3217b4bc52bb5d09a56ef327e882231ef4820`, the merge of PR #218, accepted by the
+    owner with the report's reservations. It is the latest audited commit recorded. For later stages
+    it supersedes the audit at `eaf6ec4`, within the scope that it checked (§3). It covers no later
+    commit: the change that records it here is a difference after it. The impact assessments below
+    are against `eaf6ec4` and stay as they were recorded; where they require a new E0a, this audit
+    is that E0a.
 - **The E0a planned before E7a.** When this paragraph was added, it planned one new E0a of the
   then-current `master` commit after its merge. That E0a is the audit of 2026-12-20 at `01a388e`
   above, and it passed. Whether E0a holds when E7a starts is decided by the rules below, against
@@ -2507,7 +2568,7 @@ were recorded.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
-| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20 and twice on 2026-12-21, the latest at `eaf6ec4` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
+| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20, twice on 2026-12-21 and on 2026-12-25, the latest at `cdd3217` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
 | E0b GitHub reads. **Done** on 2026-12-21, PASS: the owner evaluated CO-10's reading of one CI run PASS, the item CO-10 staying PARTIALLY VERIFIED, and PV-03 PASS, the item VERIFIED (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
