@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # P2 tests of lib.sh, the shell functions embedded in docs/S3_E3_MODE3_RUNBOOK.md, against a
 # stand-in for docker: D1 and D2 (e3_engine, e3_ready, e3_failing), OD-5 (e3_end, e3_pg08_stop,
-# e3_pg08, e3_interrupted) and the rule that no Docker operation follows a STOP.
+# e3_pg08, e3_interrupted), the rule that no Docker operation follows a STOP, E0a-10 to E0a-12, the
+# identifiers (e3_ids), the creation of a container (e3_create), whole runs of PG-05, PG-06, PG-07,
+# PG-09 and PG-10, the evidence (e3_logs, e3_missing, e3_seal), e3_values and PG-03.
 #
 # RUNNING THIS NEEDS THE OWNER'S SEPARATE P2 CONSENT (docs/S3_EVIDENCE_CLOSURE_PLAN.md §7.1).
 #
 # It uses no Docker, WSL, registry or VPS, and writes only to the folder it is given. It tests the
 # logic of the functions. It does not show how Docker behaves or that it accepts the --format
-# templates, and its result is no result of PG-03 to PG-10. In the PG-08 series e3_create is
-# replaced, because it needs Compose renders; e3_create itself is not tested here.
+# templates, and its result is no result of PG-03 to PG-10. In the series of PG-08 and PG-09 e3_create
+# is replaced, to set the stand-in for each step; the c, w and b cases run the real one. Not tested:
+# e3_preflight, and an entrypoint that is confirmed, because that needs the image's own script.
+#
+# The cases run side by side, at most S3_P2_JOBS at a time (default: the processors, at most 8). Each
+# has its own shell, folder and results, so none can affect another.
 #
 # Usage: bash scripts/s3-e3-mode3-p2-engine-tests.sh <existing empty folder>
 # Exit: 0 every check passed; 1 a check failed; 2 nothing was tested.
@@ -16,7 +22,7 @@
 # The SHA-256 of the runbook that these tests were written for. After a change of the runbook the
 # tests refuse to run. Then review them against the change, and only then set the new value:
 #   git show HEAD:docs/S3_E3_MODE3_RUNBOOK.md | sha256sum
-RUNBOOK_SHA256=5314b4a9228191296bc6ac57319dee97f6503a8e71de615cb844f6996a907dc0
+RUNBOOK_SHA256=0167f6ff2477d4c7e4d1efc525a37e278bd934b88c92f3946c58b890a59621e1
 export LC_ALL=C # the messages searched for below, and the order of ls
 
 die() { echo "ERROR: $*. Nothing was tested." >&2; exit 2; }
@@ -38,8 +44,15 @@ awk '/^```bash file=lib\.sh$/{f=1;next} f&&/^```$/{closed=1;exit} f; END{exit !c
 bash -n "$T_ROOT/lib.sh" || die 'lib.sh does not parse'
 for f in e3_say e3_stop e3_open e3_case e3_due e3_due_end e3_case_missing e3_end e3_pg08_left e3_pg08_stop \
   e3_interrupted e3_logs e3_engine e3_engine_state e3_start e3_ready e3_existing e3_volume e3_failing \
-  e3_negative e3_pg08 e3_pg09 e3_pg10; do
+  e3_negative e3_pg08 e3_pg09 e3_pg10 e3_ids e3_create e3_log_record e3_unprepared e3_switch e3_pg05 \
+  e3_pg06 e3_pg07 e3_plan e3_missing e3_seal e3_values e3_pg03_pull e3_pg03_entrypoint; do
   grep -q "^$f()" "$T_ROOT/lib.sh" || die "lib.sh has no $f"
+done
+# The Perl helpers that lib.sh calls, from the same copy.
+perl -MJSON::PP -MDigest::SHA -e 1 || die 'perl with JSON::PP and Digest::SHA is needed'
+for f in ids.pl tar.pl render.pl; do
+  awk -v head='```perl file='"$f" '$0==head{f=1;next} f&&/^```$/{closed=1;exit} f; END{exit !closed}' \
+    "$T_ROOT/runbook.md" >"$T_ROOT/$f" && [ -s "$T_ROOT/$f" ] || die "no $f block, or it has no end"
 done
 
 # A docker started past the stand-in, by a child process or by `command docker`, ends up here.
@@ -47,8 +60,11 @@ mkdir "$T_ROOT/bin" && printf '%s\n' '#!/usr/bin/env bash' 'echo "docker $*" >>"
   chmod +x "$T_ROOT/bin/docker" || die 'the guard cannot be written'
 PATH=$T_ROOT/bin:$PATH
 [ "$(command -v docker)" = "$T_ROOT/bin/docker" ] || die 'the guard does not come first in PATH'
-T_RESULTS=$T_ROOT/results.txt T_CASES=0
-: >"$T_RESULTS" || die 'the results cannot be written'
+T_ALL=$T_ROOT/results.txt T_CASES=0 T_RUNNING=0 T_ORDER=()
+: >"$T_ALL" || die 'the results cannot be written'
+T_JOBS=${S3_P2_JOBS:-$(nproc 2>/dev/null || echo 1)}
+case $T_JOBS in '' | *[!0-9]* | 0*) die "S3_P2_JOBS is not a number above 0: $T_JOBS" ;; esac
+[ -n "${S3_P2_JOBS-}" ] || [ "$T_JOBS" -le 8 ] || T_JOBS=8
 
 # --- The stand-in ----------------------------------------------------------------------------
 # Every call is logged. After a STOP, in this shell or on disk, any call at all is a violation.
@@ -59,11 +75,23 @@ T_RESULTS=$T_ROOT/results.txt T_CASES=0
 #   T_ID       another answer to the identifier check after a rename; or FAIL
 #   T_CORRUPT  start or stop: that call also damages due.txt, so that the next entry fails
 #   T_LOSE     a case whose exits.txt is deleted when its containers are removed
+#   T_*_RC     the exit status of that call: UP, DOWN, STOP, RESTART, LOGS, INFO, PULL
+# "ups" counts the containers that Compose created. What differs between them is named by that number:
+#   T_LEAK     the numbers, between spaces, of the containers whose log holds the value P
+#   T_DB, T_DB2            the file under values/ whose bytes the server accepts; T_DB2 from the 2nd on
+#   T_CLUSTER2             another cluster identifier, from the 2nd on
+#   T_DIGESTS, T_DESC      what e3_ids reads; or FAIL. T_DESC3: the descriptor from the 3rd on
+#   T_RENDER   bad: the case's render has another memory limit;  T_PIDS  the created PID limit
+#   T_ENTRYPOINT, T_TAR    PG-03: Config.Entrypoint, and the archive that export prints
 # It runs in subshells too, so what must last is in files. The exit statuses of a rename and of an
 # identifier check go to "outcomes": lib.sh writes the same STOP for either failure.
 docker() {
-  local n op=$1
-  case $1 in container | volume) op="$1 $2" ;; compose) op="compose ${!#}" ;; esac
+  local n op=$1 ups all="$*" src want
+  case $1 in
+    container | volume | image | network) op="$1 $2" ;;
+    compose) op="compose ${!#}" ;; # config ends in json, up in postgres
+  esac
+  ups=$(cat "$T_BOX/ups" 2>/dev/null || echo 0)
   printf '%s\n' "docker ${*//$'\n'/ }" >>"$T_BOX/calls"
   echo "$op" >>"$T_BOX/ops"
   if [ -n "${E3_HALTED-}" ] || [ -e "$E3_EVID/STOP" ]; then
@@ -74,7 +102,20 @@ docker() {
     'container ls') ls "$T_BOX/containers" ;;
     'container inspect')
       case "$*" in
-        *.Config.Env*) echo 'POSTGRES_USER=user'; echo "POSTGRES_PASSWORD=$(cat "$E3_VAL/P")" ;;
+        *'Env names:'*) echo 'Config.Image=stand-in'; echo 'Env names: POSTGRES_DB POSTGRES_USER' ;;
+        *'"POSTGRES_PASSWORD_FILE"'*) echo 'POSTGRES_PASSWORD_FILE=/run/secrets/e3_db_password' ;;
+        *.Config.Env*)
+          echo 'POSTGRES_USER=user'
+          [ "$(cat "$T_BOX/model" 2>/dev/null)" = file ] || echo "POSTGRES_PASSWORD=$(cat "$E3_VAL/P")" ;;
+        *.HostConfig.Memory*) echo "536870912 536870912 $T_PIDS $(cat "$T_BOX/policy") ports=0 ${E3_PROJECT}_backend " ;;
+        *StartedAt*) echo 'created started=0001-01-01T00:00:00Z' ;;
+        *'Mounts={{json'*) printf '%s\n' 'Status=created' 'Mounts=[]' "ImageManifestDescriptor=$T_DESC" ;;
+        *.ImageManifestDescriptor*)
+          n=$T_DESC
+          [ -z "$T_DESC3" ] || [ "$ups" -lt 3 ] || n=$T_DESC3
+          [ "$n" != FAIL ] || { echo 'stand-in error' >&2; return 1; }
+          echo "$n" ;;
+        *'{{.Image}}'*) echo sha256:stand-in-image ;;
         *restarts=*) [ "$T_FULL" != FAIL ] || { echo; return 1; }; echo "$T_FULL" ;;
         *.State.OOMKilled*)
           n=$(($(cat "$T_BOX/n") + 1)); echo "$n" >"$T_BOX/n"
@@ -90,6 +131,38 @@ docker() {
         *.State.Health.Status*) echo healthy ;;
         *) echo "$T_WAIT" ;;
       esac ;;
+    'container create') echo pg03cid >"$T_BOX/containers/e3-pg03"; echo pg03cid ;;
+    'container rm') rm -f "$T_BOX/containers/e3-pg03" ;;
+    'image inspect')
+      case "$all" in
+        *'Entrypoint={{'*) printf '%s\n' 'Id=sha256:stand-in-image' "Entrypoint=$T_ENTRYPOINT" ;;
+        *) [ "$T_DIGESTS" != FAIL ] || { echo 'stand-in error' >&2; return 1; }; echo "$T_DIGESTS" ;;
+      esac ;;
+    'network inspect') echo true ;;
+    info) [ "$T_INFO_RC" = 0 ] || return "$T_INFO_RC"; echo 'image store: overlayfs [["driver-type","io.containerd.snapshotter.v1"]]' ;;
+    pull) echo 'stand-in pull'; return "$T_PULL_RC" ;;
+    export) cat "$T_TAR" ;;
+    restart) return "$T_RESTART_RC" ;;
+    'compose json') # config: the two repository files, or the case with its own files after them
+      n='"container_name":"postgres-nimuairy","image":"dhi.io/postgres:18-debian13"'
+      want='"POSTGRES_DB":"d","POSTGRES_PASSWORD":"x","POSTGRES_USER":"u"' src=unless-stopped ups=536870912
+      if [[ $all == *e3-base.yaml* ]]; then
+        n='"container_name":"e3-postgres","image":"'$E3_IMAGE'"'
+        [ "$T_RENDER" != bad ] || ups=1
+      fi
+      case "$all" in
+        *e3-conflict.yaml*) want="$want,\"POSTGRES_PASSWORD_FILE\":\"f\"" ;;
+        *e3-file.yaml* | *e3-missing.yaml*) want='"POSTGRES_DB":"d","POSTGRES_PASSWORD_FILE":"f","POSTGRES_USER":"u"' ;;
+      esac
+      [[ $all != *e3-restart-no.yaml* ]] || src=no
+      echo '{"services":{"postgres":{'"$n"',"environment":{'"$want"'},"mem_limit":"'"$ups"'","networks":{"backend":null},"restart":"'"$src"'"}},"networks":{"backend":{"internal":true}}}' ;;
+    'compose postgres') # up --no-start
+      [ "$T_UP_RC" = 0 ] || return "$T_UP_RC"
+      ups=$((ups + 1))
+      echo "$ups" >"$T_BOX/ups"
+      echo "cid-$ups" >"$T_BOX/containers/e3-postgres"
+      case "$all" in *e3-file.yaml* | *e3-missing.yaml*) echo file ;; *) echo variable ;; esac >"$T_BOX/model"
+      case "$all" in *e3-restart-no.yaml*) echo no ;; *) echo unless-stopped ;; esac >"$T_BOX/policy" ;;
     'volume inspect') return 1 ;;
     events)
       case "$*" in
@@ -98,9 +171,11 @@ docker() {
       esac
       [ "$n" != FAIL ] || return 1
       [ -z "$n" ] || echo "$n" ;;
-    logs) echo "$T_LOG" ;;
+    logs)
+      if [[ "$T_LEAK" == *" $ups "* ]]; then cat "$E3_VAL/P"; else echo "$T_LOG"; fi
+      return "$T_LOGS_RC" ;;
     start) [ "$T_CORRUPT" != start ] || echo damaged >>"$E3_DIR/due.txt"; return "$T_START_RC" ;;
-    stop) [ "$T_CORRUPT" != stop ] || echo damaged >>"$E3_DIR/due.txt" ;;
+    stop) [ "$T_CORRUPT" != stop ] || echo damaged >>"$E3_DIR/due.txt"; return "$T_STOP_RC" ;;
     rename)
       # OD-5: the FAIL must already be readable when the container is touched.
       ! grep -qF -- "$E3_PROJECT: " "$E3_EVID/PG-08-fail" || echo "$E3_PROJECT" >>"$T_BOX/noted-before-rename"
@@ -111,12 +186,18 @@ docker() {
     run)
       case "$*" in
         *pg_isready*) ;;
-        *psql*) echo '172.18.0.3 7000000000000000001' ;;
+        *psql*) # the candidate's bytes decide, as the server would
+          [[ $all == *type=bind,src=* ]] || { echo 'fe_sendauth: no password supplied'; return 2; }
+          src=${all#*type=bind,src=} src=${src%%,dst=*} want=$T_DB n=7000000000000000001
+          if [ "$ups" -ge 2 ]; then want=$T_DB2 n=${T_CLUSTER2:-$n}; fi
+          cmp -s "$src" "$E3_VAL/$want" || { echo 'FATAL:  password authentication failed for user "user"'; return 2; }
+          echo "172.18.0.3 $n" ;;
         *type=volume*) case $E3_PROJECT in *-existing-*) echo initialized ;; *) echo 'not initialized' ;; esac ;;
         *) echo "$op $*" >>"$T_BOX/unexpected"; return 99 ;;
       esac ;;
     'compose down')
       [ "$T_LOSE" != "$E3_PROJECT" ] || rm -f "$E3_DIR/exits.txt"
+      [ "$T_DOWN_RC" = 0 ] || return "$T_DOWN_RC"
       rm -f "$T_BOX/containers/e3-postgres" ;;
     *) echo "$op" >>"$T_BOX/unexpected"; return 99 ;;
   esac
@@ -129,11 +210,21 @@ run() { # <identifier> <function> [arguments]
   T_NAME=$1
   shift
   T_CASES=$((T_CASES + 1))
+  case " ${T_ORDER[*]} " in *" $T_NAME "*) die "two cases are named $T_NAME" ;; esac
+  T_ORDER+=("$T_NAME")
+  if [ "$T_RUNNING" -ge "$T_JOBS" ]; then wait -n; T_RUNNING=$((T_RUNNING - 1)); fi
+  run_case "$@" &
+  T_RUNNING=$((T_RUNNING + 1))
+}
+run_case() { # <function> [arguments]
+  T_RESULTS=$T_ROOT/$T_NAME.results
+  : >"$T_RESULTS"
   (
     export T_BOX=$T_ROOT/$T_NAME
     HOME=$T_BOX # lib.sh derives all its paths from HOME, so the real ~/e3 is never used
     mkdir -p "$HOME/e3/work/values" "$HOME/e3/evidence" "$T_BOX/containers" || exit
     : >"$HOME/e3/work/confirm.sh"
+    cp "$T_ROOT"/{ids,tar,render}.pl "$HOME/e3/work/" || exit
     . "$T_ROOT/lib.sh"
     case $E3_EVID:$E3_VAL:$E3_WORK in "$T_BOX"/*:"$T_BOX"/*:"$T_BOX"/*) ;; *) echo 'unexpected paths'; exit 1 ;; esac
     E3_WINDOW=0
@@ -144,6 +235,10 @@ run() { # <identifier> <function> [arguments]
     T_STATES='restarting 1 oom=false error=[]' T_EVENTS=$S1 T_DIES=$'1 exit=1\n2 exit=1' T_LOG=nothing
     T_FULL='restarting restarts=1 exit=1 oom=false error=[]' T_WAIT='restarting 1'
     T_START_RC=0 T_RENAME_RC=0 T_ID= T_CORRUPT= T_LOSE= T_FAILS= T_DOUBTS= T_BREAK=
+    T_UP_RC=0 T_DOWN_RC=0 T_STOP_RC=0 T_RESTART_RC=0 T_LOGS_RC=0 T_INFO_RC=0 T_PULL_RC=0
+    T_LEAK= T_DB=P T_DB2=P T_CLUSTER2= T_RENDER= T_PIDS=256 T_BEFORE= T_TAR=
+    T_DIGESTS='["dhi.io/postgres@'$E3_REGISTRY'"]' T_DESC=$(desc "$E3_PLATFORM") T_DESC3=
+    T_ENTRYPOINT='["/usr/local/bin/docker-entrypoint.sh"]'
     "$@"
     ok 'docker calls after a STOP' "$(wc -l <"$T_BOX/violations" | tr -d ' ')" "$T_VIOLATIONS"
     ok 'no unknown docker call' "$(cat "$T_BOX/unexpected" 2>/dev/null)" ''
@@ -156,6 +251,10 @@ run() { # <identifier> <function> [arguments]
 ok() { # <what> <got> <want>
   if [ "$2" = "$3" ]; then echo "ok   $T_NAME: $1"; else echo "FAIL $T_NAME: $1: got [$2], want [$3]"; fi >>"$T_RESULTS"
 }
+desc() { # <digest>: a descriptor as the engine reports it
+  printf '{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"%s","platform":{"architecture":"amd64","os":"linux"}}' "$1"
+}
+OTHER=sha256:$(printf 'b%.0s' {1..64})
 given() { local a; for a; do printf -v "T_${a%%=*}" %s "${a#*=}"; done; } # NAME=value sets T_NAME
 new() { # an open case, as e3_case leaves it, with its container
   E3_PG=$T_PG E3_PROJECT=$T_PROJECT E3_CID=cid E3_POLICY=unless-stopped E3_BAD=0 E3_DOUBT=0 E3_DUE_N=0
@@ -389,13 +488,14 @@ end_register_not_closed() { # <PG> <contradictions> <result>: the STOP comes fro
   stop_says 'due.txt could not be closed'
   ops ''
   containers e3-postgres
-  [ "$3" != FAIL ] || recovered
+  [ "$1-$3" != PG-08-FAIL ] || recovered
 }
-end_after_stop() { # <contradictions>
+end_after_stop() { # <contradictions> <result>: a FAIL stays a FAIL after a STOP (E0a-10)
   pg08_fail
   E3_BAD=$1
   e3_stop 'owner decides: an earlier STOP'
-  ended 1 STOP
+  ended 1 "$2"
+  ok 'the STOP is reported beside a FAIL' "$(grep -c 'a STOP had halted the run before this result' "$T_DIR/result.txt")" "$1"
   stops 1
   ops ''
   containers e3-postgres
@@ -428,18 +528,18 @@ run x06-other-identifier-after-rename end_not_kept 'rename,container inspect' $K
 run x07-register-not-closed-with-fail end_register_not_closed PG-08 1 FAIL
 run x08-register-not-closed-without-fail end_register_not_closed PG-08 0 STOP
 run x09-register-not-closed-pg05 end_register_not_closed PG-05 0 STOP
-run x10-stop-before-the-end-with-fail end_after_stop 1
-run x11-stop-before-the-end-without-fail end_after_stop 0
+run x10-stop-before-the-end-with-fail end_after_stop 1 FAIL
+run x11-stop-before-the-end-without-fail end_after_stop 0 STOP
 for pg in PG-05 PG-06 PG-07 PG-09; do run "x12-fail-$pg" end_other_fail $pg; done
 run x13-inconclusive-removes-the-container end_inconclusive
+run x14-register-not-closed-pg10-with-fail end_register_not_closed PG-10 1 FAIL
 
 # --- The PG-08 series and its gate (OD-5) ----------------------------------------------------
 # e3_create is replaced: it leaves what the evidence check asks for, and sets the stand-in for the
-# step. T_FAILS and T_DOUBTS name the cases that exit with 0, or whose log names no cause.
+# step. T_FAILS and T_DOUBTS name the cases that exit with 0, or whose log names no cause. T_BEFORE is
+# what happens while an existing volume is prepared: leak (P is in the log) or exit.
 LAST=e3-pg08-existing-no
-series() { # [NAME=value ...]: runs the real e3_pg08 and leaves its exit status in T_RC
-  given "$@"
-  : >"$E3_EVID/gate-PG-03"
+stub_create() {
   e3_create() {
     e3_due render "$1" || return
     echo 'render: OK' >"$E3_DIR/render-$1.txt"
@@ -447,12 +547,22 @@ series() { # [NAME=value ...]: runs the real e3_pg08 and leaves its exit status 
     printf '\n== %s: up exit=0\n' "$1" >>"$E3_DIR/compose.txt"
     E3_CID=cid-$E3_PROJECT-$1
     echo "$E3_CID" >"$T_BOX/containers/e3-postgres"
-    echo "time $E3_PROJECT container=$E3_CID" >>"$E3_EVID/PG-04.txt"
+    e3_due ids "$1" || return
+    echo "time $E3_PROJECT container=$E3_CID step=$1" >>"$E3_EVID/PG-04.txt"
     e3_due config "$1" || return
     printf '%s\n' 'Env names: POSTGRES_USER' 'HostConfig: stand-in' >"$E3_DIR/config-$1.txt"
     echo 0 >"$T_BOX/n"
-    if [ "$1" = before ]; then T_WAIT='running 0' T_LOG=nothing; return 0; fi
-    T_LOG='ERROR: Both POSTGRES_PASSWORD and POSTGRES_PASSWORD_FILE are set'
+    if [ "$1" = before ]; then
+      T_WAIT='running 0' T_LOG=nothing
+      case $T_BEFORE in leak) T_LOG=$(cat "$E3_VAL/P") ;; exit) T_WAIT='restarting 1' ;; esac
+      return 0
+    fi
+    case $E3_PROJECT in
+      e3-pg08-*) T_LOG='ERROR: Both POSTGRES_PASSWORD and POSTGRES_PASSWORD_FILE are set' ;;
+      e3-pg09-missing-*) T_LOG='No such file or directory' ;;
+      e3-pg09-unreadable-*) T_LOG='Permission denied' ;;
+      *) T_LOG=nothing ;;
+    esac
     if [ "$E3_POLICY" = no ]; then
       T_STATES='exited 0 oom=false error=[]' T_FULL='exited restarts=0 exit=1 oom=false error=[]' T_DIES='1 exit=1'
     else
@@ -462,6 +572,11 @@ series() { # [NAME=value ...]: runs the real e3_pg08 and leaves its exit status 
     case " $T_DOUBTS " in *" $E3_PROJECT "*) T_LOG='no known cause' ;; esac
     [ "$T_BREAK" != note ] || mkdir "$E3_EVID/PG-08-fail"
   }
+}
+series() { # [NAME=value ...]: runs the real e3_pg08 and leaves its exit status in T_RC
+  given "$@"
+  : >"$E3_EVID/gate-PG-03"
+  stub_create
   e3_pg08
   T_RC=$?
 }
@@ -564,11 +679,334 @@ run s12-interrupted-shell-gone series_interrupted
 run s13-open-series-blocks-a-new-shell series_open
 run s14-pg09-and-pg10-need-pg08 series_not_begun
 
+no_value_saved() { ok 'the value is in no evidence file' "$(grep -rlF -f "$E3_VAL/P" "$E3_EVID" | wc -l | tr -d ' ')" 0; }
+series_before() { # <leak or exit>: while the existing volumes are prepared (E0a-11)
+  series BEFORE="$1"
+  if [ "$1" = leak ]; then
+    finished 1 4 1 no e3-kept-pg08-existing-no,e3-kept-pg08-existing-unless-stopped
+    count FAIL 2
+    stop_says 'e3-pg08-existing-unless-stopped: before: the log holds a test value'
+    no_value_saved
+    blocked
+  else
+    finished 0 4 0 yes ''
+    count INCONCLUSIVE 2
+  fi
+}
+series_repeated() { # the names of a series are used once; r2 is a series of its own
+  series DOUBTS=$FIRST
+  e3_pg08
+  ok 'e3_pg08 without E3_REPEAT returns' $? 1
+  gate yes
+  E3_REPEAT=r2
+  e3_pg08
+  T_RC=$?
+  finished 0 8 0 yes ''
+  count INCONCLUSIVE 1
+  count PASS 7
+}
+series_pg09() {
+  : >"$E3_EVID/gate-PG-03"; : >"$E3_EVID/gate-PG-08"
+  stub_create
+  e3_pg09
+  ok 'e3_pg09 returns' $? 0
+  ok 'cases proposed PASS' "$(cat "$E3_EVID"/PG-09/*/result.txt | grep -c ': proposed PASS$')" 12
+  ok 'cases with a result' "$(cat "$E3_EVID"/PG-09/*/result.txt | grep -c ': proposed ')" 12
+  stops 0
+}
+run s15-value-in-log-while-preparing series_before leak
+run s16-server-exits-while-preparing series_before exit
+run s17-repeated-series series_repeated
+run s18-docker-stop-fails series_stopped STOP 'docker stop failed in' e3-postgres STOP_RC=1
+run s19-docker-stop-fails-after-exit-0 series_stopped FAIL 'docker stop failed in' e3-postgres STOP_RC=1 FAILS=$FIRST
+run s20-pg09-all-pass series_pg09
+
+# --- e3_ids: PG-04's identifiers and their record --------------------------------------------
+halted_calls() { ok 'the container was not started' "$(grep -c '^start$' "$T_BOX/ops")" 0; }
+ids() { # <exit status> <text in STOP, or empty> <identifiers recorded as EQUAL> [NAME=value ...]
+  given "${@:4}"
+  new
+  e3_ids cid first
+  ok 'e3_ids returns' $? "$1"
+  if [ -n "$2" ]; then stops 1; stop_says "$2"; else stops 0; fi
+  ok 'identifiers recorded as EQUAL' "$(grep -c -e '-> EQUAL$' "$E3_EVID/PG-04.txt")" "$3"
+  ok 'the record names the case and the step' "$(grep -c " $T_PROJECT container=cid step=first\$" "$E3_EVID/PG-04.txt")" 1
+}
+ids_unread() { # <what> <identifiers recorded as EQUAL> [NAME=value ...]: the other one is still recorded
+  ids 1 'unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read' "${@:2}"
+  ok "the record says why there is no $1" "$(grep -c "^not read: $1: stand-in error" "$E3_EVID/PG-04.txt")" 1
+}
+ids_not_recorded() { # a folder in the file's place
+  new
+  mkdir "$E3_EVID/PG-04.txt"
+  e3_ids cid first
+  ok 'e3_ids returns' $? 1
+  stops 1
+  stop_says 'owner decides: PG-04: the record of container cid is incomplete'
+}
+run i01-both-equal ids 0 '' 2
+run i02-other-registry-digest ids 1 "unconditional STOP: an identifier differs from PG-01's" 1 DIGESTS="[\"dhi.io/postgres@$OTHER\"]"
+run i03-other-platform-manifest ids 1 "unconditional STOP: an identifier differs from PG-01's" 1 DESC="$(desc "$OTHER")"
+run i04-platform-not-reported ids 1 'a required identifier, or its platform, is not available' 1 \
+  DESC='{"digest":"sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979"}'
+run i05-registry-digest-unreadable ids_unread RepoDigests 1 DIGESTS=FAIL
+run i06-descriptor-unreadable ids_unread ImageManifestDescriptor 1 DESC=FAIL
+run i07-image-store-unreadable ids 1 'is incomplete (image store: NOT READ)' 2 INFO_RC=1
+run i08-record-not-written ids_not_recorded
+
+# --- e3_create, with the real renders check --------------------------------------------------
+create() { # <exit status> <register, without its first line> <text in STOP, or empty> [NAME=value ...]
+  given "${@:4}"
+  new
+  e3_model file "$E3_VAL/P"
+  e3_create first
+  ok 'e3_create returns' $? "$1"
+  ok register "$(sed 1d "$T_DIR/due.txt" | paste -sd, -)" "$2"
+  if [ -n "$3" ]; then stops 1; stop_says "$3"; else stops 0; fi
+  halted_calls
+}
+create_ok() {
+  create 0 render:first,compose:first,ids:first,config:first ''
+  result 0/0
+  ok 'the render was accepted' "$(grep -c '^render: OK$' "$T_DIR/render-first.txt")" 1
+}
+create_up_fails() {
+  create 1 render:first,compose:first '' UP_RC=1
+  result 0/1
+}
+create_without_record() { # E0a-12: the missing record is named, so the evidence cannot be sealed
+  mkdir "$E3_EVID/PG-04.txt"
+  create 1 render:first,compose:first,ids:first 'owner decides: PG-04: the record of container'
+  ended 1 STOP
+  e3_say "$T_PG $T_PROJECT: start" # new does not write it
+  ok 'what is missing' "$(e3_case_missing $T_PG "$T_PROJECT" | paste -sd, -)" 'PG-04.txt: no record for first,checked'
+}
+run c01-created create_ok
+run c02-render-differs create 1 render:first 'unconditional STOP: the test configuration differs' RENDER=bad
+run c03-up-fails create_up_fails
+run c04-container-differs create 1 render:first,compose:first,ids:first,config:first \
+  'unconditional STOP: the created container differs' PIDS=512
+run c05-pg04-record-missing create_without_record
+
+# --- Whole runs of PG-05, PG-06, PG-07 and PG-10 ---------------------------------------------
+whole() { # <PG> <function> <result> <lines in STOP> <containers> [NAME=value ...]
+  given WAIT='running 0' PG="$1" PROJECT="e3-${2#e3_}" "${@:6}"
+  T_DIR=$E3_EVID/$T_PG/$T_PROJECT
+  : >"$E3_EVID/gate-PG-03"
+  "$2"
+  proposed "$3"
+  stops "$4"
+  containers "$5"
+  no_value_saved
+}
+says() { ok "result.txt says: $1" "$(yes_no grep -qF -- "$1" "$T_DIR/result.txt")" yes; }
+whole_says() { # <text in result.txt> <the arguments of whole>
+  whole "${@:2}"
+  says "$1"
+}
+whole_pass() { # <the container's creations> <the arguments of whole>
+  whole "${@:2}"
+  ok 'containers created' "$(cat "$T_BOX/ups")" "$1"
+  ok 'CONTRADICTS or UNCLEAR' "$(grep -cE 'CONTRADICTS|UNCLEAR' "$T_DIR/result.txt")" 0
+}
+leak_then_stop() { # E0a-10: a value in the 2nd container's log, then a STOP at the 3rd
+  whole PG-06 e3_pg06 FAIL 2 e3-postgres LEAK=' 2 ' DESC3="$(desc "$OTHER")"
+  stop_says "an identifier differs from PG-01's"
+  last_stop_says 'owner decides: PG-06 is FAIL'
+  says 'a STOP had halted the run before this result'
+}
+pg10() { # <result> <accepted candidate, or none>
+  local f p
+  given WAIT='running 0' DB="$2" DB2="$2"
+  : >"$E3_EVID/gate-PG-03"; : >"$E3_EVID/gate-PG-08"
+  p=$(cat "$E3_VAL/P")
+  printf '%s' "$p" >"$E3_VAL/plain"; printf '%s\n' "$p" >"$E3_VAL/lf"; printf '%s\r\n' "$p" >"$E3_VAL/crlf"
+  printf '%s\n\n' "$p" >"$E3_VAL/lflf"; printf '%s\r' "$p" >"$E3_VAL/cr"
+  e3_pg10
+  for f in plain lf crlf lflf cr; do
+    T_DIR=$E3_EVID/PG-10/e3-pg10-$f
+    proposed "$1"
+    if [ "$2" = none ]; then says 'accepted candidates: (no candidate)'; else says "file content $f: accepted candidates: $2"; fi
+  done
+  stops 0
+}
+run w01-pg05-pass whole_pass 1 PG-05 e3_pg05 PASS 0 ''
+run w02-pg06-pass whole_pass 3 PG-06 e3_pg06 PASS 0 ''
+run w03-pg07-pass whole_pass 2 PG-07 e3_pg07 PASS 0 ''
+run w04-pg07-password-changed whole_says 'login with Q: ACCEPTED, expected REFUSED' PG-07 e3_pg07 FAIL 1 e3-postgres DB2=Q
+run w05-pg06-other-cluster whole_says 'same cluster as before: no, expected yes' PG-06 e3_pg06 FAIL 1 e3-postgres CLUSTER2=7000000000000000002
+run w06-pg06-restart-fails whole_says 'docker restart failed' PG-06 e3_pg06 INCONCLUSIVE 0 '' RESTART_RC=1
+run w07-contradiction-then-stop leak_then_stop
+run w08-compose-down-fails whole PG-05 e3_pg05 PASS 1 e3-postgres DOWN_RC=1
+run w09-pg10-one-candidate pg10 PASS plain
+run w10-pg10-no-candidate pg10 INCONCLUSIVE none
+
+# --- The step "before" (E0a-11) --------------------------------------------------------------
+leak_before() { # <docker stop's exit status> <lines in STOP>
+  whole PG-06 e3_pg06 FAIL "$2" e3-postgres LEAK=' 1 ' STOP_RC="$1"
+  says 'CONTRADICTS: before: the log holds a test value'
+  ok 'the last docker call' "$(tail -n 1 "$T_BOX/ops")" stop
+  last_stop_says 'owner decides: PG-06 is FAIL'
+  ok 'containers created' "$(cat "$T_BOX/ups")" 1
+}
+run b01-value-in-log leak_before 0 1
+run b02-value-in-log-and-stop-fails leak_before 1 2
+run b03-server-exits whole_says 'UNCLEAR: before: the container exited' PG-06 e3_pg06 INCONCLUSIVE 0 '' WAIT='restarting 1'
+run b04-password-refused whole_says 'UNCLEAR: before: login with P: REFUSED' PG-06 e3_pg06 INCONCLUSIVE 0 '' DB=W
+run b05-compose-down-fails whole PG-06 e3_pg06 STOP 1 e3-postgres DOWN_RC=1
+
+# --- e3_logs and e3_log_record ---------------------------------------------------------------
+logs() { # <exit status> <CONTRADICTS/UNCLEAR> <its record> <lines in STOP> [NAME=value ...]
+  given "${@:5}"
+  [ -d "$T_DIR" ] || new
+  e3_logs first
+  ok 'e3_logs returns' $? "$1"
+  result "$2"
+  ok records "$(cd "$T_DIR" && ls -d log-first.* | paste -sd, -)" "$3"
+  stops "$4"
+  no_value_saved
+}
+logs_partial() { # the reading failed, but what was read holds the value
+  logs 1 1/1 log-first.withheld 0 LEAK=' 0 ' LOGS_RC=1
+  ok 'the gap is recorded' "$(grep -c '^incomplete: docker logs failed;$' "$T_DIR/log-first.withheld")" 1
+}
+logs_no_search() {
+  rm "$E3_VAL/V"
+  logs 1 0/1 log-first.unread 0
+}
+logs_record_exists() { # it is not overwritten, and no second one is written
+  new
+  echo earlier >"$T_DIR/log-first.unread"
+  logs 1 1/0 log-first.unread 1 LEAK=' 0 '
+  stop_says 'log-first.withheld could not be written or confirmed'
+  ok 'the earlier record' "$(cat "$T_DIR/log-first.unread")" earlier
+}
+run l01-saved logs 0 0/0 log-first.txt 0
+run l02-withheld logs 0 1/0 log-first.withheld 0 LEAK=' 0 '
+run l03-partly-read-with-value logs_partial
+run l04-partly-read-without-value logs 1 0/1 log-first.unread 0 LOGS_RC=1
+run l05-search-fails logs_no_search
+run l06-record-exists logs_record_exists
+
+# --- Interruptions, and a STOP that cannot be written ----------------------------------------
+interrupted() { # <this or other shell> <contradictions> <result> <lines in STOP> <containers>
+  given PG=PG-06 PROJECT=e3-pg06
+  T_DIR=$E3_EVID/PG-06/e3-pg06
+  : >"$E3_EVID/gate-PG-03"
+  e3_case PG-06 pg06
+  echo cid >"$T_BOX/containers/e3-postgres"
+  [ "$2" = 0 ] || e3_bad 'a contradiction'
+  [ "$1" = this ] || E3_PG= E3_PROJECT= E3_DIR= E3_BAD=0 E3_DOUBT=0 E3_DUE_N=
+  e3_interrupted
+  proposed "$3"
+  stops "$4"
+  containers "$5"
+  ok 'open-case exists' "$(yes_no [ -e "$E3_EVID/open-case" ])" no
+}
+stop_not_written() { # a folder in the file's place; the shell stays halted even without it
+  mkdir "$E3_EVID/STOP"
+  e3_stop 'owner decides: a reason'
+  ok 'e3_stop returns' $? 1
+  ok 'it was saved' "$E3_STOP_SAVED" no
+  rmdir "$E3_EVID/STOP"
+  e3_open
+  ok 'e3_open returns' $? 1
+}
+run t01-this-shell interrupted this 0 INCONCLUSIVE 0 ''
+run t02-other-shell interrupted other 0 STOP 1 e3-postgres
+run t03-other-shell-with-contradiction interrupted other 1 FAIL 1 e3-postgres
+run t04-stop-not-written stop_not_written
+
+# --- e3_values -------------------------------------------------------------------------------
+values() {
+  local f p
+  rm -r "$E3_VAL" # this case's own stand-in values
+  mkdir "$E3_EVID/ENV"
+  : >"$E3_EVID/gate-PG-03"
+  e3_values
+  ok 'e3_values returns' $? 0
+  p=$(cat "$E3_VAL/P")
+  ok 'different values' "$(for f in P Q W V; do cat "$E3_VAL/$f"; echo; done | sort -u | grep -c .)" 4
+  for f in plain: lf:0a crlf:0d0a lflf:0a0a cr:0d; do
+    ok "${f%%:*} begins with P" "$(head -c ${#p} "$E3_VAL/${f%%:*}")" "$p"
+    ok "${f%%:*} ends with" "$(tail -c +$((${#p} + 1)) "$E3_VAL/${f%%:*}" | od -An -tx1 | tr -d ' \n')" "${f#*:}"
+  done
+  ok 'lines in files.txt' "$(wc -l <"$E3_EVID/ENV/files.txt" | tr -d ' ')" 7
+  ok 'values-made exists' "$(yes_no [ -e "$E3_EVID/values-made" ])" yes
+  no_value_saved
+  e3_values
+  ok 'made only once' "$(yes_no [ "$(cat "$E3_VAL/P")" = "$p" ])" yes
+}
+run v01-values values
+
+# --- PG-03 -----------------------------------------------------------------------------------
+pull() { # <exit status> <text in STOP, or empty> <docker calls> [NAME=value ...]
+  given "${@:4}"
+  : >"$E3_EVID/gate-ENV"
+  e3_pg03_pull
+  ok 'e3_pg03_pull returns' $? "$1"
+  if [ -n "$2" ]; then stops 1; stop_says "$2"; else stops 0; fi
+  ops "$3"
+  pg03_gate
+}
+pg03_gate() { ok 'gate-PG-03 exists' "$(yes_no [ -e "$E3_EVID/gate-PG-03" ])" no; }
+PULLED='pull,image inspect,container create,container inspect,container inspect,image inspect,container inspect,info'
+entrypoint() { # <whole or cut> <text in STOP>: a synthetic archive with another script
+  local d=$T_BOX/stage
+  mkdir -p "$d/usr/local/bin" "$d/var/lib/postgresql"
+  echo 'echo stand-in' >"$d/usr/local/bin/docker-entrypoint.sh"
+  tar -C "$d" -cf "$T_BOX/whole.tar" usr var
+  head -c 1000 "$T_BOX/whole.tar" >"$T_BOX/cut.tar"
+  pull 0 '' "$PULLED" TAR="$T_BOX/$1.tar"
+  e3_pg03_entrypoint
+  ok 'e3_pg03_entrypoint returns' $? 1
+  stops 1
+  stop_says "$2"
+  pg03_gate
+}
+run p01-pull-fails pull 1 'the digest could not be pulled' pull PULL_RC=1
+run p02-other-entrypoint pull 1 'unconditional STOP: PG-03: Config.Entrypoint' 'pull,image inspect' ENTRYPOINT='["/other"]'
+run p03-other-image pull 1 "unconditional STOP: an identifier differs from PG-01's" "$PULLED" DESC="$(desc "$OTHER")"
+run p04-archive-cut-off entrypoint cut 'owner decides: PG-03: the entrypoint is not confirmed'
+run p05-other-hash entrypoint whole 'unconditional STOP: PG-03: the entrypoint is not confirmed'
+
+# --- e3_missing and e3_seal ------------------------------------------------------------------
+sealing() { # <last line begins with> <text in the output, or empty> [command that spoils the evidence]
+  local f
+  whole PG-05 e3_pg05 PASS 0 ''
+  mkdir -p "$E3_EVID/ENV" "$E3_EVID/PG-03"
+  for f in report.md ENV/{windows,preflight,files,before,after}.txt PG-03/{result,pull,image,container,entrypoint}.txt PG-03/export.err; do
+    echo stand-in >"$E3_EVID/$f"
+  done
+  : >"$E3_EVID/values-made"
+  [ $# -lt 3 ] || "${@:3}"
+  e3_seal >"$T_BOX/seal.out" 2>&1
+  ok "it ends with: $1" "$(tail -n 1 "$T_BOX/seal.out" | grep -cF -- "$1")" 1
+  [ -z "$2" ] || ok "it says: $2" "$(yes_no grep -qF -- "$2" "$T_BOX/seal.out")" yes
+  ok 'SHA256SUMS exists' "$(yes_no [ -e "$E3_EVID/SHA256SUMS" ])" "$(yes_no [ "$1" = 'seal: OK' ])"
+  ok 'the output holds no value' "$(grep -cF -f "$E3_VAL/P" "$T_BOX/seal.out")" 0
+}
+spoil_value() { cat "$E3_VAL/P" >>"$E3_EVID/report.md"; }
+spoil_pipe() { mkfifo "$E3_EVID/pipe"; } # a file that cannot be searched, on every system
+spoil_log() { rm "$T_DIR/log-first.txt"; }
+spoil_record() { sed -i "/ $T_PROJECT container=/d" "$E3_EVID/PG-04.txt"; }
+spoil_words() { rm "$E3_VAL/W"; }
+spoil_open() { echo 'PG-06 e3-pg06' >"$E3_EVID/open-case"; }
+run z01-sealed sealing 'seal: OK' ''
+run z02-value-in-a-file sealing 'BLOCKED: a file holds a test value' 'holds value P: ' spoil_value
+run z03-file-not-searched sealing 'BLOCKED: not every file was searched' 'not searched: ' spoil_pipe
+run z04-log-missing sealing 'BLOCKED: the evidence is incomplete' 'log-first: 0 records' spoil_log
+run z05-pg04-record-missing sealing 'BLOCKED: the evidence is incomplete' 'PG-04.txt: no record for first' spoil_record
+run z06-value-not-available sealing 'BLOCKED: value W is not available' '' spoil_words
+run z07-case-open sealing 'BLOCKED: a case was interrupted' '' spoil_open
+
 # --- Result ----------------------------------------------------------------------------------
-cat "$T_RESULTS"
-failed=$(grep -c '^FAIL ' "$T_RESULTS")
-passed=$(grep -c '^ok ' "$T_RESULTS")
-ended=$(grep -c '^end ' "$T_RESULTS")
+wait
+for T_NAME in "${T_ORDER[@]}"; do cat "$T_ROOT/$T_NAME.results" || echo "FAIL $T_NAME: it has no results"; done >"$T_ALL"
+cat "$T_ALL"
+failed=$(grep -c '^FAIL ' "$T_ALL")
+passed=$(grep -c '^ok ' "$T_ALL")
+ended=$(grep -c '^end ' "$T_ALL")
 echo "runbook SHA-256: $RUNBOOK_SHA256; bash $BASH_VERSION"
 echo "cases: $ended of $T_CASES ended; checks passed: $passed; failed: $failed; output of each case: $T_ROOT"
 echo 'This tests shell logic against a stand-in. It is no result of PG-03 to PG-10 and no acceptance of the runbook.'

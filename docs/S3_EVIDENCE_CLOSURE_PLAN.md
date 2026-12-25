@@ -3139,6 +3139,19 @@ on Windows (Bash 5.3.15) against the stand-in, on the runbook with SHA-256
   result of PG-03 to PG-10. The runbook was corrected afterwards (§9.6): the runs do not cover the
   corrected functions, and the script refuses the new revision until it is updated.
 
+**The script's update of 2026-12-25.** After the E0a audit at `3bc5de4` (§3) the owner consented to one
+change of the script, together with the runbook's corrections of E0a-12 to E0a-14. That consent covers
+preparing the change and its pull request, not a run and no later change.
+
+- *What changed.* The script names the SHA-256 of the corrected runbook. Its case `x10` expects FAIL, as
+  E0a-10 decided. New cases cover `e3_ids`, `e3_create`, `e3_switch`, `e3_log_record`,
+  `e3_unprepared`, `e3_missing`, `e3_seal`, `e3_values`, the functions of PG-03, a full series of PG-09,
+  PG-10, a repeated PG-08 and interruptions. The cases run side by side, each in its own folder.
+- *Not covered:* `e3_preflight`, and an entrypoint that is confirmed, because the image's own script
+  would be needed.
+- *Not run.* Only its syntax was checked. A run needs the owner's own P2 consent. Until then E0a-02 stays
+  open.
+
 ### 7.2 What consent to this plan covers
 
 Consent to prepare this plan covers P1 reading only. It covers no activity of P2 to P6.

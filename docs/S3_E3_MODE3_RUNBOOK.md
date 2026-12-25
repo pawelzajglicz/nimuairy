@@ -16,6 +16,11 @@ whose result the owner had not yet accepted. It applies the owner's decisions on
 E0a-08 to E0a-11 (§12.4) and corrects E0a-04 to E0a-06. The functions that it changed have not run
 since (§12.5).
 
+**Corrected a third time:** 2026-12-25, after the E0a audit of
+`3bc5de4b81aca489c546357828328e93129b8ae3`, which the owner accepted with recorded exceptions. It
+corrects E0a-12 to E0a-14 (§7, §9.1; §4.1; §4.5). The functions that it changed have not run since
+(§12.5).
+
 **Not a consent.** Preparing, reviewing or merging this document is no P2, P3, P4, P5 or G1 consent
 and no acceptance of the runbook for execution.
 
@@ -158,9 +163,9 @@ All of these, recorded in the report:
 
 1. The owner's decisions of §12.1 are on `master`, in plan §7.1 and §9.6.
 2. The owner has accepted this runbook for execution, naming its blob.
-3. E0a holds for E3 mode 3 at the start commit (plan §6). The latest audited commit is `cdd3217`;
-   this document is a later difference and an input of the stage, so it needs at least an impact
-   assessment.
+3. E0a holds for E3 mode 3 at the start commit (plan §6, which names the latest audited commit). This
+   document is an input of the stage. If it changed after that commit, the change needs at least an
+   impact assessment.
 4. The owner has given P2 consent for the environment and the tests, and P3 consent for the login and
    the pull, for this run.
 5. The start commit is recorded by its full SHA, with a clean working tree.
@@ -320,7 +325,12 @@ If one of these is missing, the run stays halted. Only then does the operator, i
 
 1. copy the decision with its date and source to `evidence/resume-1.md` (then `resume-2.md`, …);
 2. if the decision says that the halted case's container is removed: `e3_dc down`, or for one that
-   PG-08 kept, `docker container rm <its e3-kept-… name>`. The volume stays;
+   PG-08 kept, `docker container rm <its e3-kept-… name>`. The volume stays. After a STOP in PG-03 it
+   depends on the point from which the run goes on:
+   - `e3_pg03_pull`: rename `evidence/PG-03` to `PG-03-1` (same number), so that the first attempt's
+     files stay. If the container `e3-pg03` exists, then run `docker container rm -v e3-pg03`: its name
+     is needed again, and `-v` removes only its own anonymous volumes;
+   - `e3_pg03_entrypoint`: remove nothing. It reads that container, and only in the same shell;
 3. rename `evidence/STOP` to `STOP-1` (same number), then run `unset E3_HALTED`. If the STOP could not
    be written to the file, the cause is found and the STOP is recorded first;
 4. create the gate that the STOP kept closed, as an empty file: `evidence/gate-ENV` after the preflight,
@@ -707,19 +717,22 @@ e3_preflight() {
 # --- PG-03 -----------------------------------------------------------------------------------
 # PG-03 and PG-04: reads both identifiers of the container $1, compares them (ids.pl), and STOPs
 # the run unless both are equal and the record is confirmed in PG-04.txt: the caller starts the
-# container only after that.
-e3_ids() {
-  local img digests desc out rc store rec unsaved=
-  img=$(docker container inspect -f '{{.Image}}' "$1") &&
-    digests=$(docker image inspect -f '{{json .RepoDigests}}' "$img") &&
-    desc=$(docker container inspect -f '{{json .ImageManifestDescriptor}}' "$1") ||
-    { e3_stop 'unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read'; return; }
+# container only after that. A failed reading is recorded too, with its error (E0a-12).
+e3_ids() { # <container> [step]
+  local img digests desc out rc store rec unread= unsaved= err=$E3_WORK/ids.err
+  img=$(docker container inspect -f '{{.Image}}' "$1" 2>"$err") || { img=; unread=" image ID: $(tr '\n' ' ' <"$err");"; }
+  # Without the image ID there is nothing to ask; the error is then still that of the first reading.
+  digests=$([ -n "$img" ] && docker image inspect -f '{{json .RepoDigests}}' "$img" 2>"$err") || { digests=; unread="$unread RepoDigests: $(tr '\n' ' ' <"$err");"; }
+  desc=$(docker container inspect -f '{{json .ImageManifestDescriptor}}' "$1" 2>"$err") || { desc=; unread="$unread ImageManifestDescriptor: $(tr '\n' ' ' <"$err");"; }
+  rm -f "$err"
   out=$(perl "$E3_WORK/ids.pl" "$E3_REGISTRY" "$E3_PLATFORM" "$digests" "$desc"); rc=$?
+  [ -z "$unread" ] || out="$out"$'\n'"not read:$unread"
   store=$(docker info --format 'image store: {{.Driver}} {{json .DriverStatus}}') || store='image store: NOT READ'
   rec=$(printf '%s %s container=%s\n%s\nimage ID (diagnostic, not compared): %s\n%s' \
-    "$(date -u +%FT%TZ)" "${E3_PROJECT-PG-03}" "$1" "$out" "$img" "$store")
+    "$(date -u +%FT%TZ)" "${E3_PROJECT-PG-03}" "$1${2:+ step=$2}" "$out" "${img:-NOT READ}" "$store")
   printf '%s\n' "$rec" >>"$E3_EVID/PG-04.txt" &&
     [ "$(tail -n "$(wc -l <<<"$rec")" "$E3_EVID/PG-04.txt")" = "$rec" ] || unsaved='; its record could not be confirmed in PG-04.txt'
+  [ -z "$unread" ] || { e3_stop "unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read$unsaved"; return; }
   case $rc in
     0) ;;
     3) e3_stop "unconditional STOP: an identifier differs from PG-01's; PG-05 to PG-10 are not started$unsaved"; return ;;
@@ -739,7 +752,7 @@ e3_pg03_pull() {
   grep -qxF 'Entrypoint=["/usr/local/bin/docker-entrypoint.sh"]' "$E3_DIR/image.txt" || { e3_stop 'unconditional STOP: PG-03: Config.Entrypoint is not the expected path'; return; }
   E3_CID=$(docker container create --pull never --network none --name e3-pg03 "$E3_IMAGE") || { e3_stop 'owner decides: PG-03 INCONCLUSIVE: no container for the inspection'; return; }
   docker container inspect -f 'Status={{.State.Status}}{{println}}Mounts={{json .Mounts}}{{println}}ImageManifestDescriptor={{json .ImageManifestDescriptor}}' "$E3_CID" | tee "$E3_DIR/container.txt"
-  e3_ids "$E3_CID" || { tail -n 6 "$E3_EVID/PG-04.txt"; return 1; }
+  e3_ids "$E3_CID" || { tail -n 7 "$E3_EVID/PG-04.txt"; return 1; }
   tail -n 6 "$E3_EVID/PG-04.txt"
   e3_say 'PG-03: pulled; both identifiers equal PG-01'
 }
@@ -879,8 +892,8 @@ e3_plan() { # <PG> <case>
   for s in $steps; do
     case $s in
       restarted) printf '%s\n' "log:$s" ;; # the same container, started again
-      failing) printf '%s\n' "render:$s" "compose:$s" "config:$s" "start:$s" "exits:$s" "log:$s" ;;
-      *) printf '%s\n' "render:$s" "compose:$s" "config:$s" "start:$s" "log:$s" ;;
+      failing) printf '%s\n' "render:$s" "compose:$s" "ids:$s" "config:$s" "start:$s" "exits:$s" "log:$s" ;;
+      *) printf '%s\n' "render:$s" "compose:$s" "ids:$s" "config:$s" "start:$s" "log:$s" ;;
     esac
   done
 }
@@ -945,6 +958,7 @@ e3_case_missing() { # <PG> <case> [PASS: check as for a PASS, before the result 
         grep -qE "$x" "$d/render-$s.txt" 2>/dev/null || echo "render-$s.txt" ;;
       compose) if [ "$pass" = yes ]; then x="^== $s: up exit=0\$"; else x="^== $s: up exit="; fi
         grep -qE "$x" "$d/compose.txt" 2>/dev/null || echo "compose.txt: $s" ;;
+      ids) grep -qE " $2 container=[^ ]+ step=$s\$" "$E3_EVID/PG-04.txt" 2>/dev/null || echo "PG-04.txt: no record for $s" ;;
       config) if [ "$pass" = yes ]; then x='^Env names: .'; else x='^(Env names: .|config: NOT READ)'; fi
         grep -qE "$x" "$d/config-$s.txt" 2>/dev/null && grep -q '^HostConfig: ' "$d/config-$s.txt" || echo "config-$s.txt" ;;
       start) [ -e "$d/start-$s.err" ] || echo "start-$s.err" ;; # empty if the start printed no error
@@ -968,8 +982,6 @@ e3_case_missing() { # <PG> <case> [PASS: check as for a PASS, before the result 
       *) echo "unknown artifact $a" ;;
     esac
   done
-  n=$(grep -c '^config:' <<<"$due")
-  [ "$(grep -cF " $2 container=" "$E3_EVID/PG-04.txt" 2>/dev/null || :)" -ge "$n" ] 2>/dev/null || [ "$n" = 0 ] || echo "PG-04.txt: fewer than $n records"
   echo checked
 }
 e3_end() {
@@ -1106,7 +1118,8 @@ e3_create() {
   printf '\n== %s: up exit=%s\n' "$1" "$rc" >>"$E3_DIR/compose.txt"
   [ "$rc" = 0 ] || { e3_doubt "$1: Compose did not create the container (compose.txt)"; return 1; }
   E3_CID=$(docker container inspect -f '{{.Id}}' e3-postgres) || { e3_doubt "$1: no container"; return 1; }
-  e3_ids "$E3_CID" || return
+  e3_due ids "$1" || return
+  e3_ids "$E3_CID" "$1" || return
   e3_due config "$1" || return
   docker container inspect -f 'Config.Image={{.Config.Image}} User={{.Config.User}}{{println}}Healthcheck={{json .Config.Healthcheck}}{{println}}{{range .Mounts}}Mount={{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|rw={{.RW}}{{println}}{{end}}Env names:{{range .Config.Env}} {{index (split . "=") 0}}{{end}}' "$E3_CID" >"$E3_DIR/config-$1.txt" || echo 'config: NOT READ' >>"$E3_DIR/config-$1.txt"
   got=$(docker container inspect -f '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.PidsLimit}} {{.HostConfig.RestartPolicy.Name}} ports={{len .HostConfig.PortBindings}} {{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$E3_CID")
@@ -1475,7 +1488,6 @@ e3_missing() {
     for f in PG-03/image.txt PG-03/container.txt PG-04.txt; do
       case $f in
         PG-03/container.txt) no="$no|is not the expected path|no container for the inspection" ;;
-        PG-04.txt) no="$no|an identifier could not be read" ;;
       esac
       [ -s "$E3_EVID/$f" ] || { [ -z "$gate" ] && grep -qE "STOP: .*($no)" "$r" 2>/dev/null; } || echo "$f"
     done
@@ -1734,10 +1746,11 @@ They use the same image reference by digest, with `--pull never`, but they are t
 describes their behaviour, so they get no record.
 
 `e3_ids` runs for every server container of PG-05 to PG-10, after it is created and **before it is
-started**, and appends to `evidence/PG-04.txt`: the time, the case, the container, both identifiers with the
-comparison, the kind per the daemon's descriptor, the image ID as diagnostic information, and the
-image store. The record is read back. If it is incomplete or cannot be confirmed, that is a STOP for the
-owner's decision and the container is not started.
+started**, and appends to `evidence/PG-04.txt`: the time, the case, the container, the step, both
+identifiers with the comparison, the kind per the daemon's descriptor, the image ID as diagnostic
+information, and the image store. If an identifier could not be read, the record names it with the
+error, beside whatever was read. The record is read back. If it is incomplete or cannot be confirmed,
+that is a STOP for the owner's decision and the container is not started.
 
 - **PASS:** each server container that was started has such a record with both identifiers and the
   comparison. PASS means that the record is complete. Only `EQUAL` twice shows that the VPS's image was tested.
@@ -2188,7 +2201,7 @@ evidence/
 | `start-<step>.err` | Not `restarted` | It exists; it is empty if there was no error |
 | `exits.txt` | `failing` | It exists |
 | `log-<step>` | Every step | Exactly one record exists: `.txt`, `.withheld` or `.unread` |
-| `PG-04.txt` | Not `restarted` | It has one record for each container created |
+| `PG-04.txt` | Not `restarted`; in the register as `ids:<step>` | It has the step's record for the case, `… <case> container=… step=<step>`, also if `e3_ids` ended in a STOP (E0a-12) |
 | `result.txt` | The case | It has the result and, unless that is PASS, a reason |
 | `due.txt` | The case | It names the case, and its last line is `end N` with the number of its entries |
 
@@ -2332,7 +2345,7 @@ belongs to E3 only if it is **both** absent from `ENV/before.txt` **and** one of
 3. Remove the test values and the working files:
 
    ```bash
-   rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/log-record.tmp ~/e3/work/pg03.tar ~/e3/work/seal.lst ~/e3/work/sums
+   rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/log-record.tmp ~/e3/work/ids.err ~/e3/work/pg03.tar ~/e3/work/seal.lst ~/e3/work/sums
    ```
 
 4. Log out of `dhi.io`, and check that its credential is gone. The count must be 0:
@@ -2494,8 +2507,12 @@ is in plan §9.6, with D1 and D2. They accept neither the audit, nor this runboo
   The functions that it changed or added, `e3_ids`, `e3_case`, `e3_bad`, `e3_case_missing`, `e3_end`,
   `e3_interrupted`, `e3_logs`, `e3_log_record`, `e3_existing`, `e3_unprepared` and `e3_failing`, and
   `ids.pl`, have not run since, not against the stand-in either.
-  The P2 script names the SHA-256 of the earlier revision and refuses this one until it is updated,
-  which needs the owner's separate consent. [REC] Run the tests before the runbook is accepted.
+- The third correction (E0a-12 to E0a-14) changed `e3_ids` and `e3_case_missing` again, and `e3_plan`,
+  `e3_create`, `e3_missing` and `e3_pg03_pull`. It too was checked by reading and by a syntax check only.
+- The P2 script was updated for this revision, with the owner's consent of 2026-12-25, and extended to
+  most of the functions named above (plan §7.1). It has not run in that form: a run needs its own P2
+  consent. `e3_preflight` and a confirmed entrypoint (§6.4) stay outside it. [REC] Run it before the
+  runbook is accepted.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
 - A failing container is observed for 20 s. That shows no start within that time, not for ever.
 - The operator's shell functions propose results from text patterns. The saved logs and outputs are
