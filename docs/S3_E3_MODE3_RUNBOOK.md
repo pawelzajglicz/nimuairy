@@ -201,16 +201,19 @@ Anything unforeseen is a STOP for the owner's decision.
 **After either STOP:**
 
 1. Run no further test and repair nothing.
-2. If `lib.sh` has not recorded the STOP itself, record it: `e3_stop '<reason>'`. Before `lib.sh`
-   exists, write it in the report.
+2. If `lib.sh` has not recorded the STOP itself, record it, with its kind:
+   `e3_stop 'unconditional STOP: <reason>'` or `e3_stop 'owner decides: <reason>'`. Before
+   `lib.sh` exists, write it in the report.
 3. Save the evidence (§9.3), log out of `dhi.io` (§10, step 4) and report, naming the kind of STOP.
 4. Leave the containers, volumes and the image as they are until the owner has decided. No other
    image, version, method or test on the VPS follows automatically.
 
 `lib.sh` (§6.1) enforces a part of this: while `evidence/STOP` exists, or before §6 has opened its
-gate, its test functions refuse to run. It does not tell the two kinds apart, and it cannot check a
-decision. **The file is a brake, not the authority:** that it is missing, renamed or removed permits
-nothing.
+gate, its test functions refuse to run. Its messages begin with `unconditional STOP:` or
+`owner decides:`; only for a failed pull does the operator determine the kind (§6.3). It halts the run
+in the same way for both kinds and cannot check a decision. If a message and this section differ, this
+section applies. **The file is a brake, not the authority:** that it is missing, renamed or
+removed permits nothing.
 
 ### 4.4 INCONCLUSIVE in PG-05 to PG-10, and repeating
 
@@ -540,7 +543,7 @@ e3_preflight() {
     (cd "$E3_WORK" && sha256sum lib.sh ids.pl tar.pl render.pl e3-*.yaml)
   } >"$out" 2>&1
   cat "$out"
-  if grep -q '^MISMATCH' "$out"; then e3_stop 'preflight: a required version or setting does not match'; return; fi
+  if grep -q '^MISMATCH' "$out"; then e3_stop 'unconditional STOP: preflight: a required version or setting does not match'; return; fi
   : >"$E3_EVID/gate-ENV"
   e3_say 'preflight: PASS'
 }
@@ -553,7 +556,7 @@ e3_ids() {
   img=$(docker container inspect -f '{{.Image}}' "$1") &&
     digests=$(docker image inspect -f '{{json .RepoDigests}}' "$img") &&
     desc=$(docker container inspect -f '{{json .ImageManifestDescriptor}}' "$1") ||
-    { e3_stop 'PG-04 INCONCLUSIVE: an identifier could not be read'; return; }
+    { e3_stop 'unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read'; return; }
   out=$(perl "$E3_WORK/ids.pl" "$E3_REGISTRY" "$E3_PLATFORM" "$digests" "$desc"); rc=$?
   {
     printf '%s %s container=%s\n%s\n' "$(date -u +%FT%TZ)" "${E3_PROJECT-PG-03}" "$1" "$out"
@@ -562,34 +565,37 @@ e3_ids() {
   } >>"$E3_EVID/PG-04.txt"
   case $rc in
     0) ;;
-    4) e3_stop 'PG-04 INCONCLUSIVE: a required identifier is not available' ;;
-    *) e3_stop 'digest mismatch: PG-05 to PG-10 are not started; the owner decides' ;;
+    4) e3_stop 'unconditional STOP: PG-04 INCONCLUSIVE: a required identifier is not available' ;;
+    *) e3_stop 'unconditional STOP: digest mismatch; PG-05 to PG-10 are not started' ;;
   esac
 }
 e3_pg03_pull() {
   e3_open ENV || return
   E3_DIR=$E3_EVID/PG-03; mkdir -p "$E3_DIR"
-  docker pull "$E3_IMAGE" >"$E3_DIR/pull.txt" 2>&1 || { cat "$E3_DIR/pull.txt"; e3_stop 'PG-03: the digest could not be pulled'; return; }
+  docker pull "$E3_IMAGE" >"$E3_DIR/pull.txt" 2>&1 || { cat "$E3_DIR/pull.txt"; e3_stop 'PG-03: the digest could not be pulled; the kind of STOP follows from pull.txt (§6.3)'; return; }
   cat "$E3_DIR/pull.txt"
   docker image inspect -f 'Id={{.ID}}{{println}}RepoDigests={{json .RepoDigests}}{{println}}Descriptor={{json .Descriptor}}{{println}}Created={{.Created}}{{println}}Platform={{.Os}}/{{.Architecture}}{{println}}User={{.Config.User}}{{println}}Entrypoint={{json .Config.Entrypoint}}{{println}}Volumes={{json .Config.Volumes}}' "$E3_IMAGE" | tee "$E3_DIR/image.txt"
-  [ "${PIPESTATUS[0]}" = 0 ] || { e3_stop 'PG-03 INCONCLUSIVE: the image could not be read'; return; }
-  grep -qxF 'Entrypoint=["/usr/local/bin/docker-entrypoint.sh"]' "$E3_DIR/image.txt" || { e3_stop 'PG-03: Config.Entrypoint is not the expected path'; return; }
-  E3_CID=$(docker container create --pull never --network none --name e3-pg03 "$E3_IMAGE") || { e3_stop 'PG-03 INCONCLUSIVE: no container for the inspection'; return; }
+  [ "${PIPESTATUS[0]}" = 0 ] || { e3_stop 'owner decides: PG-03 INCONCLUSIVE: the image could not be read'; return; }
+  grep -qxF 'Entrypoint=["/usr/local/bin/docker-entrypoint.sh"]' "$E3_DIR/image.txt" || { e3_stop 'unconditional STOP: PG-03: Config.Entrypoint is not the expected path'; return; }
+  E3_CID=$(docker container create --pull never --network none --name e3-pg03 "$E3_IMAGE") || { e3_stop 'owner decides: PG-03 INCONCLUSIVE: no container for the inspection'; return; }
   docker container inspect -f 'Status={{.State.Status}}{{println}}Mounts={{json .Mounts}}{{println}}ImageManifestDescriptor={{json .ImageManifestDescriptor}}' "$E3_CID" | tee "$E3_DIR/container.txt"
   e3_ids "$E3_CID" || { tail -n 6 "$E3_EVID/PG-04.txt"; return 1; }
   tail -n 6 "$E3_EVID/PG-04.txt"
   e3_say 'PG-03: pulled; both identifiers equal PG-01'
 }
 e3_pg03_entrypoint() {
-  local rc
+  local rc kind='owner decides'
   e3_open ENV || return
   E3_DIR=$E3_EVID/PG-03
   docker export "$E3_CID" >"$E3_WORK/pg03.tar" 2>"$E3_DIR/export.err"; rc=$?
   e3_say "PG-03: docker export exit=$rc bytes=$(stat -c %s "$E3_WORK/pg03.tar")"
-  [ "$rc" = 0 ] || { e3_stop 'PG-03 INCONCLUSIVE: the export is incomplete'; return; }
+  [ "$rc" = 0 ] || { e3_stop 'owner decides: PG-03 INCONCLUSIVE: the export is incomplete'; return; }
   e3_say "PG-03: container status after the export: $(docker container inspect -f '{{.State.Status}} started={{.State.StartedAt}}' "$E3_CID")"
   perl "$E3_WORK/tar.pl" "$E3_WORK/pg03.tar" | tee "$E3_DIR/entrypoint.txt"
-  [ "${PIPESTATUS[0]}" = 0 ] || { e3_stop 'PG-03: the entrypoint is not confirmed (see entrypoint.txt); the owner decides'; return; }
+  rc=${PIPESTATUS[0]}
+  # A different hash is the stricter kind, whatever else was found (§6.4).
+  ! grep -q '^entrypoint confirmation:.*DIFFERENT HASH' "$E3_DIR/entrypoint.txt" || kind='unconditional STOP'
+  [ "$rc" = 0 ] || { e3_stop "$kind: PG-03: the entrypoint is not confirmed (see entrypoint.txt)"; return; }
   docker container rm -v "$E3_CID" >/dev/null && rm -f "$E3_WORK/pg03.tar"
   : >"$E3_EVID/gate-PG-03"
   e3_say 'PG-03: proposed PASS; the entrypoint is confirmed on the pulled image'
@@ -669,7 +675,7 @@ e3_end() {
   e3_say "$E3_PG $E3_PROJECT: proposed $v"
   case $E3_PG-$v in
     *-STOP) E3_DIR=; return 1 ;; # its container stays for the owner
-    PG-05-FAIL | PG-06-FAIL | PG-07-FAIL | PG-09-FAIL) e3_stop "$E3_PG is FAIL"; E3_DIR=; return 1 ;;
+    PG-05-FAIL | PG-06-FAIL | PG-07-FAIL | PG-09-FAIL) e3_stop "owner decides: $E3_PG is FAIL"; E3_DIR=; return 1 ;;
   esac
   e3_dc down >>"$E3_DIR/compose.txt" 2>&1 || e3_say '  compose down failed; look before going on'
   E3_DIR=
@@ -680,7 +686,7 @@ e3_create() {
   local got net
   perl "$E3_WORK/render.pl" "$E3_ENV" "$E3_POLICY" \
     <(E3_FILES=() && e3_dc config --format json 2>/dev/null) <(e3_dc config --format json 2>/dev/null) >"$E3_DIR/render-$1.txt" ||
-    { cat "$E3_DIR/render-$1.txt"; e3_stop 'the test configuration differs from §8.1'; return; }
+    { cat "$E3_DIR/render-$1.txt"; e3_stop 'unconditional STOP: the test configuration differs from §8.1'; return; }
   e3_dc up --no-start --force-recreate --pull never --no-build --no-deps postgres >>"$E3_DIR/compose.txt" 2>&1 ||
     { e3_doubt "$1: Compose did not create the container (compose.txt)"; return 1; }
   E3_CID=$(docker container inspect -f '{{.Id}}' e3-postgres) || { e3_doubt "$1: no container"; return 1; }
@@ -690,7 +696,7 @@ e3_create() {
   net=$(docker network inspect -f '{{.Internal}}' "${E3_PROJECT}_backend")
   echo "HostConfig: $got internal=$net" >>"$E3_DIR/config-$1.txt"
   [ "$got internal=$net" = "536870912 536870912 256 $E3_POLICY ports=0 ${E3_PROJECT}_backend  internal=true" ] ||
-    { cat "$E3_DIR/config-$1.txt"; e3_stop 'the created container differs from §8.1'; return; }
+    { cat "$E3_DIR/config-$1.txt"; e3_stop 'unconditional STOP: the created container differs from §8.1'; return; }
 }
 e3_client() { # <password file or empty> <bash code>: a separate container, so the login is not from loopback
   local m=()
@@ -1368,7 +1374,7 @@ because the claim covers a fresh and an existing volume. If any of them is FAIL,
 neither PG-09 nor PG-10, and records the halt:
 
 ```bash
-e3_stop 'PG-08 is FAIL: waiting for the owner'
+e3_stop 'owner decides: PG-08 is FAIL'
 ```
 
 From then on the other functions refuse to run. The report names the case and what was observed: a
