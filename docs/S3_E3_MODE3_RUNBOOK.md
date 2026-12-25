@@ -953,8 +953,12 @@ e3_case_missing() { # <PG> <case> [PASS: check as for a PASS, before the result 
         elif [ -e "$d/log-$s.txt" ]; then :
         elif [ "$pass" = yes ]; then echo "log-$s.txt"
         elif [ -e "$d/log-$s.withheld" ]; then
-          grep -qxE 'withheld: P=[0-9]+ Q=[0-9]+ W=[0-9]+ V=[0-9]+' "$d/log-$s.withheld" && grep -q '=[1-9]' "$d/log-$s.withheld" &&
+          x='([0-9]+|1\+|UNREADABLE)'
+          grep -qxE "withheld: P=$x Q=$x W=$x V=$x" "$d/log-$s.withheld" && grep -q '=[1-9]' "$d/log-$s.withheld" &&
             grep -qF "CONTRADICTS: $s: the log holds a test value" "$r" || echo "log-$s.withheld: not confirmed"
+          # A gap needs its own line here and in result.txt.
+          ! grep -qE '1\+|UNREADABLE|^incomplete:' "$d/log-$s.withheld" ||
+            { grep -q '^incomplete: ' "$d/log-$s.withheld" && grep -qF "UNCLEAR: $s: the log could not be" "$r"; } || echo "log-$s.withheld: its gap is not confirmed"
         else
           grep -q '^unread: ' "$d/log-$s.unread" && grep -qF "UNCLEAR: $s: the log could not be" "$r" || echo "log-$s.unread: not confirmed"
         fi ;;
@@ -1131,23 +1135,34 @@ e3_wait() {
 }
 # Saves the container's log only if it holds none of the values; E3_HITS is the number of matches.
 # Leaves exactly one record: log-<step>.txt; .withheld, with the number of matches for each value's
-# name; or .unread, with return code 1.
+# name; or .unread. A gap in the reading or the search never ends it early: a value found in what could
+# be read contradicts all the same, once for the log, and the gap is recorded beside it. Return code 1
+# if there was a gap or the log could not be saved.
 e3_logs() {
-  local k n counts= out=$E3_DIR/log-$1
+  local k n counts= gaps= out=$E3_DIR/log-$1 tmp=$E3_WORK/log.tmp
   E3_HITS=0
   e3_due log "$1" || return
-  docker logs "$E3_CID" >"$E3_WORK/log.tmp" 2>&1 || { echo 'unread: docker logs failed' >"$out.unread"; e3_doubt "$1: the log could not be read"; return 1; }
+  # Emptied first: an earlier container's log must never be searched in place of this one.
+  : >"$tmp" || { echo 'unread: no file for it' >"$out.unread"; e3_doubt "$1: the log could not be read: no file for it"; return 1; }
+  docker logs "$E3_CID" >"$tmp" 2>&1 || gaps=' docker logs failed;'
   for k in P Q W V; do
-    n=$(e3_count "$k" "$E3_WORK/log.tmp")
-    [ "$n" != UNREADABLE ] || { echo 'unread: not searched' >"$out.unread"; e3_doubt "$1: the log could not be searched; it is not saved"; return 1; }
-    E3_HITS=$((E3_HITS + n)) counts="$counts $k=$n"
+    n=$(e3_count "$k" "$tmp")
+    if [ "$n" != UNREADABLE ]; then E3_HITS=$((E3_HITS + n))
+    else
+      gaps="$gaps the search for $k failed;"
+      # -q reports a match even if grep also met an error. "1+": at least one line.
+      if grep -qF -f "$E3_VAL/$k" "$tmp" 2>/dev/null; then n=1+ E3_HITS=$((E3_HITS + 1)); fi
+    fi
+    counts="$counts $k=$n"
   done
   if [ "$E3_HITS" != 0 ]; then
-    echo "withheld:$counts" >"$out.withheld"
+    { echo "withheld:$counts"; [ -z "$gaps" ] || echo "incomplete:$gaps"; } >"$out.withheld"
     E3_PREPARING= e3_bad "$1: the log holds a test value; it is not saved"
-  elif ! mv "$E3_WORK/log.tmp" "$out.txt"; then
+  elif [ -n "$gaps" ]; then echo "unread:$gaps" >"$out.unread"
+  elif ! mv "$tmp" "$out.txt"; then
     echo 'unread: not saved' >"$out.unread"; e3_doubt "$1: the log could not be saved"; return 1
   fi
+  [ -z "$gaps" ] || { e3_doubt "$1: the log could not be read or searched completely:$gaps"; return 1; }
 }
 # D2: whether the engine reports an OOM or an error of its own for the container since <time>. Prints
 # FOUND, none or UNREADABLE, then what was read. A successful restart clears OOMKilled and Error, and
@@ -2173,7 +2188,12 @@ evidence/
 - **A log withheld on purpose.** If a log holds a test value, it is not saved. `log-<step>.withheld` then
   gives the number of matching lines for each value's name (`P`, `Q`, `W`, `V`), and no value, fragment
   or hash. It counts only if `result.txt` has the matching `CONTRADICTS` line, and never for a PASS.
-  `log-<step>.unread` says why a log could not be read, searched or saved, and needs the matching
+- **A log that was not read or searched completely.** `lib.sh` still searches what it has for every value:
+  - *A value was found:* FAIL. `log-<step>.withheld` gives `UNREADABLE`, or `1+` for at least one line,
+    for a value whose search failed, and an `incomplete:` line with the reason. `result.txt` has one
+    `CONTRADICTS` line for the log and an `UNCLEAR` line for the gap. The report names both.
+  - *No value was found:* INCONCLUSIVE, with `log-<step>.unread`. It does not show that no value is there.
+- **`log-<step>.unread`** says why a log could not be read, searched or saved, and needs the matching
   `UNCLEAR` line.
 
 A case's directory name gives its PG item, case, volume and policy, so each file belongs to one item.
@@ -2445,9 +2465,9 @@ is in plan §9.6, with D1 and D2. They accept neither the audit, nor this runboo
   on the revision of this runbook at `82a6bbd` (plan §7.1). They did not run the real `e3_create`,
   `e3_ids`, `e3_switch`, `e3_missing`, `e3_seal`, `e3_preflight`, `e3_values` or the functions of PG-03.
 - The correction after the E0a audit came later and was checked by reading and by a syntax check only.
-  The functions that it changed or added, `e3_ids`, `e3_case`, `e3_bad`, `e3_end`, `e3_interrupted`,
-  `e3_logs`, `e3_existing` and `e3_unprepared`, and `ids.pl`, have not run since, not against the
-  stand-in either.
+  The functions that it changed or added, `e3_ids`, `e3_case`, `e3_bad`, `e3_case_missing`, `e3_end`,
+  `e3_interrupted`, `e3_logs`, `e3_existing` and `e3_unprepared`, and `ids.pl`, have not run since, not
+  against the stand-in either.
   The P2 script names the SHA-256 of the earlier revision and refuses this one until it is updated,
   which needs the owner's separate consent. [REC] Run the tests before the runbook is accepted.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
