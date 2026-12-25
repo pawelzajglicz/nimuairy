@@ -3149,8 +3149,12 @@ preparing the change and its pull request, not a run and no later change.
   PG-10, a repeated PG-08 and interruptions. The cases run side by side, each in its own folder.
 - *Not covered:* `e3_preflight`, and an entrypoint that is confirmed, because the image's own script
   would be needed.
-- *Not run.* Only its syntax was checked. A run needs the owner's own P2 consent. Until then E0a-02 stays
-  open.
+- *Not run* when it was prepared. Only its syntax was checked. A run needs the owner's own P2 consent.
+  Until then E0a-02 stays open.
+- *P2 run of `9be37bc`.* It ran once on that commit on 2026-12-25, with the owner's consent: 160 cases,
+  1342 checks, 0 failed. Afterwards `e3_ids` was corrected: without the image ID it records that
+  `RepoDigests` was not asked for, instead of another reading's error. The result does not cover the
+  corrected version, which needs its own P2 run.
 
 ### 7.2 What consent to this plan covers
 

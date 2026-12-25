@@ -723,8 +723,11 @@ e3_preflight() {
 e3_ids() { # <container> [step] [why its ID could not be read: then always a STOP]
   local img digests desc out rc store rec unread=${3:+" container ID: $3;"} unsaved= err=$E3_WORK/ids.err
   img=$(docker container inspect -f '{{.Image}}' "$1" 2>"$err") || { img=; unread="$unread image ID: $(tr '\n' ' ' <"$err");"; }
-  # Without the image ID there is nothing to ask; the error is then still that of the first reading.
-  digests=$([ -n "$img" ] && docker image inspect -f '{{json .RepoDigests}}' "$img" 2>"$err") || { digests=; unread="$unread RepoDigests: $(tr '\n' ' ' <"$err");"; }
+  if [ -z "$img" ]; then # nothing to ask with: the error file then belongs to another reading
+    digests= unread="$unread RepoDigests: not asked for, because the image ID is not available;"
+  else
+    digests=$(docker image inspect -f '{{json .RepoDigests}}' "$img" 2>"$err") || { digests=; unread="$unread RepoDigests: $(tr '\n' ' ' <"$err");"; }
+  fi
   desc=$(docker container inspect -f '{{json .ImageManifestDescriptor}}' "$1" 2>"$err") || { desc=; unread="$unread ImageManifestDescriptor: $(tr '\n' ' ' <"$err");"; }
   rm -f "$err"
   out=$(perl "$E3_WORK/ids.pl" "$E3_REGISTRY" "$E3_PLATFORM" "$digests" "$desc"); rc=$?
@@ -1758,7 +1761,8 @@ describes their behaviour, so they get no record.
 started**, and appends to `evidence/PG-04.txt`: the time, the case, the container, the step, both
 identifiers with the comparison, the kind per the daemon's descriptor, the image ID as diagnostic
 information, and the image store. If an identifier could not be read, the record names it with the
-error, beside whatever was read. The record is read back. If it is incomplete or cannot be confirmed,
+error, beside whatever was read. Without the image ID `RepoDigests` cannot be asked for, and the record
+says that instead of an error. The record is read back. If it is incomplete or cannot be confirmed,
 that is a STOP for the owner's decision and the container is not started.
 
 The record is due as soon as `up --no-start` has succeeded, before the container's ID is read. If the ID

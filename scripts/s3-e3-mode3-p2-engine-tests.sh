@@ -22,7 +22,7 @@
 # The SHA-256 of the runbook that these tests were written for. After a change of the runbook the
 # tests refuse to run. Then review them against the change, and only then set the new value:
 #   git show HEAD:docs/S3_E3_MODE3_RUNBOOK.md | sha256sum
-RUNBOOK_SHA256=2ffb16c972c8458391b3a76cfabdd2f41fad662678e889ff91ca7b4236dae403
+RUNBOOK_SHA256=7a91acfa60595017a9aede0256f774c40bbf01295c6a25e84a3e0102c9267084
 export LC_ALL=C # the messages searched for below, and the order of ls
 
 die() { echo "ERROR: $*. Nothing was tested." >&2; exit 2; }
@@ -80,6 +80,7 @@ case $T_JOBS in '' | *[!0-9]* | 0*) die "S3_P2_JOBS is not a number above 0: $T_
 #   T_LEAK     the numbers, between spaces, of the containers whose log holds the value P
 #   T_DB, T_DB2            the file under values/ whose bytes the server accepts; T_DB2 from the 2nd on
 #   T_CLUSTER2             another cluster identifier, from the 2nd on
+#   T_IMAGE    the container's image ID, may be empty; or FAIL
 #   T_DIGESTS, T_DESC      what e3_ids reads; or FAIL. T_DESC3: the descriptor from the 3rd on
 #   T_GONE     a number: from that container on, no reading of a container works, as if it did not exist
 #   T_RENDER   bad: the case's render has another memory limit;  T_PIDS  the created PID limit
@@ -117,7 +118,7 @@ docker() {
           [ -z "$T_DESC3" ] || [ "$ups" -lt 3 ] || n=$T_DESC3
           [ "$n" != FAIL ] || { echo 'stand-in error' >&2; return 1; }
           echo "$n" ;;
-        *'{{.Image}}'*) echo sha256:stand-in-image ;;
+        *'{{.Image}}'*) [ "$T_IMAGE" != FAIL ] || { echo 'no image ID' >&2; return 1; }; echo "$T_IMAGE" ;;
         *restarts=*) [ "$T_FULL" != FAIL ] || { echo; return 1; }; echo "$T_FULL" ;;
         *.State.OOMKilled*)
           n=$(($(cat "$T_BOX/n") + 1)); echo "$n" >"$T_BOX/n"
@@ -239,7 +240,7 @@ run_case() { # <function> [arguments]
     T_START_RC=0 T_RENAME_RC=0 T_ID= T_CORRUPT= T_LOSE= T_FAILS= T_DOUBTS= T_BREAK=
     T_UP_RC=0 T_DOWN_RC=0 T_STOP_RC=0 T_RESTART_RC=0 T_LOGS_RC=0 T_INFO_RC=0 T_PULL_RC=0
     T_LEAK= T_DB=P T_DB2=P T_CLUSTER2= T_RENDER= T_PIDS=256 T_BEFORE= T_TAR= T_GONE=
-    T_DIGESTS='["dhi.io/postgres@'$E3_REGISTRY'"]' T_DESC=$(desc "$E3_PLATFORM") T_DESC3=
+    T_IMAGE=sha256:stand-in-image T_DIGESTS='["dhi.io/postgres@'$E3_REGISTRY'"]' T_DESC=$(desc "$E3_PLATFORM") T_DESC3=
     T_ENTRYPOINT='["/usr/local/bin/docker-entrypoint.sh"]'
     "$@"
     ok 'docker calls after a STOP' "$(wc -l <"$T_BOX/violations" | tr -d ' ')" "$T_VIOLATIONS"
@@ -734,6 +735,25 @@ ids() { # <exit status> <text in STOP, or empty> <identifiers recorded as EQUAL>
   ok 'identifiers recorded as EQUAL' "$(grep -c -e '-> EQUAL$' "$E3_EVID/PG-04.txt")" "$3"
   ok 'the record names the case and the step' "$(grep -c " $T_PROJECT container=cid step=first\$" "$E3_EVID/PG-04.txt")" 1
 }
+NOT_ASKED='RepoDigests: not asked for, because the image ID is not available;'
+asked() { ok 'docker image inspect ran' "$(grep -c '^image inspect$' "$T_BOX/ops")" "$1"; }
+not_read() { ok 'not read' "$(grep '^not read:' "$E3_EVID/PG-04.txt")" "$1"; } # the whole line, or empty
+ids_read() {
+  ids 0 '' 2
+  asked 1
+  not_read ''
+  ok 'the registry digest is recorded' "$(grep -c "^registry digest .*$E3_REGISTRY.*-> EQUAL\$" "$E3_EVID/PG-04.txt")" 1
+}
+ids_digests_unreadable() { # it was asked for: its own error is recorded
+  ids_unread RepoDigests 1 DIGESTS=FAIL
+  asked 1
+  not_read 'not read: RepoDigests: stand-in error ;'
+}
+ids_no_image() { # <not read, before RepoDigests> <image ID>: it was not asked for
+  ids 1 'unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read' 1 IMAGE="$2"
+  asked 0
+  not_read "not read:$1 $NOT_ASKED"
+}
 ids_unread() { # <what> <identifiers recorded as EQUAL> [NAME=value ...]: the other one is still recorded
   ids 1 'unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read' "${@:2}"
   ok "the record says why there is no $1" "$(grep -c "^not read: $1: stand-in error" "$E3_EVID/PG-04.txt")" 1
@@ -750,16 +770,18 @@ ids_not_read_back() { # the write reports success, but the record is not found a
   tail() { case "$*" in *PG-04.txt) echo other ;; *) command tail "$@" ;; esac; }
   ids 1 'its record could not be confirmed in PG-04.txt; the container is not started' 2
 }
-run i01-both-equal ids 0 '' 2
+run i01-both-equal ids_read
 run i02-other-registry-digest ids 1 "unconditional STOP: an identifier differs from PG-01's" 1 DIGESTS="[\"dhi.io/postgres@$OTHER\"]"
 run i03-other-platform-manifest ids 1 "unconditional STOP: an identifier differs from PG-01's" 1 DESC="$(desc "$OTHER")"
 run i04-platform-not-reported ids 1 'a required identifier, or its platform, is not available' 1 \
   DESC='{"digest":"sha256:a19d581e2600fd4b27f32d39a3e8500e5b4b0badc839bde8cdc2ad635f856979"}'
-run i05-registry-digest-unreadable ids_unread RepoDigests 1 DIGESTS=FAIL
+run i05-registry-digest-unreadable ids_digests_unreadable
 run i06-descriptor-unreadable ids_unread ImageManifestDescriptor 1 DESC=FAIL
 run i07-image-store-unreadable ids 1 'is incomplete (image store: NOT READ)' 2 INFO_RC=1
 run i08-record-not-written ids_not_recorded
 run i09-record-not-read-back ids_not_read_back
+run i10-image-id-unreadable ids_no_image ' image ID: no image ID ;' FAIL
+run i11-image-id-empty ids_no_image '' ''
 
 # --- e3_create, with the real renders check --------------------------------------------------
 create() { # <exit status> <register, without its first line> <text in STOP, or empty> [NAME=value ...]
@@ -804,6 +826,13 @@ create_without_id() { # <error> <identifiers recorded as EQUAL> [NAME=value ...]
   stops 1
   containers e3-postgres
 }
+create_nothing_readable() { # each reading that was made has its error; the one that was not says so
+  local e='No such container: e3-postgres'
+  create_without_id "$e" 0 GONE=1
+  asked 0
+  ok 'no error is given for RepoDigests' "$(grep -c "RepoDigests: $e" "$E3_EVID/PG-04.txt")" 0
+  not_read "not read: container ID: $e ; image ID: $e ; $NOT_ASKED ImageManifestDescriptor: $e ;"
+}
 create_without_id_or_record() { # neither the ID nor the record: the STOP names both
   mkdir "$E3_EVID/PG-04.txt"
   create 1 render:first,compose:first,ids:first "$NO_ID; its record could not be confirmed in PG-04.txt" ID=FAIL
@@ -815,7 +844,7 @@ run c04-container-differs create 1 render:first,compose:first,ids:first,config:f
   'unconditional STOP: the created container differs' PIDS=512
 run c05-pg04-record-missing create_without_record
 run c06-id-unreadable-by-name-readable create_without_id 'stand-in error' 2 ID=FAIL
-run c07-container-not-found create_without_id 'No such container: e3-postgres' 0 GONE=1
+run c07-container-not-found create_nothing_readable
 run c08-id-unreadable-and-record-not-written create_without_id_or_record
 
 # --- Whole runs of PG-05, PG-06, PG-07 and PG-10 ---------------------------------------------
