@@ -239,8 +239,9 @@ decision may end the run, or resume it under §4.5. The causes:
   started.
 - `docker compose down` failed after a case or while an existing volume was prepared, or a container
   `e3-postgres` exists when a case is to start.
-- `docker stop` failed for the container whose log held a test value while an existing volume was
-  prepared. The container is left as it is.
+- `docker stop` failed: in a case of PG-08 or PG-09 after the observation, or for the container whose log
+  held a test value while an existing volume was prepared. The container is left as it is and may still
+  run or be restarted by its policy.
 - A case was interrupted and its shell is gone (§4.4).
 - INCONCLUSIVE where §4.4 says so.
 
@@ -1375,10 +1376,13 @@ e3_failing() { # <text expected in the log, or empty>
   state=$(docker container inspect -f '{{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error=[{{.State.Error}}]' "$E3_CID") || state=UNREADABLE
   engine=$(e3_engine "$t0")
   e3_say "  OOM or engine error: $engine"
-  docker stop "$E3_CID" >/dev/null 2>&1 || e3_say '  docker stop failed'
+  # If it cannot be stopped, the log is not read either: no Docker operation follows a STOP. What was
+  # read before is still evaluated below, so an exit with 0 stays a FAIL.
+  docker stop "$E3_CID" >/dev/null 2>>"$E3_DIR/compose.txt" ||
+    e3_stop "owner decides: docker stop failed in $E3_PROJECT (compose.txt); its log was not read and its container is left as it is"
   # What contradicts the claim is evaluated first: a start, a logged value or an exit with 0 counts
   # even if another reading is missing, no exit was seen (D1), or the engine had a problem (D2).
-  if e3_logs failing && [ "$E3_HITS" = 0 ]; then
+  if [ -z "${E3_HALTED-}" ] && e3_logs failing && [ "$E3_HITS" = 0 ]; then
     served=$(grep -c -e 'ENTRYPOINT: Starting database' -e 'ready to accept connections' "$E3_DIR/log-failing.txt")
     [ "$served" = 0 ] || e3_bad "the server was started ($served log lines)"
   fi
@@ -2052,6 +2056,7 @@ owner's decision:
 | Evidence of a case incomplete, whatever its result | The proposed result stays. After the last case: STOP, naming the case and what is missing. `gate-PG-08` stays closed |
 | `due.txt` cannot be written or closed | STOP at once; the other cases are NOT RUN. `lib.sh` runs no Docker operation after it: the container is not stopped, renamed or removed, and may still run or be restarted by its policy. If the case had already shown a contradiction, its result stays FAIL and the STOP names it |
 | Interrupted, or a later case refused to start | STOP, with the FAILs known so far and the cases without a result: by `e3_interrupted` or by `e3_pg08` itself, at the latest when a test is started again. `gate-PG-08` stays closed |
+| `docker stop` fails after the observation | STOP at once; the other cases are NOT RUN. The log and the volume are not read, and the container is neither renamed nor removed, so its log can still be read if the owner so decides. An exit with 0 that was already read stays a FAIL; otherwise the case is recorded as STOP |
 | `PG-08-fail` cannot be written | STOP at once; the other cases are NOT RUN. The container is not renamed and stays `e3-postgres`. The FAIL is also in the shell, in `result.txt` and in the STOP |
 | The container cannot be renamed | STOP at once; the other cases are NOT RUN. The container stays under the name it has, with its volume and network; the error is in `compose.txt`. The operator does not rename or remove it |
 | The STOP itself cannot be written | The shell is halted all the same, and `PG-08-open` blocks other shells. The operator writes the STOP in the report |
@@ -2466,8 +2471,8 @@ is in plan §9.6, with D1 and D2. They accept neither the audit, nor this runboo
   `e3_ids`, `e3_switch`, `e3_missing`, `e3_seal`, `e3_preflight`, `e3_values` or the functions of PG-03.
 - The correction after the E0a audit came later and was checked by reading and by a syntax check only.
   The functions that it changed or added, `e3_ids`, `e3_case`, `e3_bad`, `e3_case_missing`, `e3_end`,
-  `e3_interrupted`, `e3_logs`, `e3_existing` and `e3_unprepared`, and `ids.pl`, have not run since, not
-  against the stand-in either.
+  `e3_interrupted`, `e3_logs`, `e3_existing`, `e3_unprepared` and `e3_failing`, and `ids.pl`, have not
+  run since, not against the stand-in either.
   The P2 script names the SHA-256 of the earlier revision and refuses this one until it is updated,
   which needs the owner's separate consent. [REC] Run the tests before the runbook is accepted.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
