@@ -2387,6 +2387,120 @@ PR #208, PR #210 and PR #212 above stay as they were recorded.
   difference from `6a1ecd4` is this record, the results above stand, including those that require a
   new E0a.
 
+**Impact assessment of 2026-12-25 after PR #216.** It applies the rules above to the start of the
+later stages, for every difference since the latest audited commit. It is not a new E0a, and the
+latest audited commit stays `eaf6ec4`. The assessments after PR #200 to PR #214 above stay as they
+were recorded.
+
+- **The commits.**
+  - The latest audited commit: `eaf6ec465e04fad82afed98acfe6cff64ecdd48e`, the merge of PR #199.
+  - The commit assessed: `94b5564af75462cae1c5569c7ae96b8142783de3`, PR #216's squash commit. Its
+    only parent is `88591c8bf46c290f9a28e41d1c9ce70955024a11`, the previous `master` (PR #215), and
+    its tree equals that of PR #216's head `ab3d6a5a03133aeb9ddead720ddc1a7b5d4fec4d`.
+  - When the assessment was made, `master` was at `94b5564`, equal to `origin/master` after a fetch
+    and to the remote `master` (by `git ls-remote`). The working tree was clean, with nothing
+    staged, no untracked files and no stash.
+- **The differences covered.** `git diff --name-status eaf6ec4 94b5564` lists three modified files,
+  the contract, this plan and the E7a runbook, and `git diff --check` between the two commits exits
+  0. By merge:
+  - PR #200 to PR #214, to `6a1ecd4`: covered by the assessments above.
+  - PR #215, to `88591c8`: only adds the record of the assessment after PR #214 to this section.
+  - PR #216, to `94b5564`:
+    - the contract, blob `eaeea3dc3f1d3819e141f0ab2e07be5c43d61754` to
+      `222fd443fb845793dce4198efaa433a8938ac9e6`: five lines, in §1, §4.4 and §8.5 and in the rows
+      of D-1 and D-11 in §13.2. No line moved;
+    - this plan, blob `4b632b386c1e470d724d9ac85b70311d1a5a12c3` to
+      `52aa822fa3cad6f52e45c15c296a7bf7ff3ff661`: the header; §4's blockers 1 and 6; mode 3 and
+      PG-03 (§5.1); CI-03 (§5.7); the row of E3 in the stage table; P5 (§7.1); RI-4 (§9.1); and G3
+      with the owner's decision (§9.6).
+
+  It is the first change to the contract since the latest audit. The runbook's blob is still
+  `689476d9051f371475204b59d900fa8e881bdba2`. The harness, `docs/DEFERRED_WORK.md`, the code, the
+  Compose files and the workflows are unchanged since `eaf6ec4`.
+- **What PR #216 changes in substance.** It records the owner's decision of 2026-12-23 on G3 (§9.6).
+  - *In the contract:* the tests that D-1 needs before implementation may run once off the VPS, on
+    the image pulled by PG-01's digest, with a STOP if it cannot be pulled or linked. D-11's job is
+    mandatory in Stage A, and the one-time run does not replace it.
+  - *In this plan:* G3 is decided. Tests on the VPS would need a separate decision.
+  - *Unchanged:* every item's and stage's status, the criteria of PG-01 to PG-10, the other gates
+    and the consents.
+- **Who made it.** Claude Code (Claude Opus 5.6), in the owner's session, with read-only `git` and
+  `gh` commands and a local comparison of the revisions. No test, harness or build ran, no stage was
+  started, and neither the VPS, Docker nor any secret was used. PR #216 was also prepared with
+  Claude Code, so its independence is limited.
+- **The owner's acceptance.** On 2026-12-25 the owner accepted this impact assessment after PR #216:
+  its results, with the change for E3 mode 1, and the reservations recorded in it. The acceptance is
+  not:
+  - consent to merge the pull request that adds this record, or to bypass its `security-result`
+    check;
+  - the closing of any of the stages E1, E4a, E3, E7a and E8a;
+  - a decision on whether E3 mode 1 may run outside CI;
+  - a change to an evidence status, a criterion, a gate or an earlier decision.
+- **Its result for each stage, at `94b5564`.** Whether E0a holds, whether the stage may start and
+  whether its evidence is complete are separate questions. The second column answers only the first.
+
+| Stage | E0a | What the stage still needs |
+|---|---|---|
+| E1, before implementation | E0a STILL CURRENT | The owner's approval of E1 (P2); Linux for BE-04 and BE-11; for CO-07, G5's binary |
+| E4a, local only | E0a STILL CURRENT | The owner's approval of E4a (P2). For use as evidence for G9, also the record described in the assessment after PR #210 |
+| E3 mode 1 | NEW E0a REQUIRED (changed by this assessment) | The new E0a; the owner's decision on whether mode 1 may run outside CI; the owner's consent to P3 with P2 |
+| E3 mode 3 | NEW E0a REQUIRED | The new E0a; the containerd image store; P3 with P2. Tests on the VPS would need a separate decision and P5 |
+| E7a | NEW E0a REQUIRED | The new E0a; a new P4 consent for a new session; for LM-02, the owner's decision on its method (§D.3 item 12) |
+| E8a | NEW E0a REQUIRED | The new E0a; E7a; E3 mode 3; the gates of RI-4 |
+
+- **The reasons:**
+  - **E1.** The items of its part before implementation and its row in the stage table are identical
+    before and after PR #216. The contract's §4.3, §8.1 and §8.8 are unchanged. BE-08 and BE-09 cite
+    §8.5, where only the text on D-11's job changed. This covers the part before implementation
+    only.
+  - **E4a.** Its items and the row of E4 are identical before and after PR #216, and so is the
+    contract's §8.7. G9 stays open.
+  - **E3 mode 1.** It tests a DHI image outside CI, for description only. Contract §8.5 sends tests
+    that need `dhi.io/postgres` to D-11's job. PR #216 names the one-time run for D-1 beside that
+    rule and says nothing about mode 1; the record of the decision on G3 leaves the question open
+    (§9.6). An effect on a condition of this mode therefore cannot be ruled out, and the rules above
+    then require a new E0a. The new E0a does not answer the question; the owner does. Mode 1 does
+    not close D-1, so mode 3 does not depend on it.
+  - **E3 mode 3.** The earlier changes already require the new E0a, as above. PR #216 is a reason of
+    its own: it changes the contract's §4.4, on which mode 3 relies. G3 no longer stands before it.
+  - **E7a.** PR #200's changes already require the new E0a, as above. PR #216 changes no command of
+    the runbook, and the runbook's references to G3, STOP and report, agree with the decision.
+  - **E8a.** Its inputs include E7a and E3, both affected, and RI-3 asks that E0a hold for it. RI-4
+    now has one gate fewer to decide.
+- **Reservations.**
+  - E2, E5 and E6 start only with the implementation, and this assessment does not cover them.
+    PR #216 concerns items of theirs: CI-03 (E5), and the question of the PostgreSQL parts of E2 and
+    E6 outside CI. They are assessed before they start.
+  - Without PG-03's confirmation, D-1's second item does not close unless the owner decides so
+    separately.
+- **What stays open for the owner:**
+  - before E3 mode 3: the engine, its isolation and its versions; and how G3's STOP applies when the
+    registry digest differs and the platform manifest is equal (§9.6);
+  - whether E3 mode 1, PG-11 and the PostgreSQL parts of E2 and E6 may run outside CI (§9.6);
+  - the runbook's §D.3 item 8 (the `.env.bak` finding) and item 12 (LM-02);
+  - the formal decision on CO-08, CO-09, EM-02, PX-01 and PV-08, whose statuses are unchanged;
+  - whether and how the registry is to confirm a digest's kind;
+  - the other gates of §9.6 and every consent of §7.1. The P4 consent of 2026-12-21 covered one
+    session and is used up.
+- **The order** [REC]: the decisions that E3 mode 3 needs first, then the new E0a. Recording them
+  changes this plan, so an E0a made before them would have to be assessed again.
+- **Observations, not corrected here.** None changes a result above.
+  - The runbook's §D.4 still pairs an image ID with an image ID, and PG-01's case 2 still gives an
+    example that relies on the image ID.
+  - The evidence of PV-08 (§5.4) still does not name the readings of 2026-12-21.
+- **Its conditions.** The result holds for `94b5564` and the differences above only. Before a stage
+  starts, its start commit's full SHA, the branch, its base and the working tree are checked again,
+  and every later difference is assessed for that stage, as set out above.
+- **What it does not do.** It is not a new E0a. It gives no consent or permission, P2 to P6
+  included, renews none, and starts no stage. It changes no item's or stage's status, no criterion,
+  no gate, no earlier decision and no exception, and it closes neither E1, E4a, E7a, E3, E8a nor
+  D-1.
+- **The impact of this record.** The change that adds it on top of `94b5564` adds this record to
+  this section and changes nothing else. It alters no rule, input, condition, dependency, status or
+  consent, so by itself it requires no new E0a: for a stage that starts from a commit whose only
+  difference from `94b5564` is this record, the results above stand, including those that require a
+  new E0a.
+
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
