@@ -212,6 +212,8 @@ attempt is a new run from §4.1, with its own consents. The causes:
   digest differs, **even when the platform manifest is equal**; the platform manifest differs; or a
   required identifier is missing (INCONCLUSIVE and STOP). PG-05 to PG-10 are not started, the
   identifiers and circumstances are reported, and an equal platform manifest is no PASS.
+- `up` succeeded, but the server container's own ID could not be read: its identifiers cannot be attributed
+  (INCONCLUSIVE and STOP, §7).
 - The image's `Config.Entrypoint` is not the expected path, or the entrypoint's hash is different: the
   results of PG-05 to PG-10 could not be interpreted.
 - Docker Desktop or the existing Ubuntu distribution (OD-3) is found running, a port is published, or
@@ -718,9 +720,9 @@ e3_preflight() {
 # PG-03 and PG-04: reads both identifiers of the container $1, compares them (ids.pl), and STOPs
 # the run unless both are equal and the record is confirmed in PG-04.txt: the caller starts the
 # container only after that. A failed reading is recorded too, with its error (E0a-12).
-e3_ids() { # <container> [step]
-  local img digests desc out rc store rec unread= unsaved= err=$E3_WORK/ids.err
-  img=$(docker container inspect -f '{{.Image}}' "$1" 2>"$err") || { img=; unread=" image ID: $(tr '\n' ' ' <"$err");"; }
+e3_ids() { # <container> [step] [why its ID could not be read: then always a STOP]
+  local img digests desc out rc store rec unread=${3:+" container ID: $3;"} unsaved= err=$E3_WORK/ids.err
+  img=$(docker container inspect -f '{{.Image}}' "$1" 2>"$err") || { img=; unread="$unread image ID: $(tr '\n' ' ' <"$err");"; }
   # Without the image ID there is nothing to ask; the error is then still that of the first reading.
   digests=$([ -n "$img" ] && docker image inspect -f '{{json .RepoDigests}}' "$img" 2>"$err") || { digests=; unread="$unread RepoDigests: $(tr '\n' ' ' <"$err");"; }
   desc=$(docker container inspect -f '{{json .ImageManifestDescriptor}}' "$1" 2>"$err") || { desc=; unread="$unread ImageManifestDescriptor: $(tr '\n' ' ' <"$err");"; }
@@ -1105,7 +1107,7 @@ e3_interrupted() {
 }
 # Creates the container without starting it, then checks the render, PG-04 and the configuration.
 e3_create() {
-  local got net rc
+  local got net rc why
   e3_due render "$1" || return
   perl "$E3_WORK/render.pl" "$E3_ENV" "$E3_POLICY" \
     <(E3_FILES=() && e3_dc config --format json 2>/dev/null) <(e3_dc config --format json 2>/dev/null) >"$E3_DIR/render-$1.txt"; rc=$?
@@ -1117,8 +1119,15 @@ e3_create() {
   e3_dc up --no-start --force-recreate --pull never --no-build --no-deps postgres >>"$E3_DIR/compose.txt" 2>&1; rc=$?
   printf '\n== %s: up exit=%s\n' "$1" "$rc" >>"$E3_DIR/compose.txt"
   [ "$rc" = 0 ] || { e3_doubt "$1: Compose did not create the container (compose.txt)"; return 1; }
-  E3_CID=$(docker container inspect -f '{{.Id}}' e3-postgres) || { e3_doubt "$1: no container"; return 1; }
+  # Due before the ID is read: after a successful up a container may exist even if it cannot be read
+  # (E0a-12). Then e3_ids asks by name, records what it gets and halts the run.
   e3_due ids "$1" || return
+  if ! E3_CID=$(docker container inspect -f '{{.Id}}' e3-postgres 2>"$E3_WORK/ids.err") || [ -z "$E3_CID" ]; then
+    why=$(tr '\n' ' ' <"$E3_WORK/ids.err")
+    E3_CID=
+    e3_ids e3-postgres "$1" "${why:-no ID and no error text}"
+    return 1
+  fi
   e3_ids "$E3_CID" "$1" || return
   e3_due config "$1" || return
   docker container inspect -f 'Config.Image={{.Config.Image}} User={{.Config.User}}{{println}}Healthcheck={{json .Config.Healthcheck}}{{println}}{{range .Mounts}}Mount={{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|rw={{.RW}}{{println}}{{end}}Env names:{{range .Config.Env}} {{index (split . "=") 0}}{{end}}' "$E3_CID" >"$E3_DIR/config-$1.txt" || echo 'config: NOT READ' >>"$E3_DIR/config-$1.txt"
@@ -1752,10 +1761,15 @@ information, and the image store. If an identifier could not be read, the record
 error, beside whatever was read. The record is read back. If it is incomplete or cannot be confirmed,
 that is a STOP for the owner's decision and the container is not started.
 
+The record is due as soon as `up --no-start` has succeeded, before the container's ID is read. If the ID
+cannot be read, whether a container exists is not known. `e3_ids` then asks by the name `e3-postgres` and
+records `container=e3-postgres`, the error, and whatever else it could read. The run is halted even if
+both identifiers were read that way.
+
 - **PASS:** each server container that was started has such a record with both identifiers and the
   comparison. PASS means that the record is complete. Only `EQUAL` twice shows that the VPS's image was tested.
-- **INCONCLUSIVE:** an identifier of a server container was not available. Unconditional STOP; the
-  container is not started.
+- **INCONCLUSIVE:** an identifier of a server container, or the container's own ID, was not available.
+  Unconditional STOP; the container is not started.
 - **FAIL:** a server container was started whose record leaves out an identifier that was available, or the
   comparison. That case does not count: STOP for the owner's decision.
 - **Different digests:** unconditional STOP, as in §6.3.
@@ -2201,7 +2215,7 @@ evidence/
 | `start-<step>.err` | Not `restarted` | It exists; it is empty if there was no error |
 | `exits.txt` | `failing` | It exists |
 | `log-<step>` | Every step | Exactly one record exists: `.txt`, `.withheld` or `.unread` |
-| `PG-04.txt` | Not `restarted`; in the register as `ids:<step>` | It has the step's record for the case, `… <case> container=… step=<step>`, also if `e3_ids` ended in a STOP (E0a-12) |
+| `PG-04.txt` | Not `restarted`; in the register as `ids:<step>`, once `up` has succeeded | It has the step's record for the case, `… <case> container=… step=<step>`, also if `e3_ids` ended in a STOP or the container's ID could not be read (E0a-12) |
 | `result.txt` | The case | It has the result and, unless that is PASS, a reason |
 | `due.txt` | The case | It names the case, and its last line is `end N` with the number of its entries |
 

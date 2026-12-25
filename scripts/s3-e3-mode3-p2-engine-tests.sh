@@ -22,7 +22,7 @@
 # The SHA-256 of the runbook that these tests were written for. After a change of the runbook the
 # tests refuse to run. Then review them against the change, and only then set the new value:
 #   git show HEAD:docs/S3_E3_MODE3_RUNBOOK.md | sha256sum
-RUNBOOK_SHA256=0167f6ff2477d4c7e4d1efc525a37e278bd934b88c92f3946c58b890a59621e1
+RUNBOOK_SHA256=2ffb16c972c8458391b3a76cfabdd2f41fad662678e889ff91ca7b4236dae403
 export LC_ALL=C # the messages searched for below, and the order of ls
 
 die() { echo "ERROR: $*. Nothing was tested." >&2; exit 2; }
@@ -72,7 +72,7 @@ case $T_JOBS in '' | *[!0-9]* | 0*) die "S3_P2_JOBS is not a number above 0: $T_
 #              \n in an answer becomes a line break
 #   T_EVENTS   oom and start events;  T_DIES  die events;  T_FULL  e3_failing's state; or FAIL
 #   T_WAIT     what e3_wait reads;  T_LOG  the container's log;  T_START_RC, T_RENAME_RC
-#   T_ID       another answer to the identifier check after a rename; or FAIL
+#   T_ID       another answer when a container's ID is read, also after a rename; or FAIL
 #   T_CORRUPT  start or stop: that call also damages due.txt, so that the next entry fails
 #   T_LOSE     a case whose exits.txt is deleted when its containers are removed
 #   T_*_RC     the exit status of that call: UP, DOWN, STOP, RESTART, LOGS, INFO, PULL
@@ -81,6 +81,7 @@ case $T_JOBS in '' | *[!0-9]* | 0*) die "S3_P2_JOBS is not a number above 0: $T_
 #   T_DB, T_DB2            the file under values/ whose bytes the server accepts; T_DB2 from the 2nd on
 #   T_CLUSTER2             another cluster identifier, from the 2nd on
 #   T_DIGESTS, T_DESC      what e3_ids reads; or FAIL. T_DESC3: the descriptor from the 3rd on
+#   T_GONE     a number: from that container on, no reading of a container works, as if it did not exist
 #   T_RENDER   bad: the case's render has another memory limit;  T_PIDS  the created PID limit
 #   T_ENTRYPOINT, T_TAR    PG-03: Config.Entrypoint, and the archive that export prints
 # It runs in subshells too, so what must last is in files. The exit statuses of a rename and of an
@@ -101,6 +102,7 @@ docker() {
   case $op in
     'container ls') ls "$T_BOX/containers" ;;
     'container inspect')
+      if [ -n "$T_GONE" ] && [ "$ups" -ge "$T_GONE" ]; then echo; echo "No such container: ${!#}" >&2; return 1; fi
       case "$*" in
         *'Env names:'*) echo 'Config.Image=stand-in'; echo 'Env names: POSTGRES_DB POSTGRES_USER' ;;
         *'"POSTGRES_PASSWORD_FILE"'*) echo 'POSTGRES_PASSWORD_FILE=/run/secrets/e3_db_password' ;;
@@ -126,7 +128,7 @@ docker() {
           n=0
           [ "$T_ID" != FAIL ] && [ -e "$T_BOX/containers/${!#}" ] || n=1
           echo "inspect ${!#} exit=$n" >>"$T_BOX/outcomes"
-          [ "$n" = 0 ] || { echo; return 1; }
+          [ "$n" = 0 ] || { echo; echo 'stand-in error' >&2; return 1; }
           if [ -n "$T_ID" ]; then echo "$T_ID"; else cat "$T_BOX/containers/${!#}"; fi ;;
         *.State.Health.Status*) echo healthy ;;
         *) echo "$T_WAIT" ;;
@@ -236,7 +238,7 @@ run_case() { # <function> [arguments]
     T_FULL='restarting restarts=1 exit=1 oom=false error=[]' T_WAIT='restarting 1'
     T_START_RC=0 T_RENAME_RC=0 T_ID= T_CORRUPT= T_LOSE= T_FAILS= T_DOUBTS= T_BREAK=
     T_UP_RC=0 T_DOWN_RC=0 T_STOP_RC=0 T_RESTART_RC=0 T_LOGS_RC=0 T_INFO_RC=0 T_PULL_RC=0
-    T_LEAK= T_DB=P T_DB2=P T_CLUSTER2= T_RENDER= T_PIDS=256 T_BEFORE= T_TAR=
+    T_LEAK= T_DB=P T_DB2=P T_CLUSTER2= T_RENDER= T_PIDS=256 T_BEFORE= T_TAR= T_GONE=
     T_DIGESTS='["dhi.io/postgres@'$E3_REGISTRY'"]' T_DESC=$(desc "$E3_PLATFORM") T_DESC3=
     T_ENTRYPOINT='["/usr/local/bin/docker-entrypoint.sh"]'
     "$@"
@@ -744,6 +746,10 @@ ids_not_recorded() { # a folder in the file's place
   stops 1
   stop_says 'owner decides: PG-04: the record of container cid is incomplete'
 }
+ids_not_read_back() { # the write reports success, but the record is not found again
+  tail() { case "$*" in *PG-04.txt) echo other ;; *) command tail "$@" ;; esac; }
+  ids 1 'its record could not be confirmed in PG-04.txt; the container is not started' 2
+}
 run i01-both-equal ids 0 '' 2
 run i02-other-registry-digest ids 1 "unconditional STOP: an identifier differs from PG-01's" 1 DIGESTS="[\"dhi.io/postgres@$OTHER\"]"
 run i03-other-platform-manifest ids 1 "unconditional STOP: an identifier differs from PG-01's" 1 DESC="$(desc "$OTHER")"
@@ -753,6 +759,7 @@ run i05-registry-digest-unreadable ids_unread RepoDigests 1 DIGESTS=FAIL
 run i06-descriptor-unreadable ids_unread ImageManifestDescriptor 1 DESC=FAIL
 run i07-image-store-unreadable ids 1 'is incomplete (image store: NOT READ)' 2 INFO_RC=1
 run i08-record-not-written ids_not_recorded
+run i09-record-not-read-back ids_not_read_back
 
 # --- e3_create, with the real renders check --------------------------------------------------
 create() { # <exit status> <register, without its first line> <text in STOP, or empty> [NAME=value ...]
@@ -781,12 +788,35 @@ create_without_record() { # E0a-12: the missing record is named, so the evidence
   e3_say "$T_PG $T_PROJECT: start" # new does not write it
   ok 'what is missing' "$(e3_case_missing $T_PG "$T_PROJECT" | paste -sd, -)" 'PG-04.txt: no record for first,checked'
 }
+NO_ID='unconditional STOP: PG-04 INCONCLUSIVE: an identifier could not be read'
+no_id_recorded() { # <case> <step> <the error begins with>: PG-04's record of a container without an ID
+  ok 'the record names the case, the name and the step' \
+    "$(grep -c " $1 container=e3-postgres step=$2\$" "$E3_EVID/PG-04.txt")" 1
+  ok "the record says why: $3" "$(grep -c "^not read: container ID: $3" "$E3_EVID/PG-04.txt")" 1
+}
+create_without_id() { # <error> <identifiers recorded as EQUAL> [NAME=value ...]: up succeeded
+  create 1 render:first,compose:first,ids:first "$NO_ID" "${@:3}"
+  ok 'up succeeded' "$(grep -c '^== first: up exit=0$' "$T_DIR/compose.txt")" 1
+  no_id_recorded "$T_PROJECT" first "$1"
+  ok 'identifiers recorded as EQUAL' "$(grep -c -e '-> EQUAL$' "$E3_EVID/PG-04.txt")" "$2"
+  result 0/0 # nothing contradicts the claim
+  ended 1 STOP
+  stops 1
+  containers e3-postgres
+}
+create_without_id_or_record() { # neither the ID nor the record: the STOP names both
+  mkdir "$E3_EVID/PG-04.txt"
+  create 1 render:first,compose:first,ids:first "$NO_ID; its record could not be confirmed in PG-04.txt" ID=FAIL
+}
 run c01-created create_ok
 run c02-render-differs create 1 render:first 'unconditional STOP: the test configuration differs' RENDER=bad
 run c03-up-fails create_up_fails
 run c04-container-differs create 1 render:first,compose:first,ids:first,config:first \
   'unconditional STOP: the created container differs' PIDS=512
 run c05-pg04-record-missing create_without_record
+run c06-id-unreadable-by-name-readable create_without_id 'stand-in error' 2 ID=FAIL
+run c07-container-not-found create_without_id 'No such container: e3-postgres' 0 GONE=1
+run c08-id-unreadable-and-record-not-written create_without_id_or_record
 
 # --- Whole runs of PG-05, PG-06, PG-07 and PG-10 ---------------------------------------------
 whole() { # <PG> <function> <result> <lines in STOP> <containers> [NAME=value ...]
@@ -815,6 +845,14 @@ leak_then_stop() { # E0a-10: a value in the 2nd container's log, then a STOP at 
   last_stop_says 'owner decides: PG-06 is FAIL'
   says 'a STOP had halted the run before this result'
 }
+leak_then_no_id() { # E0a-10: as above, but the 3rd container's ID cannot be read
+  whole PG-06 e3_pg06 FAIL 2 e3-postgres LEAK=' 2 ' GONE=3
+  stop_says "$NO_ID"
+  last_stop_says 'owner decides: PG-06 is FAIL'
+  says 'a STOP had halted the run before this result'
+  no_id_recorded e3-pg06 recreated 'No such container: e3-postgres'
+  ok 'containers started' "$(grep -c '^start$' "$T_BOX/ops")" 2
+}
 pg10() { # <result> <accepted candidate, or none>
   local f p
   given WAIT='running 0' DB="$2" DB2="$2"
@@ -840,6 +878,7 @@ run w07-contradiction-then-stop leak_then_stop
 run w08-compose-down-fails whole PG-05 e3_pg05 PASS 1 e3-postgres DOWN_RC=1
 run w09-pg10-one-candidate pg10 PASS plain
 run w10-pg10-no-candidate pg10 INCONCLUSIVE none
+run w11-contradiction-then-no-id leak_then_no_id
 
 # --- The step "before" (E0a-11) --------------------------------------------------------------
 leak_before() { # <docker stop's exit status> <lines in STOP>
@@ -971,9 +1010,18 @@ run p04-archive-cut-off entrypoint cut 'owner decides: PG-03: the entrypoint is 
 run p05-other-hash entrypoint whole 'unconditional STOP: PG-03: the entrypoint is not confirmed'
 
 # --- e3_missing and e3_seal ------------------------------------------------------------------
-sealing() { # <last line begins with> <text in the output, or empty> [command that spoils the evidence]
-  local f
+sealing() { # <the arguments of seal>: after a PG-05 that passed
   whole PG-05 e3_pg05 PASS 0 ''
+  seal "$@"
+}
+sealing_without_id() { # <the arguments of seal>: after a PG-05 that ended because the ID could not be read
+  whole PG-05 e3_pg05 STOP 1 e3-postgres GONE=1
+  halted_calls
+  no_id_recorded e3-pg05 first 'No such container: e3-postgres'
+  seal "$@"
+}
+seal() { # <last line begins with> <text in the output, or empty> [command that spoils the evidence]
+  local f
   mkdir -p "$E3_EVID/ENV" "$E3_EVID/PG-03"
   for f in report.md ENV/{windows,preflight,files,before,after}.txt PG-03/{result,pull,image,container,entrypoint}.txt PG-03/export.err; do
     echo stand-in >"$E3_EVID/$f"
@@ -999,6 +1047,9 @@ run z04-log-missing sealing 'BLOCKED: the evidence is incomplete' 'log-first: 0 
 run z05-pg04-record-missing sealing 'BLOCKED: the evidence is incomplete' 'PG-04.txt: no record for first' spoil_record
 run z06-value-not-available sealing 'BLOCKED: value W is not available' '' spoil_words
 run z07-case-open sealing 'BLOCKED: a case was interrupted' '' spoil_open
+# With its record the halted case can be sealed; so in z09 only the missing record blocks it.
+run z08-no-id-with-record sealing_without_id 'seal: OK' ''
+run z09-no-id-record-missing sealing_without_id 'BLOCKED: the evidence is incomplete' 'PG-04.txt: no record for first' spoil_record
 
 # --- Result ----------------------------------------------------------------------------------
 wait
