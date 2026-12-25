@@ -391,7 +391,8 @@ to 18:52:32 UTC, kept in the session record of the assistant that made it and no
   - E0a-12: `e3_case_missing` counts the PG-04 records that a case owes by its `config:` entries, which
     are made only after `e3_ids` succeeded. If `e3_ids` ends in a STOP without a record, `e3_seal` may
     not report the missing record, although the runbook's §9.1 requires one for each container created.
-    The STOP itself is recorded, and the container is not started;
+    The STOP itself is recorded, and the container is not started. Later on 2026-12-25, after the
+    correction in PR #225 and its P2 run, the owner accepted this finding as PASS (§7.1);
   - E0a-13: the runbook's §4.1, item 3, names `cdd3217` as the latest audited commit. That is out of
     date now that this audit is accepted;
   - E0a-14: the runbook's §4.5 gives no command to remove the container `e3-pg03` after a STOP in PG-03,
@@ -3110,7 +3111,8 @@ only on the runbook whose SHA-256 it names. Three things are separate:
 
 - *Prepared.* The script is in the repository, and its syntax was checked.
 - *P2 tests.* Running the script needs the owner's own P2 consent. This paragraph is not that consent.
-  It ran twice on 2026-12-25 (below).
+  It ran twice on 2026-12-25, and twice more after the script's update, each time with its own consent
+  (below).
 - *Verification on a real engine.* A pass of the script would show only the logic of the functions.
   How Docker Engine, Compose and WSL behave is observed only in E3's run, with its own consents.
 
@@ -3150,11 +3152,62 @@ preparing the change and its pull request, not a run and no later change.
 - *Not covered:* `e3_preflight`, and an entrypoint that is confirmed, because the image's own script
   would be needed.
 - *Not run* when it was prepared. Only its syntax was checked. A run needs the owner's own P2 consent.
-  Until then E0a-02 stays open.
 - *P2 run of `9be37bc`.* It ran once on that commit on 2026-12-25, with the owner's consent: 160 cases,
   1342 checks, 0 failed. Afterwards `e3_ids` was corrected: without the image ID it records that
   `RepoDigests` was not asked for, instead of another reading's error. The result does not cover the
-  corrected version, which needs its own P2 run.
+  corrected version, which had its own P2 run (next).
+
+**The P2 run of `261f8e9`, 2026-12-25: PASS.** It had its own one-time P2 consent, which is used. It ran
+once, after a preflight that passed, and was not repeated. Before the commit the script had also run once
+on the same content, uncommitted, as a development check that the owner asked for. That is no P2 result.
+
+| | |
+|---|---|
+| Commit | `261f8e9ffe77c7784d59be3b9e28aa5d85b1310d` (PR #225, branch `docs/s3-e3-mode3-e0a-12-14`) |
+| Script, SHA-256 | `d425fa1d692e290968811d8d4c8c4770db7ff9333efffc1ff75f8e861399c028` |
+| Runbook, SHA-256 | `7a91acfa60595017a9aede0256f774c40bbf01295c6a25e84a3e0102c9267084`, equal to the one that the script names |
+| Environment | Git Bash on Windows, against the stand-in; Git for Windows 2.56.0.windows.2, Bash 5.3.15(2) |
+| Time (UTC) | 19:47:46 to 19:50:17 (2 min 31 s) |
+| Exit status | 0 |
+| Cases ended | 162 of 162 |
+| Checks passed; failed; skipped | 1370; 0; 0 |
+| Output folder | `C:\Users\pawel\Documents\Nimuairy\S3\E3-P2-2026-12-25-pr225-correction` |
+| Archive, SHA-256 | `E3-P2-2026-12-25-pr225-correction.zip`, `e6e16e898f486951e086d522ea5f2407403f8f1f82ea196ae1ca5d5e0d9d7529` |
+| Manifest `SHA256SUMS`, SHA-256 | `9f525f0fb7b5338f067d31a761c6fbe8ec30ea7c4ce9b64b51a6881310fcc496`, 4336 files |
+
+- *Checks after the run.* The manifest matched the folder and the unpacked archive. The script's stderr was
+  empty. The messages `Is a directory` and `File exists` in the output of single cases come from
+  negative tests and are expected. The repository was unchanged: the same HEAD, a clean working tree,
+  no commit and no push.
+- *E0a-12.* The run confirms the corrected handling of the PG-04 record that is due, and that the evidence
+  cannot be sealed without a required record:
+  - `c06`: the container's ID cannot be read; the PG-04 record is kept; STOP;
+  - `c07`: no reading of the container works; the record gives the reason for each, and gives no error for
+    `docker image inspect`, which was not run; the container is not started; STOP;
+  - `c08`: the ID cannot be read and the record cannot be confirmed; STOP;
+  - `i08`: the record cannot be written; STOP;
+  - `i09`: the record cannot be read back; STOP;
+  - `z05`, `z09`: a missing record blocks `e3_seal`. In the control case `z08` the record exists, and the
+    seal passes;
+  - `w11`: an earlier FAIL stays a FAIL after a later STOP.
+- *`RepoDigests`.* `i05`: with an image ID, the error of `docker image inspect` itself is recorded. `i10`,
+  `i11`: if the image ID cannot be read, or is empty without an error, `RepoDigests` is not asked for and
+  takes over no error of an earlier command.
+- *Owner's decision, 2026-12-25:* **E0a-12: PASS.** It concerns this finding only and does not close E0a
+  as a whole. E0a-02 stays OPEN. E0a-07, E0a-13, E0a-14, D-1 (OPEN) and S3 (Deferred) are unchanged.
+- *What it does not show.* The run tests the logic of the shell functions against a stand-in. It does not
+  confirm how Docker Engine, Docker Compose, Docker Desktop or WSL behave, that the DHI PostgreSQL image
+  can be pulled or works, or any of PG-03 to PG-10 in a real environment. Not tested: `e3_preflight`, a
+  confirmed entrypoint, the file modes that `e3_values` sets, and the resumption of the runbook's §4.5.
+  In `v01` Windows refused to set a folder's mode (`Permission denied`), so the modes on the target
+  system are not verified.
+- *The runbook's own text.* Its header and its §12.5 still say that the corrected functions and the updated
+  script have not run. They were written before this run. They are left as they are, because any change
+  of the runbook changes its SHA-256, and this result would then not cover it. For the P2 runs this
+  section applies.
+- *No further consent.* The decision is no P2 consent for a later commit, no P3, P4, P5 or P6 consent and no
+  consent to run E3. The runbook stays a draft for review, not ready for execution. A change of the
+  runbook still needs an impact assessment or a new E0a (§6).
 
 ### 7.2 What consent to this plan covers
 
