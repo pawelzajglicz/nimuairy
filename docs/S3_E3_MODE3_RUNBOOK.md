@@ -7,6 +7,10 @@ no status: E3 has not started, D-1 stays open and S3 stays `Deferred`.
 
 **Prepared:** 2026-12-25, against the repository at `8099faf2d2d679925aef5575a134f25d11251892`.
 
+**Corrected:** 2026-12-25, after a review of the revision at
+`315cf2ddb38021b5b1719c19c8cc3feaff8e462d`. The correction changes no decision of the owner. It applies
+D1 and D2, decided by the owner on the same day (§12.4).
+
 **Not a consent.** Preparing, reviewing or merging this document is no P2, P3, P4, P5 or G1 consent
 and no acceptance of the runbook for execution.
 
@@ -166,6 +170,11 @@ All of these, recorded in the report:
 | STOP | A state of the run, not an evaluation: no further test runs (§4.3). It can come with INCONCLUSIVE or FAIL. A case that a STOP cut short is recorded as STOP, and the items not reached are NOT RUN |
 | NOT RUN | No attempt was made. Never a PASS |
 
+How `lib.sh` applies them: only a value that was read can contradict a claim (`CONTRADICTS`, which
+leads to FAIL). A reading that failed is `UNREADABLE` and, like a login that is `UNCLEAR`, is recorded
+as `UNCLEAR`, which leads to INCONCLUSIVE. If a case has both, FAIL prevails, because the
+contradiction was observed whatever else could not be read.
+
 ### 4.3 STOP of the whole run
 
 There are two kinds. In both the run is halted, and the operator cannot lift the halt.
@@ -174,7 +183,8 @@ There are two kinds. In both the run is halted, and the operator cannot lift the
 attempt is a new run from §4.1, with its own consents. The causes:
 
 - A required version or setting does not match (plan §9.6, decision 1, condition 7), or the
-  distribution stops during the run. For `containerd.io` and runc, OD-4 applies instead (below).
+  distribution stops while it has to stay open (§5, "The session"). For `containerd.io` and runc, OD-4
+  applies instead (below).
 - The digest is not available, or the pulled image cannot be linked to PG-01's image: the registry
   digest differs, **even when the platform manifest is equal**; the platform manifest differs; or a
   required identifier is missing (INCONCLUSIVE and STOP). PG-05 to PG-10 are not started, the
@@ -202,7 +212,12 @@ decision may end the run, or resume it under §4.5. The causes:
 - PG-04 is FAIL (§7).
 - PG-05, PG-06, PG-07 or PG-09 is FAIL: contract §4.4 or the plan stops the PostgreSQL part. A
   decision to resume the remaining tests does not lift that and does not change the FAIL.
-- PG-08 is FAIL (OD-5, §8.6).
+- PG-08 is FAIL (OD-5, §8.6). It is recorded when PG-08's cases have run, not at the first FAIL, unless
+  the FAIL cannot be noted or the failed container cannot be renamed.
+- PG-08's series began and did not end as a complete one, or the evidence of one of its cases is
+  incomplete (§8.6).
+- A case's register of due artifacts (`due.txt`, §9.1) could not be written or closed.
+- A case was interrupted and its shell is gone (§4.4).
 - INCONCLUSIVE where §4.4 says so.
 
 If several causes apply, or the operator cannot tell which kind it is, the stricter kind applies.
@@ -215,11 +230,13 @@ Anything unforeseen is a STOP for the owner's decision.
    `e3_stop 'unconditional STOP: <reason>'` or `e3_stop 'owner decides: <reason>'`. Before
    `lib.sh` exists, write it in the report.
 3. Save the evidence (§9.3), log out of `dhi.io` (§10, step 4) and report, naming the kind of STOP.
-4. Leave the containers, volumes and the image as they are until the owner has decided. No other
-   image, version, method or test on the VPS follows automatically.
+4. Leave the containers, volumes and the image as they are until the owner has decided. That includes
+   the containers of PG-08's failed cases, which are named `e3-kept-…` (§8.6). No other image, version,
+   method or test on the VPS follows automatically.
 
 `lib.sh` (§6.1) enforces a part of this: while `evidence/STOP` exists, or before the gates
-of §5.5 and §6.4 are open, its test functions refuse to run. Its messages begin with
+of §5.5, §6.4 and, for PG-09 and PG-10, §8.6 are open, its test functions refuse to run. If the file
+cannot be written, `e3_stop` says so and the shell stays halted (`E3_HALTED`). Its messages begin with
 `unconditional STOP:` or `owner decides:`; only for a failed pull does the operator determine the kind (§6.3). It halts the run
 in the same way for both kinds and cannot check a decision. If a message and this section differ, this
 section applies. **The file is a brake, not the authority:** that it is missing, renamed or
@@ -232,11 +249,27 @@ next one. When the function has ended, the operator reads its proposed results (
 
 | Situation | Operator |
 |---|---|
-| A technical cause is recorded, and this function was not repeated yet | May repeat the function once: `E3_REPEAT=r2 <function>`. All its cases run again, and both records stay |
+| A technical cause is recorded, and this function was not repeated yet | May repeat the function once: `E3_REPEAT=r2 <function>`. All its cases run again, and both records stay. An interrupted PG-08: only by the owner's decision |
 | Still INCONCLUSIVE after that, or not repeated, with a recorded cause that is limited to the case | It stays INCONCLUSIVE and goes to the owner in the report. The next test may start, because each case has its own volume, network and container |
 | The cause is unknown, or could affect other tests (engine, network, environment) | STOP for the owner's decision |
 
 A FAIL is not repeated without the owner's decision.
+
+**An interrupted function.** While a case is open, `evidence/open-case` names it, and no other case
+starts. If a function ended before the case did, the operator runs:
+
+```bash
+e3_interrupted
+```
+
+- It ends the case as INCONCLUSIVE, or as FAIL if a contradiction had already been observed. It never
+  proposes PASS.
+- In another shell, what the case had counted is lost. Then it records the case as STOP, for the
+  owner's decision. Its `due.txt` stays unclosed, so the evidence cannot be sealed (§9.3).
+- An interrupted PG-08 is always a STOP for the owner's decision, with or without a FAIL, because its
+  series is incomplete (§8.6). It is repeated only by that decision.
+- The function's cases that were not started are NOT RUN. Without a STOP, the table above applies, with
+  the interruption as the cause. The time and the reason of the interruption go into the report.
 
 ### 4.5 Resuming after a STOP for the owner's decision
 
@@ -254,16 +287,20 @@ Only the owner can resume the run, by a written decision that names:
 If one of these is missing, the run stays halted. Only then does the operator, in this order:
 
 1. copy the decision with its date and source to `evidence/resume-1.md` (then `resume-2.md`, …);
-2. if the decision says that the halted case's container is removed: `e3_dc down`. Its volume stays;
-3. rename `evidence/STOP` to `STOP-1` (same number);
+2. if the decision says that the halted case's container is removed: `e3_dc down`, or for one that
+   PG-08 kept, `docker container rm <its e3-kept-… name>`. The volume stays;
+3. rename `evidence/STOP` to `STOP-1` (same number), then run `unset E3_HALTED`. If the STOP could not
+   be written to the file, the cause is found and the STOP is recorded first;
 4. create the gate that the STOP kept closed, as an empty file: `evidence/gate-ENV` after the preflight,
-   `evidence/gate-PG-03` after §6.4 without `CONFIRMED`; none after any other STOP;
+   `evidence/gate-PG-03` after §6.4 without `CONFIRMED`; `evidence/gate-PG-08` after a FAIL of PG-08,
+   only if the decision lets PG-09 or PG-10 start; none after any other STOP;
 5. if the logout was done, ask the owner to log in again only if the image still has to be pulled;
 6. go on from the named point, and nowhere else. At the end, save the evidence again (§9.3), into
    another folder.
 
 The distribution's shell stays open while the run is halted. If the distribution stops meanwhile, the
-STOP becomes unconditional.
+STOP becomes unconditional. OD-3 and the rule on Docker Desktop stay in force while the run is halted,
+and both are checked and recorded again (§5.1) before step 6.
 
 Steps 3 and 4 carry out a decision and are none themselves. If they are done without the record of
 step 1, that is a deviation: the run is halted again, and what ran after them is no evidence.
@@ -271,8 +308,24 @@ step 1, that is a deviation: the run is halted again, and what ran after them is
 ## 5. Environment
 
 **Needs P2 consent.** The commands of §5.1 run in PowerShell on Windows, the others in the new
-distribution. The whole run is one session: keep one shell of the distribution open throughout,
-because WSL stops an idle distribution. If it stops anyway, that is an unconditional STOP (§4.3).
+distribution.
+
+**The session.** It is one session, from §5.1 to the end of §10:
+
+| Period | From | To | What applies |
+|---|---|---|---|
+| Whole session | The operator's first command of §5.1, after §4.1 is met. Its UTC time is the start in the report | §10, step 6 | Every start, pause, interruption and end is recorded with its UTC time |
+| Existing Ubuntu stopped (OD-3), Docker Desktop off | The checks of §5.1, **before** §5.2 | The end of §10 | The configuration and the whole run, a halt included |
+| The new distribution stays open | The first command of §5.4 | §10, step 6 | One shell stays open, because WSL stops an idle distribution. If the distribution stops anyway: unconditional STOP (§4.3) |
+
+- Before §5.4 the new distribution is restarted on purpose: once in §5.2, and at the end of §5.3. Those
+  restarts are no STOP. Any other stop of it in that time is unforeseen: STOP for the owner's
+  decision.
+- **A pause** between two functions, with the shell open and no STOP, is recorded with its start and
+  end. Before going on, the checks of §5.1 are repeated and recorded.
+- **An interruption** of a function is handled by §4.4. **After a STOP** the run goes on only by §4.5.
+- That a pause or an interruption has ended is no consent. P2 and P3 cover this run only, within their
+  own scope, and resuming neither extends nor renews them.
 
 ### 5.1 Windows side
 
@@ -283,14 +336,27 @@ Get-Date -AsUTC -Format o
 wsl --version
 wsl --list --verbose
 if (Test-Path "$env:USERPROFILE\.wslconfig") { Get-Content "$env:USERPROFILE\.wslconfig" } else { 'no .wslconfig' }
-Get-Process | Where-Object { $_.Name -match 'docker' } | Select-Object Name, Id
+wsl --list --running
+$d = @(Get-Process | Where-Object { $_.Name -match 'docker' })
+$d | Select-Object Name, Id
+"Docker processes: $($d.Count)"
 ```
 
 - `Get-Date -AsUTC` needs PowerShell 7. In Windows PowerShell 5.1 use
   `(Get-Date).ToUniversalTime().ToString('o')`.
-- Docker Desktop must be off: no Docker process, and `docker-desktop` not `Running`. The owner quits
-  it, and keeps its start at sign-in off for the duration. Repeat the last command before §6, before
-  §8 and after the last test.
+- **Docker Desktop must be off.** The owner quits it, and keeps its start at sign-in off for the
+  duration. It counts as off only when both were read: `Docker processes: 0`, and no
+  `docker-desktop` in `wsl --list --running`. If a command failed or was not run, it is not confirmed.
+  The Docker context is no evidence: it says where a client would connect, not whether the application
+  runs.
+- *When.* Read it, together with the existing Ubuntu distribution (below), before §5.2, before the
+  preflight (§5.4), before §6, before §8, after the last test, and before going on after a pause or a
+  STOP. Each time the UTC time, the commands and their output go into `windows.txt`. Without a
+  recorded check, the next step does not start. If Docker Desktop is on: before §5.2 the owner quits it
+  and the check is repeated; later it is an unconditional STOP.
+- The preflight then checks from inside the distribution that Docker Desktop cannot serve the tests:
+  the engine that answers runs on this host as `docker.service`, with no redirection and no
+  Docker Desktop mount.
 - `.wslconfig` is global. It is recorded and never edited here: a change would affect every
   distribution.
 - Record which distribution is the default (`*`). It must be the same afterwards.
@@ -303,10 +369,10 @@ stopped for the configuration and the whole run. The tests run in the new, singl
 - *Why:* both share one network namespace. A running Docker Engine or process there could affect the
   test bridges and rules, and the new engine's could affect it.
 - *Before:* the owner saves their work there, because its processes end.
-- *How long:* from before §5.2 until §10 has ended. Nobody opens it meanwhile, also not through
-  `\\wsl.localhost`, which would start it.
-- *Check:* `wsl --list --running` does not list it. Repeat this before §6, before §8 and after the last
-  test, together with the check of Docker Desktop. If it is running: unconditional STOP.
+- *How long:* from before §5.2 until §10 has ended, during a pause or a halt too. Nobody opens it
+  meanwhile, also not through `\\wsl.localhost`, which would start it.
+- *Check:* `wsl --list --running` does not list it. The times and the record are those of Docker
+  Desktop's check, above. If it is found running after §5.2 has begun: unconditional STOP.
 
 ```powershell
 wsl --terminate <name of the existing distribution>
@@ -443,10 +509,14 @@ ls -l ~/e3/work
 The last command extracts the files of §6.1, §6.2 and §8.1 from the accepted revision, so nothing is
 retyped: `lib.sh`, `ids.pl`, `tar.pl`, `render.pl` and five `e3-*.yaml` files.
 
-Record the operator's confirmation of §5.1's check. The preflight accepts only `stopped`:
+Repeat §5.1's checks on Windows, then record what they showed. The preflight accepts only `stopped`
+and `off`. If a check could not be made, write `not confirmed`:
 
 ```bash
-echo "E3_EXISTING_UBUNTU='<stopped or running>'" > ~/e3/work/confirm.sh
+cat > ~/e3/work/confirm.sh <<'EOF'
+E3_EXISTING_UBUNTU='<stopped, running or not confirmed>'
+E3_DOCKER_DESKTOP='<off, on or not confirmed>'
+EOF
 ```
 
 ### 5.5 Preflight
@@ -491,11 +561,10 @@ The tests start only after the owner's decision under §4.5, which needs an acce
 - the `overlayfs` driver with `io.containerd.snapshotter.v1`; working memory, swap and PID limits;
 - no Windows drive under `/mnt`, automount and interop disabled in `wsl.conf`, `~/e3` not on a
   Windows file system;
-- no container, volume, image or user-defined network yet; the existing Ubuntu distribution confirmed
-  as stopped.
-
-The last check describes a new, single-use engine. If something is there, that is an unconditional
-STOP: nothing is deleted to make the check pass.
+- no container, volume, image or user-defined network yet. That describes a new, single-use engine. If
+  something is there, that is an unconditional STOP: nothing is deleted to make the check pass;
+- the existing Ubuntu distribution confirmed as stopped and Docker Desktop as off (§5.4); the engine
+  that answers is `docker.service` on this host, and there is no Docker Desktop mount.
 
 It records for information: containerd's own version string, the kernel, the cgroup version, security
 options, the commit, and the blobs of the contract, the plan, this runbook and the two Compose files.
@@ -529,14 +598,21 @@ e3_say() {
   printf '%s\n' "$line" | tee -a "$E3_EVID/session.log"
   [ -z "$E3_DIR" ] || printf '%s\n' "$line" >>"$E3_DIR/result.txt"
 }
+# E3_HALTED halts this shell even if the file cannot be written; E3_STOP_SAVED says whether it was.
 e3_stop() {
+  E3_HALTED=$* E3_STOP_SAVED=no
   e3_say "STOP: $*"
-  printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$E3_EVID/STOP"
+  if printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$E3_EVID/STOP" && grep -qF -- "$*" "$E3_EVID/STOP"; then
+    E3_STOP_SAVED=yes
+  else
+    echo 'the STOP could not be written to evidence/STOP. The run is halted all the same: write it in the report'
+  fi
   return 1
 }
 # Refuses after a STOP, or while the gate named in $1 is not open.
 e3_open() {
   [ ! -e "$E3_EVID/STOP" ] || { echo "refused: a STOP is recorded in $E3_EVID/STOP"; return 1; }
+  [ -z "${E3_HALTED-}" ] || { echo "refused: this shell is halted: $E3_HALTED"; return 1; }
   [ -z "${1-}" ] || [ -e "$E3_EVID/gate-$1" ] || { echo "refused: gate $1 is not open"; return 1; }
 }
 
@@ -555,6 +631,11 @@ e3_preflight() {
     e3_is 'xtrace' "$(case $- in *x*) echo on ;; *) echo off ;; esac)" off
     e3_is 'redirections' "${DOCKER_HOST+set}${DOCKER_CONTEXT+set}${DOCKER_CONFIG+set}${COMPOSE_FILE+set}${COMPOSE_PROJECT_NAME+set}" ''
     e3_is 'context' "$(docker context show 2>&1)" default
+    # Docker Desktop: its state on Windows, and that the engine answering here is this distribution's.
+    e3_is 'Docker Desktop (§5.1)' "$E3_DOCKER_DESKTOP" off
+    e3_is 'docker.service' "$(systemctl is-active docker.service 2>&1)" active
+    e3_is 'engine host' "$(docker info --format '{{.Name}}' 2>&1)" "$(uname -n)"
+    e3_is 'Docker Desktop mounts' "$(grep -c docker-desktop /proc/mounts)" 0
     e3_is 'Ubuntu' "$(. /etc/os-release && echo "$ID $VERSION_ID")" 'ubuntu 24.04'
     e3_is 'machine' "$(uname -m)" x86_64
     e3_is 'docker-ce' "$(dpkg-query -W -f='${Version}' docker-ce 2>&1)" '5:29.8.2-1~ubuntu.24.04~noble'
@@ -645,12 +726,21 @@ e3_pg03_entrypoint() {
   E3_DIR=
 }
 
+# --- Reading for a value ---------------------------------------------------------------------
+# A search that did not run is UNREADABLE, never 0: "not found" needs a search.
+e3_count() { # <value's name> <file>: number of lines that hold the value
+  local n
+  [ -s "$E3_VAL/$1" ] || { echo UNREADABLE; return; }
+  n=$(grep -cF -f "$E3_VAL/$1" "$2" 2>/dev/null)
+  if [ $? -le 1 ] && [ -n "$n" ]; then echo "$n"; else echo UNREADABLE; fi
+}
+
 # --- Test values and configuration -----------------------------------------------------------
 # P: the password; Q: another file value; W: a wrong login; V: the conflicting variable.
 e3_values() (
   e3_open PG-03 || exit
   umask 077
-  mkdir "$E3_VAL" || exit
+  mkdir "$E3_VAL" && : >"$E3_EVID/values-made" || exit
   for k in P Q W V; do printf 'e3%s%s' "$k" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" >"$E3_VAL/$k"; done
   p=$(<"$E3_VAL/P")
   printf '%s' "$p" >"$E3_VAL/plain"
@@ -663,7 +753,7 @@ e3_values() (
   chmod 0600 "$E3_VAL/unreadable"
   mkdir -m 0755 "$E3_VAL/directory"
   : >"$E3_WORK/empty.env"
-  for k in P Q W V; do e3_say "value $k: matches itself $(grep -cF -f "$E3_VAL/$k" "$E3_VAL/$k") time(s)"; done
+  for k in P Q W V; do e3_say "value $k: matches itself $(e3_count "$k" "$E3_VAL/$k") time(s)"; done
   stat -c '%n %F mode=%a uid=%u bytes=%s' "$E3_VAL"/{plain,lf,crlf,lflf,cr,unreadable,directory} | sed 's|.*/||' | tee "$E3_EVID/ENV/files.txt"
 )
 # Compose with the case's files. The values reach Compose through its environment, never as
@@ -689,52 +779,286 @@ e3_model() { # variable <file> | file <file> | missing <file> | conflict <file> 
       E3_SECRET_FILE=$2 E3_CONFLICT_FILE=$3 E3_ENV=POSTGRES_DB,POSTGRES_PASSWORD,POSTGRES_PASSWORD_FILE,POSTGRES_USER
       E3_FILES+=(-f "$E3_WORK/e3-conflict.yaml")
       ;;
-    *) echo "unknown model $1"; return 1 ;;
+    *) e3_doubt "unknown model $1"; return 1 ;;
   esac
   [ "$E3_POLICY" != no ] || E3_FILES+=(-f "$E3_WORK/e3-restart-no.yaml")
 }
 
 # --- One case --------------------------------------------------------------------------------
 e3_case() { # <PG> <case> [restart policy]
-  e3_open PG-03 || return
-  if docker container inspect e3-postgres >/dev/null 2>&1; then echo 'refused: e3-postgres exists; end that case first (e3_end)'; return 1; fi
+  local gate=PG-03 names
+  [ "$1" = PG-08 ] || e3_pg08_stop || return
+  case $1 in PG-09 | PG-10) gate=PG-08 ;; esac
+  e3_open "$gate" || return
+  if [ -e "$E3_EVID/open-case" ]; then echo "refused: $(cat "$E3_EVID/open-case") was not ended; run e3_interrupted (§4.4)"; return 1; fi
+  names=$(docker container ls -a --format '{{.Names}}') || { echo 'refused: the containers could not be listed'; return 1; }
+  if grep -qx e3-postgres <<<"$names"; then echo 'refused: a container e3-postgres exists: STOP for the owner (§4.3)'; return 1; fi
   E3_PG=$1 E3_POLICY=${3:-unless-stopped} E3_BAD=0 E3_DOUBT=0
   E3_PROJECT=e3-$2${E3_REPEAT:+-$E3_REPEAT}
   if [ -e "$E3_EVID/$1/$E3_PROJECT" ] || docker volume inspect "${E3_PROJECT}_postgres" >/dev/null 2>&1; then
     echo "refused: $E3_PROJECT was already used (§4.4)"; return 1
   fi
+  E3_DIR=
+  if [ "$1" = PG-08 ]; then # the series is open, and its gate closed, before its first case starts
+    rm -f "$E3_EVID/gate-PG-08"
+    E3_PG08_SERIES=r=${E3_REPEAT-}
+    [ -e "$E3_EVID/PG-08-open" ] || echo "r=${E3_REPEAT-}" >"$E3_EVID/PG-08-open"
+    if [ -e "$E3_EVID/gate-PG-08" ] || [ "$(cat "$E3_EVID/PG-08-open" 2>/dev/null)" != "r=${E3_REPEAT-}" ]; then
+      e3_stop "owner decides: PG-08: the state of its series could not be recorded; $E3_PROJECT was not started"; return
+    fi
+  fi
+  E3_DUE_N=0
+  if ! mkdir -p "$E3_EVID/$1/$E3_PROJECT" || ! echo "$1 $E3_PROJECT" >"$E3_EVID/open-case" ||
+    ! echo "case $1 $E3_PROJECT" >"$E3_EVID/$1/$E3_PROJECT/due.txt" ||
+    [ "$(cat "$E3_EVID/$1/$E3_PROJECT/due.txt")" != "case $1 $E3_PROJECT" ]; then
+    e3_stop "owner decides: the evidence of $E3_PROJECT cannot be written; it was not started"; return
+  fi
   E3_DIR=$E3_EVID/$1/$E3_PROJECT
-  mkdir -p "$E3_DIR"
   e3_say "$1 $E3_PROJECT: start"
 }
 e3_bad() { E3_BAD=$((E3_BAD + 1)); e3_say "  CONTRADICTS: $*"; }
 e3_doubt() { E3_DOUBT=$((E3_DOUBT + 1)); e3_say "  UNCLEAR: $*"; }
-e3_expect() { if [ "$2" = "$3" ]; then e3_say "  $1: $2"; else e3_bad "$1: $2, expected $3"; fi; }
+# Only a value that was read can contradict. Callers pass UNREADABLE when a reading failed.
+e3_expect() { # <what> <got> <want>
+  if [ "$2" = UNREADABLE ]; then e3_doubt "$1: could not be read"
+  elif [ "$2" = "$3" ]; then e3_say "  $1: $2"
+  else e3_bad "$1: $2, expected $3"; fi
+}
+# The artifacts that a case leaves, in the order in which they fall due, as <kind>:<step>.
+e3_plan() { # <PG> <case>
+  local s steps=
+  case $1 in
+    PG-05 | PG-10) steps=first ;;
+    PG-06) steps='before switched restarted recreated' ;;
+    PG-07) steps='before switched restarted' ;;
+    PG-08 | PG-09) case $2 in *-fresh-*) steps=failing ;; *-existing-*) steps='before failing' ;; esac ;;
+  esac
+  [ -n "$steps" ] || return 1
+  for s in $steps; do
+    case $s in
+      restarted) printf '%s\n' "log:$s" ;; # the same container, started again
+      failing) printf '%s\n' "render:$s" "compose:$s" "config:$s" "start:$s" "exits:$s" "log:$s" ;;
+      *) printf '%s\n' "render:$s" "compose:$s" "config:$s" "start:$s" "log:$s" ;;
+    esac
+  done
+}
+# The register due.txt: "case <PG> <case>", one line for each artifact that fell due, "end <count>".
+# An entry is confirmed before the action it announces. If that fails, the action does not run, the
+# run is halted, and the register never gets its end: what the case owes then counts as not known.
+e3_due() { # <kind> <step>; the caller must return if this fails
+  local reg=$E3_DIR/due.txt
+  [ "$E3_DUE_N" != lost ] || return 1
+  E3_DUE_N=$((E3_DUE_N + 1)) # before the write, so that an interrupted write is noticed
+  echo "$1:$2" >>"$reg"
+  if [ "$(sed -n '$p' "$reg")" = "$1:$2" ] && [ "$(grep -c . "$reg")" = $((E3_DUE_N + 1)) ]; then return 0; fi
+  E3_DUE_N=lost
+  e3_stop "owner decides: $E3_PROJECT: due.txt could not be written ($1:$2); its evidence is incomplete"
+}
+# Closes the register, only if it holds as many entries as this shell made.
+e3_due_end() {
+  local reg=$E3_DIR/due.txt
+  [ "$E3_DUE_N" != lost ] || return 1
+  if [ "$(grep -c . "$reg")" = $((E3_DUE_N + 1)) ] && echo "end $E3_DUE_N" >>"$reg" &&
+    [ "$(sed -n '$p' "$reg")" = "end $E3_DUE_N" ]; then return 0; fi
+  E3_DUE_N=lost
+  e3_stop "owner decides: $E3_PROJECT: due.txt could not be closed; its evidence is incomplete"
+}
+# Names what a case owes and does not have. Its last line is "checked"; without it, the check itself
+# did not end. Any result owes everything that fell due; a PASS owes the whole plan.
+e3_case_missing() { # <PG> <case> [PASS: check as for a PASS, before the result is recorded]
+  local d=$E3_EVID/$1/$2 r=$E3_EVID/$1/$2/result.txt pass=${3:+yes} plan due a k s n x
+  [ -r "$r" ] || { echo 'result.txt'; return; }
+  plan=$(e3_plan "$1" "$2") && [ -n "$plan" ] || { echo 'no plan for this case'; return; }
+  grep -qF " $1 $2: start" "$E3_EVID/session.log" || echo 'its start in session.log'
+  if [ -z "$pass" ]; then
+    grep -qE ': proposed (PASS|FAIL|INCONCLUSIVE|STOP)$' "$r" || echo 'a proposed result'
+    grep -qE ': proposed (FAIL|INCONCLUSIVE|STOP)$' "$r" || pass=yes
+  fi
+  # An empty register is valid only as "end 0", and only if no step left anything behind.
+  [ -r "$d/due.txt" ] || { echo 'due.txt'; return; }
+  due=$(sed -e 1d -e '/^end /d' "$d/due.txt")
+  n=$(grep -c . <<<"$due")
+  [ "$(sed -n 1p "$d/due.txt")" = "case $1 $2" ] || echo 'due.txt: it does not name this case'
+  [ "$(sed -n '$p' "$d/due.txt")" = "end $n" ] || echo 'due.txt: not closed, so what was due is not known'
+  for x in "$d"/render-*.txt "$d"/config-*.txt "$d"/start-*.err "$d"/log-*.* "$d"/exits.txt; do
+    [ -e "$x" ] || continue
+    x=${x##*/} s=${x#*-}
+    a=${x%%-*}:${s%.*}
+    [ "$x" != exits.txt ] || a=exits:failing
+    grep -qxF -- "$a" <<<"$due" || echo "$x: not in due.txt"
+  done
+  while read -r s; do
+    grep -qxF -- "compose:$s" <<<"$due" || echo "compose.txt: $s: not in due.txt"
+  done < <(sed -n 's/^== \(.*\): up exit=.*/\1/p' "$d/compose.txt" 2>/dev/null)
+  if [ "$pass" = yes ]; then
+    [ "$due" = "$plan" ] || echo 'not every step of the plan was reached'
+  else
+    [ -z "$due" ] || [[ $plan$'\n' == "$due"$'\n'* ]] || echo 'the steps recorded are not a beginning of the plan'
+    grep -qE ' (UNCLEAR|CONTRADICTS|STOP): ' "$r" || echo 'a reason for the result'
+  fi
+  for a in $due; do
+    k=${a%%:*} s=${a#*:}
+    case $k in
+      render) if [ "$pass" = yes ]; then x='^render: OK$'; else x='^render: '; fi
+        grep -qE "$x" "$d/render-$s.txt" 2>/dev/null || echo "render-$s.txt" ;;
+      compose) if [ "$pass" = yes ]; then x="^== $s: up exit=0\$"; else x="^== $s: up exit="; fi
+        grep -qE "$x" "$d/compose.txt" 2>/dev/null || echo "compose.txt: $s" ;;
+      config) if [ "$pass" = yes ]; then x='^Env names: .'; else x='^(Env names: .|config: NOT READ)'; fi
+        grep -qE "$x" "$d/config-$s.txt" 2>/dev/null && grep -q '^HostConfig: ' "$d/config-$s.txt" || echo "config-$s.txt" ;;
+      start) [ -e "$d/start-$s.err" ] || echo "start-$s.err" ;; # empty if the start printed no error
+      exits) if [ "$pass" = yes ]; then [ -s "$d/exits.txt" ]; else [ -e "$d/exits.txt" ]; fi || echo exits.txt ;;
+      log) # exactly one of: the log; a record that it was withheld; a record that it was not read
+        n=0
+        for x in txt withheld unread; do [ ! -e "$d/log-$s.$x" ] || n=$((n + 1)); done
+        if [ "$n" != 1 ]; then echo "log-$s: $n records, one is needed"
+        elif [ -e "$d/log-$s.txt" ]; then :
+        elif [ "$pass" = yes ]; then echo "log-$s.txt"
+        elif [ -e "$d/log-$s.withheld" ]; then
+          grep -qxE 'withheld: P=[0-9]+ Q=[0-9]+ W=[0-9]+ V=[0-9]+' "$d/log-$s.withheld" && grep -q '=[1-9]' "$d/log-$s.withheld" &&
+            grep -qF "CONTRADICTS: $s: the log holds a test value" "$r" || echo "log-$s.withheld: not confirmed"
+        else
+          grep -q '^unread: ' "$d/log-$s.unread" && grep -qF "UNCLEAR: $s: the log could not be" "$r" || echo "log-$s.unread: not confirmed"
+        fi ;;
+      *) echo "unknown artifact $a" ;;
+    esac
+  done
+  n=$(grep -c '^config:' <<<"$due")
+  [ "$(grep -cF " $2 container=" "$E3_EVID/PG-04.txt" 2>/dev/null || :)" -ge "$n" ] 2>/dev/null || [ "$n" = 0 ] || echo "PG-04.txt: fewer than $n records"
+  echo checked
+}
 e3_end() {
-  local v=PASS
+  # halted: a STOP exists, so no Docker operation may follow. earlier: it came before this function,
+  # and the result is STOP. If only the register cannot be closed, a FAIL stays a FAIL.
+  local v=PASS m line kept earlier= halted=
+  [ ! -e "$E3_EVID/STOP" ] && [ -z "${E3_HALTED-}" ] || earlier=yes halted=yes
+  e3_due_end || halted=yes
+  [ ! -e "$E3_EVID/STOP" ] && [ -z "${E3_HALTED-}" ] || halted=yes # read again, whatever E3_BAD is
+  # A PASS needs its whole evidence, checked here while it can still be recorded.
+  if [ "$E3_BAD$E3_DOUBT$halted" = 00 ]; then
+    m=$(e3_case_missing "$E3_PG" "$E3_PROJECT" PASS)
+    [ "$m" = checked ] || e3_doubt "the evidence is incomplete: $(paste -sd, - <<<"$m")"
+  fi
   [ "$E3_DOUBT" = 0 ] || v=INCONCLUSIVE
-  [ "$E3_BAD" = 0 ] || v=FAIL
-  [ ! -e "$E3_EVID/STOP" ] || v=STOP
+  [ -z "$halted" ] || v=STOP
+  [ "$E3_BAD" = 0 ] || [ -n "$earlier" ] || v=FAIL
   e3_say "$E3_PG $E3_PROJECT: proposed $v"
+  # open-case goes last, so that an interruption in here cannot lose a FAIL.
   case $E3_PG-$v in
-    *-STOP) E3_DIR=; return 1 ;; # its container stays for the owner
-    PG-05-FAIL | PG-06-FAIL | PG-07-FAIL | PG-09-FAIL) e3_stop "owner decides: $E3_PG is FAIL"; E3_DIR=; return 1 ;;
+    *-STOP) rm -f "$E3_EVID/open-case"; E3_DIR=; return 1 ;; # its container stays for the owner
+    PG-05-FAIL | PG-06-FAIL | PG-07-FAIL | PG-09-FAIL) e3_stop "owner decides: $E3_PG is FAIL"; rm -f "$E3_EVID/open-case"; E3_DIR=; return 1 ;;
+    PG-08-FAIL) # no STOP yet: the other cases still run (OD-5). The container is kept, under another name.
+      line="$E3_PROJECT: $(sed -n 's/.*CONTRADICTS: //p' "$E3_DIR/result.txt" | paste -sd, -);"
+      E3_PG08_FAILS+=$line$'\n'
+      echo "$line" >>"$E3_EVID/PG-08-fail"
+      # The note is confirmed before the container is touched.
+      if [ -z "$halted" ] && ! grep -qxF -- "$line" "$E3_EVID/PG-08-fail"; then
+        halted=yes
+        e3_stop "owner decides: PG-08 is FAIL in $E3_PROJECT, and evidence/PG-08-fail could not be written"
+      fi
+      if [ -n "$halted" ]; then # e3_pg08_stop names this FAIL, also from result.txt and session.log
+        e3_say '  the run is halted: the container keeps its name and is left as it is'
+        rm -f "$E3_EVID/open-case"; E3_DIR=; return 1
+      fi
+      kept=e3-kept-${E3_PROJECT#e3-}
+      # Confirmed by its identifier. If either fails, the series ends here, with no further Docker operation.
+      docker rename e3-postgres "$kept" 2>>"$E3_DIR/compose.txt" &&
+        [ -n "$E3_CID" ] && [ "$(docker container inspect -f '{{.Id}}' "$kept" 2>>"$E3_DIR/compose.txt")" = "$E3_CID" ] ||
+        e3_stop "owner decides: PG-08 is FAIL in $E3_PROJECT, and its container could not be renamed to $kept; it is left as it is"
+      rm -f "$E3_EVID/open-case"; E3_DIR=; return 1 ;;
   esac
   e3_dc down >>"$E3_DIR/compose.txt" 2>&1 || e3_say '  compose down failed; look before going on'
+  rm -f "$E3_EVID/open-case"
   E3_DIR=
   [ "$v" = PASS ]
 }
+# PG-08's series: evidence/PG-08-open exists from its first case until it ended without FAIL or its
+# STOP is recorded. It holds the series' identifier, E3_REPEAT, which is part of each case's name; a
+# name is never used twice. So the four names say which results belong to the series, and no file
+# times are needed.
+e3_pg08_cases() { # the names of the open series' four cases; 1 if its identifier is not known
+  local rep volume policy
+  rep=$(cat "$E3_EVID/PG-08-open" 2>/dev/null)
+  case $rep in r=*) ;; *) rep=${E3_PG08_SERIES-} ;; esac
+  case $rep in r=*) rep=${rep#r=} ;; *) return 1 ;; esac
+  for volume in fresh existing; do
+    for policy in $(e3_policies); do echo "e3-pg08-$volume-$policy${rep:+-$rep}"; done
+  done
+}
+# The gate rests on this, not on the absence of PG-08-fail. Names the cases that do not have exactly
+# one result, PASS or INCONCLUSIVE, with its whole evidence; or "none".
+e3_pg08_left() {
+  local names name r m left=
+  names=$(e3_pg08_cases) || { echo 'not known'; return; }
+  for name in $names; do
+    r=$E3_EVID/PG-08/$name/result.txt
+    if [ "$(grep -c ': proposed ' "$r" 2>/dev/null)" != 1 ] || ! grep -qE " PG-08 $name: proposed (PASS|INCONCLUSIVE)\$" "$r"; then
+      left="$left $name (no such result);"
+    else
+      m=$(e3_case_missing PG-08 "$name")
+      [ "$m" = checked ] || left="$left $name (evidence incomplete: $(paste -sd, - <<<"${m:-the check did not run}"));"
+    fi
+  done
+  echo "${left:-none}"
+}
+# OD-5: an open series becomes a STOP, with every FAIL known from PG-08-fail, this shell, or the
+# results and session.log of its four cases. Returns 0 only if no series is open.
+e3_pg08_stop() {
+  local E3_DIR= o=$E3_EVID/PG-08-open f=$E3_EVID/PG-08-fail left names name fails why
+  [ -e "$o" ] || [ -e "$f" ] || [ -n "${E3_PG08_FAILS-}${E3_PG08_SERIES-}" ] || return 0
+  rm -f "$E3_EVID/gate-PG-08"
+  left=$(e3_pg08_left)
+  names=$(e3_pg08_cases) || names=
+  fails=$({
+    cat "$f"; echo; printf '%s\n' "${E3_PG08_FAILS-}"
+    for name in $names; do
+      ! grep -qE " PG-08 $name: proposed FAIL\$" "$E3_EVID/PG-08/$name/result.txt" "$E3_EVID/session.log" || echo "$name: proposed FAIL;"
+    done
+  } 2>/dev/null | sed '/^$/d' | sort -u | paste -sd' ' -)
+  if [ -n "$fails" ]; then why="PG-08 is FAIL: $fails"; else why='PG-08 did not end as a complete series;'; fi
+  [ -n "$names" ] || why="$why the identifier of its series is not known, so its results were not searched;"
+  e3_stop "owner decides: $why cases without a confirmed PASS or INCONCLUSIVE and complete evidence: $left"
+  # Without the STOP on disk these files go on blocking every shell.
+  [ "$E3_STOP_SAVED" != yes ] || { rm -f "$o" "$f"; E3_PG08_FAILS= E3_PG08_SERIES=; }
+  return 1
+}
+# After an interruption: ends the open case, never as PASS.
+e3_interrupted() {
+  local pg name
+  if [ ! -e "$E3_EVID/open-case" ]; then
+    echo 'no case is open'
+  else
+    read -r pg name <"$E3_EVID/open-case"
+    if [ "$pg $name" = "${E3_PG-} ${E3_PROJECT-}" ] && [ -n "$E3_DIR" ]; then
+      e3_doubt 'interrupted before its end'
+      e3_end
+    else # another shell: what the case had counted is lost, so due.txt cannot be closed either
+      E3_DIR=$E3_EVID/$pg/$name
+      e3_stop "owner decides: $pg $name was interrupted and its shell is gone"
+      e3_say "$pg $name: proposed STOP"
+      rm -f "$E3_EVID/open-case"
+      E3_DIR=
+    fi
+  fi
+  e3_pg08_stop
+}
 # Creates the container without starting it, then checks the render, PG-04 and the configuration.
 e3_create() {
-  local got net
+  local got net rc
+  e3_due render "$1" || return
   perl "$E3_WORK/render.pl" "$E3_ENV" "$E3_POLICY" \
-    <(E3_FILES=() && e3_dc config --format json 2>/dev/null) <(e3_dc config --format json 2>/dev/null) >"$E3_DIR/render-$1.txt" ||
-    { cat "$E3_DIR/render-$1.txt"; e3_stop 'unconditional STOP: the test configuration differs from §8.1'; return; }
-  e3_dc up --no-start --force-recreate --pull never --no-build --no-deps postgres >>"$E3_DIR/compose.txt" 2>&1 ||
-    { e3_doubt "$1: Compose did not create the container (compose.txt)"; return 1; }
+    <(E3_FILES=() && e3_dc config --format json 2>/dev/null) <(e3_dc config --format json 2>/dev/null) >"$E3_DIR/render-$1.txt"; rc=$?
+  if [ "$rc" != 0 ]; then
+    echo "render: NOT OK exit=$rc" >>"$E3_DIR/render-$1.txt"
+    cat "$E3_DIR/render-$1.txt"; e3_stop 'unconditional STOP: the test configuration differs from §8.1'; return
+  fi
+  e3_due compose "$1" || return
+  e3_dc up --no-start --force-recreate --pull never --no-build --no-deps postgres >>"$E3_DIR/compose.txt" 2>&1; rc=$?
+  printf '\n== %s: up exit=%s\n' "$1" "$rc" >>"$E3_DIR/compose.txt"
+  [ "$rc" = 0 ] || { e3_doubt "$1: Compose did not create the container (compose.txt)"; return 1; }
   E3_CID=$(docker container inspect -f '{{.Id}}' e3-postgres) || { e3_doubt "$1: no container"; return 1; }
   e3_ids "$E3_CID" || return
-  docker container inspect -f 'Config.Image={{.Config.Image}} User={{.Config.User}}{{println}}Healthcheck={{json .Config.Healthcheck}}{{println}}{{range .Mounts}}Mount={{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|rw={{.RW}}{{println}}{{end}}Env names:{{range .Config.Env}} {{index (split . "=") 0}}{{end}}' "$E3_CID" >"$E3_DIR/config-$1.txt"
+  e3_due config "$1" || return
+  docker container inspect -f 'Config.Image={{.Config.Image}} User={{.Config.User}}{{println}}Healthcheck={{json .Config.Healthcheck}}{{println}}{{range .Mounts}}Mount={{.Type}}|{{.Name}}|{{.Source}}|{{.Destination}}|rw={{.RW}}{{println}}{{end}}Env names:{{range .Config.Env}} {{index (split . "=") 0}}{{end}}' "$E3_CID" >"$E3_DIR/config-$1.txt" || echo 'config: NOT READ' >>"$E3_DIR/config-$1.txt"
   got=$(docker container inspect -f '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.PidsLimit}} {{.HostConfig.RestartPolicy.Name}} ports={{len .HostConfig.PortBindings}} {{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$E3_CID")
   net=$(docker network inspect -f '{{.Internal}}' "${E3_PROJECT}_backend")
   echo "HostConfig: $got internal=$net" >>"$E3_DIR/config-$1.txt"
@@ -763,26 +1087,87 @@ e3_wait() {
   return 1
 }
 # Saves the container's log only if it holds none of the values; E3_HITS is the number of matches.
+# Leaves exactly one record: log-<step>.txt; .withheld, with the number of matches for each value's
+# name; or .unread, with return code 1.
 e3_logs() {
-  local k
+  local k n counts= out=$E3_DIR/log-$1
   E3_HITS=0
-  docker logs "$E3_CID" >"$E3_WORK/log.tmp" 2>&1 || { e3_doubt "$1: the log could not be read"; return 1; }
-  for k in P Q W V; do E3_HITS=$((E3_HITS + $(grep -cF -f "$E3_VAL/$k" "$E3_WORK/log.tmp"))); done
-  if [ "$E3_HITS" = 0 ]; then mv "$E3_WORK/log.tmp" "$E3_DIR/log-$1.txt"; else e3_bad "$1: the log holds a test value; it is not saved"; fi
+  e3_due log "$1" || return
+  docker logs "$E3_CID" >"$E3_WORK/log.tmp" 2>&1 || { echo 'unread: docker logs failed' >"$out.unread"; e3_doubt "$1: the log could not be read"; return 1; }
+  for k in P Q W V; do
+    n=$(e3_count "$k" "$E3_WORK/log.tmp")
+    [ "$n" != UNREADABLE ] || { echo 'unread: not searched' >"$out.unread"; e3_doubt "$1: the log could not be searched; it is not saved"; return 1; }
+    E3_HITS=$((E3_HITS + n)) counts="$counts $k=$n"
+  done
+  if [ "$E3_HITS" != 0 ]; then
+    echo "withheld:$counts" >"$out.withheld"
+    e3_bad "$1: the log holds a test value; it is not saved"
+  elif ! mv "$E3_WORK/log.tmp" "$out.txt"; then
+    echo 'unread: not saved' >"$out.unread"; e3_doubt "$1: the log could not be saved"; return 1
+  fi
+}
+# D2: whether the engine reports an OOM or an error of its own for the container since <time>. Prints
+# FOUND, none or UNREADABLE, then what was read. A successful restart clears OOMKilled and Error, and
+# a failed one has no event of its own. So "none" also needs one start event for each start that
+# RestartCount implies: a gap means a failed start, or events that the engine no longer keeps.
+e3_engine() { # <since, in epoch seconds>
+  local i x before after events status count ooms=UNREADABLE starts=UNREADABLE want=unknown found= out
+  for ((i = 0; i < 5; i++)); do # until the state is the same before and after the events were read
+    before=$(e3_engine_state)
+    events=$(docker events --since "$1" --until "$(date +%s.%N)" --filter type=container --filter event=oom \
+      --filter event=start --filter "container=$E3_CID" --format 'event={{.Action}}') || events=UNREADABLE
+    after=$(e3_engine_state)
+    for x in "$before" "$after"; do # kept, even if the next reading no longer shows it
+      if [[ $x == *' oom=true '* ]] || [[ $x != UNREADABLE && $x != *'error=[]' ]]; then found=$x; fi
+    done
+    [[ $events != *event=oom* ]] || found=${found:-oom event}
+    [ "$before" != "$after" ] || break
+    sleep 0.2
+  done
+  if [ "$events" != UNREADABLE ]; then
+    ooms=$(grep -c '^event=oom$' <<<"$events") starts=$(grep -c '^event=start$' <<<"$events")
+  fi
+  if [ "$after" != UNREADABLE ]; then
+    read -r status count x <<<"$after"
+    case $status in running | exited) want=$((count + 1)) ;; restarting) want=$count ;; esac
+  fi
+  out="oom events=$ooms; start events=$starts, expected=$want; state=$after"
+  if [ -n "$found" ]; then out="FOUND ($out; seen=$found)"
+  elif [ "$before" = "$after" ] && [ "$ooms" = 0 ] && [ "$starts" = "$want" ]; then out="none ($out)"
+  else out="UNREADABLE ($out)"; fi
+  echo "${out//$'\n'/ }"
+}
+e3_engine_state() {
+  local s # captured first: a failed inspect can still print something
+  s=$(docker container inspect -f '{{.State.Status}} {{.RestartCount}} oom={{.State.OOMKilled}} error=[{{.State.Error}}]' "$E3_CID") || s=UNREADABLE
+  echo "$s"
 }
 e3_start() { # <step>: starts the created container and waits until it serves
+  local since
+  e3_due start "$1" || return
+  since=$(date +%s)
   docker start "$E3_CID" >/dev/null 2>"$E3_DIR/start-$1.err" || { e3_doubt "$1: docker start failed"; return 1; }
-  e3_ready "$1"
+  e3_ready "$1" "$since"
 }
-e3_ready() {
-  local rc
+e3_ready() { # <step> <time before the start, in epoch seconds>
+  local rc cause=none
   e3_wait; rc=$?
   e3_logs "$1"
   case $rc in
     0) ;;
-    2) e3_bad "$1: the container exited instead of serving" ;;
+    2) # D2 covers PG-05 to PG-09, not PG-10. After a STOP the engine is not asked any more.
+      if [ "$E3_PG" != PG-10 ]; then
+        if [ -n "${E3_HALTED-}" ]; then cause='UNREADABLE (not asked: the run is halted)'; else cause=$(e3_engine "$2"); fi
+        e3_say "  $1: OOM or engine error: $cause"
+      fi
+      case $cause in
+        none*) e3_bad "$1: the container exited instead of serving" ;;
+        FOUND*) e3_doubt "$1: the container exited, with an OOM or an engine error" ;;
+        *) e3_doubt "$1: the container exited; whether by an OOM or an engine error could not be read" ;;
+      esac ;;
     *) e3_doubt "$1: the server did not become ready" ;;
   esac
+  [ -z "${E3_HALTED-}" ] || return 1
   return "$rc"
 }
 e3_login() { # <file or empty>: sets E3_LOGIN, E3_CLUSTER and E3_OUT
@@ -808,8 +1193,16 @@ e3_check_login() { # <step> <value's name, or - for no password> <expected>
 }
 e3_env_count() { # <value's name>: lines of Config.Env that hold it
   local env
-  env=$(docker container inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$E3_CID") || { echo error; return; }
-  grep -cF -f "$E3_VAL/$1" <<<"$env"
+  env=$(docker container inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$E3_CID") && [ -n "$env" ] || { echo UNREADABLE; return; }
+  e3_count "$1" <(printf '%s\n' "$env")
+}
+# Called only after an ACCEPTED login: without one there is no identifier and nothing to compare.
+e3_same_cluster() { # <step>
+  local same=UNREADABLE
+  if [ -n "$E3_CLUSTER" ] && [ -n "$E3_BEFORE" ]; then
+    if [ "$E3_CLUSTER" = "$E3_BEFORE" ]; then same=yes; else same=no; fi
+  fi
+  e3_expect "$1: same cluster as before" "$same" yes
 }
 # A volume initialized under today's model, the variable, and checked before it is reused.
 e3_existing() {
@@ -824,32 +1217,41 @@ e3_existing() {
   E3_POLICY=$policy
   [ "$E3_BAD$E3_DOUBT" = 00 ] || { E3_BAD=0; e3_doubt 'the existing volume is not a valid starting state'; return 1; }
 }
-e3_volume() { # initialized or not: whether the volume holds a cluster
-  docker run --rm --pull never --network none --mount "type=volume,src=${E3_PROJECT}_postgres,dst=/v,readonly" \
-    --entrypoint bash "$E3_IMAGE" -c '[ -s /v/18/data/PG_VERSION ] && echo initialized || echo "not initialized"'
+e3_volume() { # initialized, not initialized or UNREADABLE: whether the volume holds a cluster
+  local out
+  out=$(docker run --rm --pull never --network none --mount "type=volume,src=${E3_PROJECT}_postgres,dst=/v,readonly" \
+    --entrypoint bash "$E3_IMAGE" -c '
+      for d in /v /v/18 /v/18/data; do
+        [ ! -d "$d" ] || { [ -r "$d" ] && [ -x "$d" ]; } || { echo UNREADABLE; exit; }
+      done
+      [ -s /v/18/data/PG_VERSION ] && echo initialized || echo "not initialized"' 2>>"$E3_DIR/compose.txt") || out=UNREADABLE
+  case $out in initialized | 'not initialized') echo "$out" ;; *) echo UNREADABLE ;; esac
 }
 
 # --- PG-05 to PG-07, PG-10 -------------------------------------------------------------------
 e3_pg05() {
+  local path
   e3_case PG-05 pg05 || return
   if e3_model file "$E3_VAL/P" && e3_create first && e3_start first; then
     e3_check_login first P ACCEPTED
     e3_check_login first W REFUSED
     e3_check_login first - PASSWORD-REQUIRED
     e3_expect 'Config.Env lines with P' "$(e3_env_count P)" 0
-    e3_expect 'POSTGRES_PASSWORD_FILE' "$(docker container inspect -f '{{range .Config.Env}}{{if eq (index (split . "=") 0) "POSTGRES_PASSWORD_FILE"}}{{.}}{{end}}{{end}}' "$E3_CID")" 'POSTGRES_PASSWORD_FILE=/run/secrets/e3_db_password'
+    path=$(docker container inspect -f '{{range .Config.Env}}{{if eq (index (split . "=") 0) "POSTGRES_PASSWORD_FILE"}}{{.}}{{end}}{{end}}' "$E3_CID") || path=UNREADABLE
+    e3_expect 'POSTGRES_PASSWORD_FILE' "$path" 'POSTGRES_PASSWORD_FILE=/run/secrets/e3_db_password'
   fi
   e3_end
 }
 # PG-06 with P in the file; PG-07 with Q in the file and P still expected.
 e3_switch() { # <PG> <case> <value in the file>
-  local step old
+  local step old since
   e3_case "$1" "$2" || return
   if e3_existing && e3_model file "$E3_VAL/$3" && e3_create switched && e3_start switched; then
     for step in switched restarted recreated; do
       if [ "$step" = restarted ]; then
+        since=$(date +%s)
         docker restart "$E3_CID" >/dev/null 2>&1 || { e3_doubt 'docker restart failed'; break; }
-        e3_ready "$step" || break
+        e3_ready "$step" "$since" || break
       elif [ "$step" = recreated ]; then
         [ "$1" = PG-06 ] || break
         old=$E3_CID
@@ -857,7 +1259,7 @@ e3_switch() { # <PG> <case> <value in the file>
         [ "$old" != "$E3_CID" ] || e3_doubt 'the container was not recreated'
       fi
       e3_check_login "$step" P ACCEPTED
-      e3_expect "$step: same cluster as before" "$([ -n "$E3_CLUSTER" ] && [ "$E3_CLUSTER" = "$E3_BEFORE" ] && echo yes || echo no)" yes
+      [ "$E3_LOGIN" != ACCEPTED ] || e3_same_cluster "$step"
       if [ "$3" = P ]; then e3_check_login "$step" W REFUSED; else e3_check_login "$step" "$3" REFUSED; fi
     done
   fi
@@ -892,37 +1294,44 @@ e3_policies() { echo unless-stopped no; } # OD-2: the primary result first, then
 # Starts a container that must fail, observes it for E3_WINDOW seconds and reads each exit from the
 # engine's events, so that a restart cannot hide the first one.
 e3_failing() { # <text expected in the log, or empty>
-  local t0 t1 rc n zero served state status restarts
+  local t0 t1 rc n zero served state status restarts engine events=read
   t0=$(date +%s)
-  docker start "$E3_CID" >/dev/null 2>"$E3_DIR/start.err"; rc=$?
+  e3_due start failing || return
+  docker start "$E3_CID" >/dev/null 2>"$E3_DIR/start-failing.err"; rc=$?
   sleep "$E3_WINDOW"
   t1=$(date +%s)
+  e3_due exits failing || return # halted: the container is left as it is, even if it still runs
   docker events --since "$t0" --until "$t1" --filter type=container --filter event=die --filter "container=$E3_CID" \
-    --format '{{.Time}} exit={{index .Actor.Attributes "exitCode"}}' >"$E3_DIR/exits.txt" || { e3_doubt 'the events could not be read'; return; }
-  state=$(docker container inspect -f '{{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error=[{{.State.Error}}]' "$E3_CID") || { e3_doubt 'the state could not be read'; return; }
-  docker stop "$E3_CID" >/dev/null 2>&1
+    --format '{{.Time}} exit={{index .Actor.Attributes "exitCode"}}' >"$E3_DIR/exits.txt" || events=UNREADABLE
+  state=$(docker container inspect -f '{{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error=[{{.State.Error}}]' "$E3_CID") || state=UNREADABLE
+  engine=$(e3_engine "$t0")
+  e3_say "  OOM or engine error: $engine"
+  docker stop "$E3_CID" >/dev/null 2>&1 || e3_say '  docker stop failed'
+  # What contradicts the claim is evaluated first: a start, a logged value or an exit with 0 counts
+  # even if another reading is missing, no exit was seen (D1), or the engine had a problem (D2).
+  if e3_logs failing && [ "$E3_HITS" = 0 ]; then
+    served=$(grep -c -e 'ENTRYPOINT: Starting database' -e 'ready to accept connections' "$E3_DIR/log-failing.txt")
+    [ "$served" = 0 ] || e3_bad "the server was started ($served log lines)"
+  fi
+  zero=$(grep -c 'exit=0$' "$E3_DIR/exits.txt" 2>/dev/null)
+  [ "${zero:-0}" = 0 ] || e3_bad 'an exit with status 0'
+  [ "$events" = read ] || { e3_doubt 'the events could not be read'; return; }
+  [ "$state" != UNREADABLE ] || { e3_doubt 'the state could not be read'; return; }
   status=${state%% *} restarts=${state#*restarts=} restarts=${restarts%% *}
   n=$(grep -c 'exit=' "$E3_DIR/exits.txt")
-  zero=$(grep -c 'exit=0$' "$E3_DIR/exits.txt")
   e3_say "  start exit=$rc; after ${E3_WINDOW}s: $state; exits: $n [$(cut -d' ' -f2 "$E3_DIR/exits.txt" | tr '\n' ' ')]"
-  e3_logs failing || return
-  served=0
-  [ "$E3_HITS" != 0 ] || served=$(grep -c -e 'ENTRYPOINT: Starting database' -e 'ready to accept connections' "$E3_DIR/log-failing.txt")
-  if [ "$rc" != 0 ] || [[ $state != *'error=[]' ]] || [[ $state == *'oom=true'* ]]; then e3_doubt 'the engine did not run the entrypoint normally'; return; fi
-  [ "$served" = 0 ] || e3_bad "the server was started ($served log lines)"
-  [ "$zero" = 0 ] || e3_bad 'an exit with status 0'
-  if [ "$n" = 0 ]; then
-    if [ "$status" = running ]; then e3_bad 'the container kept running'; else e3_doubt 'no exit was observed'; fi
-    return
-  fi
+  if [ "$rc" != 0 ] || [[ $engine == FOUND* ]]; then e3_doubt 'the engine did not run the entrypoint normally'; return; fi
+  if [[ $engine != none* ]]; then e3_doubt 'whether there was an OOM or an engine error could not be read'; return; fi
+  # D1: the state alone, "running" included, contradicts nothing.
+  if [ "$n" = 0 ]; then e3_doubt "no exit was observed within ${E3_WINDOW}s (state: $status)"; return; fi
   if [ "$E3_POLICY" = no ]; then
     [ "$n $status $restarts" = '1 exited 0' ] || e3_doubt 'with "no", exactly one exit and the state exited were expected'
   else
     [ "$n" -ge 2 ] && [ "$restarts" -ge 1 ] || e3_doubt 'with "unless-stopped", repeated exits were expected'
   fi
-  [ -z "$1" ] || [ "$E3_HITS" != 0 ] || grep -qF -- "$1" "$E3_DIR/log-failing.txt" || e3_doubt "the log does not name the expected cause: $1"
+  [ -z "$1" ] || [ ! -e "$E3_DIR/log-failing.txt" ] || grep -qF -- "$1" "$E3_DIR/log-failing.txt" || e3_doubt "the log does not name the expected cause: $1"
 }
-e3_negative() { # <PG> <case> <text in the log> <model and its files...>
+e3_negative() { # <PG> <case> <text in the log> <model and its files...>; 0 only if every case was run
   local pg=$1 name=$2 text=$3 volume policy
   shift 3
   for volume in fresh existing; do
@@ -931,7 +1340,7 @@ e3_negative() { # <PG> <case> <text in the log> <model and its files...>
       if [ "$volume" = fresh ] || e3_existing; then
         if e3_model "$@" && e3_create failing; then
           e3_failing "$text"
-          e3_expect 'volume afterwards' "$(e3_volume)" "$([ "$volume" = fresh ] && echo 'not initialized' || echo initialized)"
+          [ -n "${E3_HALTED-}" ] || e3_expect 'volume afterwards' "$(e3_volume)" "$([ "$volume" = fresh ] && echo 'not initialized' || echo initialized)"
         fi
       fi
       e3_end
@@ -939,7 +1348,24 @@ e3_negative() { # <PG> <case> <text in the log> <model and its files...>
     done
   done
 }
-e3_pg08() { e3_negative PG-08 pg08 'ERROR: Both POSTGRES_PASSWORD and POSTGRES_PASSWORD_FILE are set' conflict "$E3_VAL/P" "$E3_VAL/V"; }
+# OD-5: all cases run, then any FAIL becomes a STOP. PG-09 and PG-10 need gate-PG-08. It opens only if
+# each of the four cases has one recorded result, PASS or INCONCLUSIVE, and its whole evidence;
+# anything else is a STOP.
+e3_pg08() {
+  local g=$E3_EVID/gate-PG-08 o=$E3_EVID/PG-08-open
+  e3_open PG-03 || return
+  e3_pg08_stop || return # an earlier series was not ended
+  e3_negative PG-08 pg08 'ERROR: Both POSTGRES_PASSWORD and POSTGRES_PASSWORD_FILE are set' conflict "$E3_VAL/P" "$E3_VAL/V"
+  [ -e "$o" ] || [ -n "${E3_PG08_SERIES-}" ] || return 1 # refused before its first case
+  if [ -e "$o" ] && [ "$(e3_pg08_left)" = none ] && [ ! -e "$E3_EVID/PG-08-fail" ] && [ -z "${E3_PG08_FAILS-}" ] && e3_open &&
+    : >"$g" && rm -f "$o" && [ -e "$g" ] && [ ! -e "$o" ]; then
+    E3_PG08_SERIES=
+    e3_say 'PG-08: every case has run with complete evidence, none is FAIL; gate-PG-08 is open. If one is INCONCLUSIVE, apply §4.4 first'
+    return 0
+  fi
+  e3_pg08_stop
+  return 1
+}
 e3_pg09() {
   e3_negative PG-09 pg09-missing 'No such file or directory' missing "$E3_VAL/P"
   e3_open && e3_negative PG-09 pg09-unreadable 'Permission denied' file "$E3_VAL/unreadable"
@@ -947,12 +1373,80 @@ e3_pg09() {
 }
 
 # --- Evidence --------------------------------------------------------------------------------
+# Names what the run must have left behind and did not. Its last line is "checked"; without it, the
+# check itself did not end.
+e3_missing() {
+  local f pg name m no gate='' r=$E3_EVID/PG-03/result.txt
+  for f in session.log report.md ENV/windows.txt ENV/preflight.txt; do [ -s "$E3_EVID/$f" ] || echo "$f"; done
+  for f in ENV/before.txt ENV/after.txt; do [ -e "$E3_EVID/$f" ] || echo "$f"; done # may be empty
+  # PG-03 owes everything up to the STOP that ended it; with its gate open, everything.
+  [ ! -e "$E3_EVID/gate-PG-03" ] || gate=yes
+  if [ -n "$gate" ] || [ -e "$E3_EVID/PG-03" ]; then
+    for f in result.txt pull.txt; do [ -s "$E3_EVID/PG-03/$f" ] || echo "PG-03/$f"; done
+    no='could not be pulled|the image could not be read' # each further file adds the STOPs before it
+    for f in PG-03/image.txt PG-03/container.txt PG-04.txt; do
+      case $f in
+        PG-03/container.txt) no="$no|is not the expected path|no container for the inspection" ;;
+        PG-04.txt) no="$no|an identifier could not be read" ;;
+      esac
+      [ -s "$E3_EVID/$f" ] || { [ -z "$gate" ] && grep -qE "STOP: .*($no)" "$r" 2>/dev/null; } || echo "$f"
+    done
+    if [ -n "$gate" ] || grep -q 'PG-03: docker export exit=' "$r" 2>/dev/null; then [ -e "$E3_EVID/PG-03/export.err" ] || echo PG-03/export.err; fi
+    if [ -n "$gate" ] || grep -q 'PG-03: container status after' "$r" 2>/dev/null; then [ -s "$E3_EVID/PG-03/entrypoint.txt" ] || echo PG-03/entrypoint.txt; fi
+  fi
+  [ ! -e "$E3_EVID/values-made" ] || [ -s "$E3_EVID/ENV/files.txt" ] || echo ENV/files.txt
+  # Every case, whatever its result: those that session.log names and those that have a directory.
+  while read -r pg name; do
+    m=$(e3_case_missing "$pg" "$name")
+    [ "$m" = checked ] || echo "$pg/$name: $(paste -sd, - <<<"${m:-the check did not run}")"
+  done < <({
+    sed -nE 's/^[^ ]+ (PG-[0-9]+) (e3-[^ ]+): start$/\1 \2/p' "$E3_EVID/session.log"
+    for f in "$E3_EVID"/PG-0[5-9]/*/ "$E3_EVID"/PG-10/*/; do
+      [ ! -d "$f" ] || { f=${f#"$E3_EVID"/}; f=${f%/}; echo "${f%%/*} ${f#*/}"; }
+    done
+  } 2>/dev/null | sort -u)
+  echo checked
+}
+e3_blocked() { echo "seal: BLOCKED: $*. Do not copy the evidence (§9.3)"; return 1; }
+# SHA256SUMS exists afterwards only if every file was searched for every value, none was found and
+# nothing is missing.
 e3_seal() {
-  local k hits=0
-  for k in P Q W V; do hits=$((hits + $(grep -rlF -f "$E3_VAL/$k" "$E3_EVID" | wc -l))); done
-  e3_say "evidence files that hold a test value: $hits"
-  [ "$hits" = 0 ] || { echo 'do not copy the evidence; report'; return 1; }
-  (cd "$E3_EVID" && rm -f SHA256SUMS && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS && wc -l SHA256SUMS)
+  local E3_DIR= k f n missing values=made files=0 hits=0 unread=0
+  rm -f "$E3_EVID/SHA256SUMS" "$E3_WORK/sums"
+  if [ -e "$E3_EVID/open-case" ] || [ -e "$E3_EVID/PG-08-open" ] || [ -e "$E3_EVID/PG-08-fail" ]; then e3_blocked 'a case was interrupted; run e3_interrupted'; return; fi
+  if [ -e "$E3_EVID/values-made" ] || [ -e "$E3_VAL" ]; then
+    for k in P Q W V; do # each value must be there, and the search must be able to find it
+      [ "$(e3_count "$k" "$E3_VAL/$k")" = 1 ] || { e3_blocked "value $k is not available: NOT CHECKED"; return; }
+    done
+  else
+    values=none
+  fi
+  missing=$(e3_missing)
+  [ "$missing" = checked ] || { printf 'missing:\n%s\n' "${missing:-the check did not run}"; e3_blocked 'the evidence is incomplete'; return; }
+  find "$E3_EVID" ! -type d -print0 >"$E3_WORK/seal.lst" || { e3_blocked 'the evidence could not be listed: NOT CHECKED'; return; }
+  while IFS= read -r -d '' f; do
+    files=$((files + 1))
+    if [ -L "$f" ] || [ ! -f "$f" ] || [ ! -r "$f" ]; then unread=$((unread + 1)); echo "not searched: $f"; continue; fi
+    [ "$values" = made ] || continue
+    for k in P Q W V; do
+      n=$(e3_count "$k" "$f")
+      case $n in
+        0) ;;
+        UNREADABLE) unread=$((unread + 1)); echo "not searched for $k: $f" ;;
+        *) hits=$((hits + 1)); echo "holds value $k: $f" ;;
+      esac
+    done
+  done <"$E3_WORK/seal.lst"
+  e3_say "seal: $files files; test values: $values; searches that failed: $unread; finds: $hits"
+  [ "$unread" = 0 ] || { e3_blocked 'not every file was searched: NOT CHECKED'; return; }
+  [ "$hits" = 0 ] || { e3_blocked 'a file holds a test value'; return; }
+  (cd "$E3_EVID" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$E3_WORK/sums"
+  if [ "$(wc -l <"$E3_WORK/sums")" = "$files" ] && (cd "$E3_EVID" && sha256sum -c --quiet "$E3_WORK/sums") &&
+    mv "$E3_WORK/sums" "$E3_EVID/SHA256SUMS"; then
+    echo "seal: OK: $files files"
+  else
+    e3_blocked 'the checksums are incomplete'
+  fi
 }
 ```
 
@@ -1138,15 +1632,24 @@ contents of volumes, and reads the archive with `tar.pl`. The archive file itsel
 
 ## 7. PG-04: identifiers in every run
 
-`e3_ids` runs for every container of PG-05 to PG-10, after it is created and **before it is started**,
-and appends to `evidence/PG-04.txt`: the time, the case, the container, both identifiers with the
+**Scope.** PG-04 concerns the containers whose behaviour is tested: the PostgreSQL server containers of
+PG-05 to PG-10, `e3-postgres` in every case, including the one that prepares an existing volume. The
+plan's method names "the tested container" (plan §5.1, PG-04).
+
+The helper containers are outside it: the clients that log in, and the ones that read a volume's state.
+They use the same image reference by digest, with `--pull never`, but they are tools. No result
+describes their behaviour, so they get no record.
+
+`e3_ids` runs for every server container of PG-05 to PG-10, after it is created and **before it is
+started**, and appends to `evidence/PG-04.txt`: the time, the case, the container, both identifiers with the
 comparison, the kind per the daemon's descriptor, the image ID as diagnostic information, and the
 image store.
 
-- **PASS:** each started container has such a record with both identifiers and the comparison. PASS
-  means that the record is complete. Only `EQUAL` twice shows that the VPS's image was tested.
-- **INCONCLUSIVE:** an identifier was not available. Unconditional STOP.
-- **FAIL:** a case was run whose record leaves out an identifier that was available, or the
+- **PASS:** each server container that was started has such a record with both identifiers and the
+  comparison. PASS means that the record is complete. Only `EQUAL` twice shows that the VPS's image was tested.
+- **INCONCLUSIVE:** an identifier of a server container was not available. Unconditional STOP; the
+  container is not started.
+- **FAIL:** a server container was started whose record leaves out an identifier that was available, or the
   comparison. That case does not count: STOP for the owner's decision.
 - **Different digests:** unconditional STOP, as in §6.3.
 
@@ -1177,10 +1680,36 @@ grep -E 'proposed|STOP' "$E3_EVID/session.log"
 |---|---|
 | PASS for every case | Next test |
 | FAIL in PG-05, PG-06, PG-07 or PG-09 | `lib.sh` has halted the run: STOP for the owner's decision (§4.3) |
-| FAIL in PG-08 | The operator halts the run (§8.6) |
+| FAIL in PG-08 | `lib.sh` runs PG-08's other cases, then halts the run: STOP for the owner's decision (§8.6) |
 | FAIL in PG-10 | Not a FAIL of PG-10; see §8.8. Recorded for the owner. It is the last test |
 | INCONCLUSIVE | §4.4 |
 | STOP | §4.3 |
+
+**OOM and engine errors in PG-05 to PG-09 (D2, §12.4).** An OOM or a Docker Engine error that keeps a
+test from being carried out reliably gives INCONCLUSIVE. Alone, it is no evidence against the tested
+configuration and never a FAIL.
+
+- *What counts:* a failed `docker start` or `docker restart`; an `oom` event of the container since the
+  start; `.State.OOMKilled`; or a text in `.State.Error`.
+- *What a restart can hide* (moby `docker-v29.8.2`) [SOURCE]. A successful start clears both state fields
+  (`daemon/container/state.go`). An OOM keeps its `oom` event. A failed start has no event of its own,
+  only `Error`. After a failed automatic restart the engine normally stops the container and keeps
+  `Error` (`daemon/monitor.go`). If it handles another exit event before that, it can restart the
+  container again, and a start that then succeeds clears `Error`. The engine also keeps only its last 256
+  events, of all objects (`daemon/events/events.go`).
+- *How such a gap is noticed.* `RestartCount` implies a number of starts, and each successful start has a
+  `start` event. `e3_engine` compares the two, on a state that did not change while the events were
+  read. If they differ, a start failed or events are missing. Which one is not known, so the reading is
+  `UNREADABLE`, never `none`.
+- *An exit is then not attributed.* A container that exited instead of serving is a FAIL only if
+  `e3_engine` says `none`. `FOUND` and `UNREADABLE` give INCONCLUSIVE.
+- *The record* in `result.txt` names each reading: `oom events=0` was read and there were none;
+  `oom events=UNREADABLE` was not read.
+- *A contradiction observed independently stays a FAIL,* for example a wrong login accepted, the
+  expected one refused, a value in the log, an exit with 0, a server that started although it must not,
+  or a volume in the wrong state.
+- §4.4 applies to the INCONCLUSIVE. If the cause could affect other tests, that is a STOP for the
+  owner's decision.
 
 ### 8.1 Test configuration
 
@@ -1345,8 +1874,9 @@ e3_pg05
 
 - **Expected:** login with `P` `ACCEPTED`; with `W` `REFUSED`; without a password
   `PASSWORD-REQUIRED` [PROC]; no line of `Config.Env` holds `P`; `POSTGRES_PASSWORD_FILE` is the path.
-- **PASS:** all of these. **FAIL:** the container exits instead of serving, or any of them is
-  contradicted. **INCONCLUSIVE:** a login is `UNCLEAR`, or the server runs without becoming ready.
+- **PASS:** all of these. **FAIL:** the container exits instead of serving, without an OOM or an engine
+  error, or any of them is contradicted. **INCONCLUSIVE:** a login is `UNCLEAR`, the server runs
+  without becoming ready, or an OOM or an engine error prevented the test (D2, §8).
 - **STOP** (for the owner's decision)**:** FAIL. S7-D09c is not met, and an alternative needs
   approval (contract §4.4).
 
@@ -1364,8 +1894,12 @@ e3_pg06
 - **Expected**, at each of the three starts (after the switch, after `docker restart`, after a
   recreate): healthy; `P` `ACCEPTED`; `W` `REFUSED` [PROC]; the same cluster identifier as before the
   switch [PROC], which shows that the existing data was used.
-- **PASS:** healthy and `P` accepted at each start, on the same cluster. **FAIL:** a start fails, or
-  `P` is refused. **INCONCLUSIVE:** the starting state could not be made, or a login is `UNCLEAR`.
+- **PASS:** healthy and `P` accepted at each start, on the same cluster. **FAIL:** a start fails
+  without an OOM or an engine error, or `P` is refused. **INCONCLUSIVE:** the starting state could not
+  be made, a login is `UNCLEAR`, or an OOM or an engine error prevented the test (D2, §8).
+- The clusters are compared only after `P` was `ACCEPTED`, because only that login gives the
+  identifier. A missing identifier is therefore never a FAIL. A different identifier that was read, or
+  `W` accepted, contradicts what is expected, and `lib.sh` proposes FAIL.
 - **STOP** (for the owner's decision)**:** FAIL. Stage B would break the database connection.
 
 ### 8.5 PG-07: the existing password does not change
@@ -1380,7 +1914,7 @@ e3_pg07
 - **Expected**, after the switch and after a restart: `P` `ACCEPTED` and `Q` `REFUSED`, on the same
   cluster.
 - **PASS:** both, both times. **FAIL:** `Q` accepted (the password was rotated), or `P` refused.
-  **INCONCLUSIVE:** as PG-06.
+  **INCONCLUSIVE:** as PG-06. The clusters are compared as in PG-06.
 - **STOP** (for the owner's decision)**:** FAIL. PV-01 and D-4's provisioning need review.
 
 ### 8.6 PG-08: the variable together with the file
@@ -1397,30 +1931,57 @@ e3_pg08
   and holds none of the values; the fresh volume stays uninitialized and the existing one initialized.
 - Each case runs under both policies of §8.2, `unless-stopped` first.
 - **PASS:** it exits in both cases and no value is logged. **FAIL:** it starts, exits with 0, or a
-  value is in the log (the log is then not saved, and LM-04 is affected). **INCONCLUSIVE:** the engine
-  could not run the entrypoint, no exit was observed, or the log names no matching cause.
+  value is in the log (the log is then not saved, and LM-04 is affected). **INCONCLUSIVE:** an OOM or an
+  engine error prevented the test (D2, §8), no exit was observed, the log names no matching cause, or a
+  reading failed (the events, the state, the log or the volume).
+- **No exit within the 20 s (D1, §12.4)** is INCONCLUSIVE whatever the final state is. A container that
+  is still `running` contradicts nothing by that alone. If a contradiction was observed independently,
+  such as a start in the log or the volume's state, the result is FAIL.
+- The volume's state is a control [PROC]. If it was read and is not as expected, `lib.sh` proposes FAIL,
+  because the entrypoint then did more than refuse. If it could not be read: INCONCLUSIVE.
 - **If negative (plan):** if it starts, the variable's precedence must be read before the D-3 reset can
   be relied on. If it logs the value, LM-04 fails.
 
 **A FAIL of PG-08 halts the run (OD-5, decided by the owner on 2026-12-25).** It is a STOP for the
 owner's decision:
 
-1. PG-08's own remaining cases finish, because the claim covers a fresh and an existing volume.
-   `lib.sh` records no STOP for PG-08, so the next steps are the operator's.
-2. The operator starts neither PG-09 nor PG-10.
-3. The operator records the STOP with the exact case and what was observed, from the `CONTRADICTS` lines
-   of its `result.txt`. No password value is written:
+1. PG-08's own remaining cases finish, because the claim covers a fresh and an existing volume. A
+   failed case is noted in `evidence/PG-08-fail`. Its stopped container is kept as `e3-kept-<case>`,
+   with its volume and network, because the next case needs the name `e3-postgres`. The note is read
+   back first, and only then is the container renamed and its identifier checked. If one of them cannot
+   be confirmed, the series stops there, for safety (the table below).
+2. After the last case `e3_pg08` records one STOP, with each failed case and what was observed. No
+   password value is written. If the series stopped early, `evidence/STOP` already has a line with that
+   reason, and this one follows it. If one of the lines is an unconditional STOP, that kind applies.
+3. PG-09 and PG-10 cannot start. They need `gate-PG-08`, which `e3_pg08` opens only if each of the four
+   `result.txt` of the series holds exactly one result, a proposed PASS or INCONCLUSIVE, and each case
+   passes the check of its evidence (§9.1). An INCONCLUSIVE alone is not enough. A missing or incomplete
+   `PG-08-fail` therefore opens nothing. `evidence/PG-08-open` exists from the first case until the
+   series has ended that way or its STOP is recorded; while it exists, no other test starts, in any
+   shell. It holds the identifier of the series (`r=` and `E3_REPEAT`), which is also in the four cases'
+   names. The results of the series are found by these names, never by file times.
+4. The operator checks that `evidence/STOP` names every case of PG-08 that `session.log` proposes as
+   FAIL, adds a missing one with `e3_stop`, and goes on with §4.3, "After either STOP".
+5. The run goes on only by the owner's separate, documented decision (§4.5).
 
-   ```bash
-   e3_stop 'owner decides: PG-08 is FAIL: <case>: <a start, an exit with 0, or a value in the log>'
-   ```
-
-4. The run goes on only by the owner's separate, documented decision (§4.5).
+| What happened in PG-08 | Result |
+|---|---|
+| One or more FAIL, in the first case or a later one | The other cases run; then one STOP that names them all |
+| INCONCLUSIVE, no FAIL, evidence complete | No STOP from this rule. `gate-PG-08` opens; before the next test the operator applies §4.4 |
+| Evidence of a case incomplete, whatever its result | The proposed result stays. After the last case: STOP, naming the case and what is missing. `gate-PG-08` stays closed |
+| `due.txt` cannot be written or closed | STOP at once; the other cases are NOT RUN. `lib.sh` runs no Docker operation after it: the container is not stopped, renamed or removed, and may still run or be restarted by its policy. If the case had already shown a FAIL when `due.txt` could not be closed, its result stays FAIL and the STOP names it |
+| Interrupted, or a later case refused to start | STOP, with the FAILs known so far and the cases without a result: by `e3_interrupted` or by `e3_pg08` itself, at the latest when a test is started again. `gate-PG-08` stays closed |
+| `PG-08-fail` cannot be written | STOP at once; the other cases are NOT RUN. The container is not renamed and stays `e3-postgres`. The FAIL is also in the shell, in `result.txt` and in the STOP |
+| The container cannot be renamed | STOP at once; the other cases are NOT RUN. The container stays under the name it has, with its volume and network; the error is in `compose.txt`. The operator does not rename or remove it |
+| The STOP itself cannot be written | The shell is halted all the same, and `PG-08-open` blocks other shells. The operator writes the STOP in the report |
+| Refused before the first case, for example without `E3_REPEAT` | Nothing ran and nothing changes |
+| Another STOP during PG-08 | It halts the run at once. A FAIL noted before it is recorded too |
+| PG-08 repeated (§4.4) | The gate closes with the first case and opens again only by the same rule |
 
 *Why:* the entrypoint would have behaved differently from the reading that also carries the
 expectations of PG-09 and PG-10, although its hash was confirmed; and D-3's assessment is affected.
 
-Once the STOP is recorded, the other functions refuse to run.
+Once the STOP is recorded, all test functions refuse to run.
 
 ### 8.7 PG-09: missing file, unreadable file, directory
 
@@ -1490,17 +2051,63 @@ For each content, five logins are tried: the exact bytes `P`, `P\n`, `P\r\n`, `P
 evidence/
   session.log         every message with its UTC time
   STOP                only while the run is halted: time and reason
+  open-case           only while a case is open, or was interrupted (§4.4)
+  PG-08-open          only while PG-08's series is open (§8.6)
+  PG-08-fail          only until PG-08's FAIL is recorded as a STOP (§8.6)
+  values-made         empty; the test values were created
   STOP-n, resume-n.md only after a resumption: the lifted STOP and the owner's decision (§4.5)
   gate-*              empty; which gates were opened
   ENV/                before.txt, preflight.txt, files.txt, after.txt, windows.txt (the output of
                       §5.1, added by hand)
   PG-03/              pull.txt, image.txt, container.txt, export.err, entrypoint.txt, result.txt
-  PG-04.txt           the identifiers of every container
-  PG-05/ … PG-10/     one directory per case: result.txt, render-*.txt, config-*.txt,
-                      compose.txt, log-*.txt; for PG-08 and PG-09 also exits.txt
+  PG-04.txt           the identifiers of every server container, and of PG-03's container
+                      (PG-03 owes its files, and its record here, up to the STOP that ended it)
+  PG-05/ … PG-10/     one directory per case (the table below)
   report.md           §11
   SHA256SUMS
 ```
+
+**What a case owes.** Its steps, in this order:
+
+| Item | Steps |
+|---|---|
+| PG-05, PG-10 | `first` |
+| PG-06 | `before`, `switched`, `restarted`, `recreated` |
+| PG-07 | `before`, `switched`, `restarted` |
+| PG-08, PG-09, fresh volume | `failing` |
+| PG-08, PG-09, existing volume | `before`, `failing` |
+
+| Artifact | For each step | Complete when |
+|---|---|---|
+| `render-<step>.txt` | Not `restarted` | It ends with a `render:` line |
+| `compose.txt` | Not `restarted`; one file for the case | It has the step's line `== <step>: up exit=N` |
+| `config-<step>.txt` | Not `restarted` | It has the names or `config: NOT READ`, and the `HostConfig:` line |
+| `start-<step>.err` | Not `restarted` | It exists; it is empty if there was no error |
+| `exits.txt` | `failing` | It exists |
+| `log-<step>` | Every step | Exactly one record exists: `.txt`, `.withheld` or `.unread` |
+| `PG-04.txt` | Not `restarted` | It has one record for each container created |
+| `result.txt` | The case | It has the result and, unless that is PASS, a reason |
+| `due.txt` | The case | It names the case, and its last line is `end N` with the number of its entries |
+
+- **The register `due.txt`.** Before each artifact falls due, `lib.sh` adds a line `<artifact>:<step>`
+  and reads it back. If that fails, the announced action does not run and the run is halted with a STOP.
+  Whatever the result, everything in the register must exist, and its entries must be a beginning of the
+  plan above. So a case that ended early owes what it reached, and no more.
+- **What the register can say:**
+  - `end 0`, and no file of a step exists: the case ended before its first step.
+  - `end N` with N entries: the steps up to there were begun.
+  - No matching `end`, another case's name, or a step's file without an entry: what was due is not known.
+    The evidence is incomplete and cannot be sealed.
+- `end N` is written only by the shell that ran the case, and only if the register holds as many entries
+  as that shell made. The operator never adds or changes a line.
+- **A PASS owes the whole plan,** with `render: OK`, `exit=0`, the names read, at least one exit and every
+  log saved. `e3_end` checks that before it proposes a result. If anything is missing, or the check does
+  not end, the case is INCONCLUSIVE.
+- **A log withheld on purpose.** If a log holds a test value, it is not saved. `log-<step>.withheld` then
+  gives the number of matching lines for each value's name (`P`, `Q`, `W`, `V`), and no value, fragment
+  or hash. It counts only if `result.txt` has the matching `CONTRADICTS` line, and never for a PASS.
+  `log-<step>.unread` says why a log could not be read, searched or saved, and needs the matching
+  `UNCLEAR` line.
 
 A case's directory name gives its PG item, case, volume and policy, so each file belongs to one item.
 
@@ -1526,22 +2133,41 @@ echo 'new since the start:'; LC_ALL=C comm -13 "$E3_EVID/ENV/before.txt" "$E3_EV
 ```
 
 Nothing may be gone. What is new is sorted in §10, step 1. (If the run stopped before §5.5, there is
-no `before.txt` and E3 has created nothing: skip this.) Then fill in `report.md`, and:
+no `before.txt` and E3 has created nothing: skip this.) Then fill in `report.md`, add `windows.txt`,
+and:
 
 ```bash
 e3_seal
 ```
 
-`e3_seal` searches the evidence for the test values and writes `SHA256SUMS`. If a value is found: do
-not copy, report. (After a STOP before §8 there are no values, and `grep` says so.) Then copy it from
-Windows, into a new folder that the owner names:
+`e3_seal` checks that the evidence is complete, searches every file for every test value, and writes
+`SHA256SUMS`. That nothing was found counts only if the search ran:
+
+| `e3_seal` ends with | Meaning | Copy |
+|---|---|---|
+| `seal: OK: N files` | Nothing required is missing, all N files were searched, no value was found, and `SHA256SUMS` lists N files | Yes |
+| `BLOCKED: a file holds a test value` | The file and the value's name are printed, never the value | No. Report; the owner decides |
+| `BLOCKED: … NOT CHECKED` | A value, the list of files or a file could not be read. **This does not say that no value is there** | No. Remove the cause and run it again, or report |
+| `BLOCKED: the evidence is incomplete` | What is missing is named for each case (§9.1), or the check did not end | No. Supply what exists. For what cannot be supplied, the owner decides; nothing is made up, and the evidence stays unsealed |
+| `BLOCKED: a case was interrupted` | A case or PG-08's series is still open (§4.4, §8.6) | No, until `e3_interrupted` has run |
+| `BLOCKED: the checksums are incomplete` | Not every file has a checksum that verifies | No. Run it again, or report |
+
+- Before searching, it checks for each value that the search finds it in the value's own file.
+- `test values: none` in its summary is right only after a STOP before §8, when no values were made
+  and there is nothing to search for.
+- If the function ends without one of these lines, that is NOT CHECKED.
+- If the run stopped before `lib.sh` was loaded (§5.5), there are no values and no function has run. The
+  report then says that `e3_seal` was not run, and why.
+
+Only after `seal: OK`, copy the evidence from Windows, into a new folder that the owner names:
 
 ```powershell
 Copy-Item -Recurse "\\wsl.localhost\nimuairy-e3\home\<user>\e3\evidence" "<target folder>"
 Get-ChildItem "<target folder>\evidence" -Recurse -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash, Path
 ```
 
-Compare the hashes with `SHA256SUMS`. Cleanup starts only when they match. The evidence stays outside
+Compare the hashes, and the number of files, with `SHA256SUMS`, which does not list itself. Cleanup
+starts only when they match. The evidence stays outside
 the repository; recording a result in the plan is a separate change.
 
 ## 10. Cleanup
@@ -1555,7 +2181,7 @@ belongs to E3 only if it is **both** absent from `ENV/before.txt` **and** one of
 
 | Resource | Identified by |
 |---|---|
-| Container | The name `e3-postgres` or `e3-pg03` |
+| Container | The name `e3-postgres`, `e3-pg03` or `e3-kept-pg08-…` |
 | Volume | The name `e3-pg…_postgres` |
 | Network | The name `e3-pg…_backend` |
 | Image | The ID that the digest of §2.2 resolves to |
@@ -1567,7 +2193,7 @@ belongs to E3 only if it is **both** absent from `ENV/before.txt` **and** one of
    img=$(docker image inspect -f '{{.ID}}' "$E3_IMAGE") || img='no image'
    LC_ALL=C comm -13 "$E3_EVID/ENV/before.txt" "$E3_EVID/ENV/after.txt" >new.txt
    awk -v img="$img" '
-     ($1 == "container" && $3 ~ /^e3-(postgres|pg03)$/) ||
+     ($1 == "container" && $3 ~ /^e3-(postgres|pg03|kept-pg08-[0-9a-z-]+)$/) ||
      ($1 == "volume" && $2 ~ /^e3-pg[0-9a-z-]+_postgres$/) ||
      ($1 == "network" && $3 ~ /^e3-pg[0-9a-z-]+_backend$/) ||
      ($1 == "image" && $2 == img)' new.txt >own.txt
@@ -1593,7 +2219,7 @@ belongs to E3 only if it is **both** absent from `ENV/before.txt` **and** one of
 3. Remove the test values and the working files:
 
    ```bash
-   rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/pg03.tar
+   rm -r ~/e3/work/values; rm -f ~/e3/work/log.tmp ~/e3/work/pg03.tar ~/e3/work/seal.lst ~/e3/work/sums
    ```
 
 4. Log out of `dhi.io`, and check that its credential is gone. The count must be 0:
@@ -1639,12 +2265,12 @@ evidence is not changed.
    Owner's acceptance of the runbook, P2 and P3 consents: date and scope
    runc's VPS baseline: P4 consent, date, context, raw output, the owner's acceptance (§5.3)
    The owner's decision after the preflight on runc's conformity, and on containerd.io if it differs
-   Operator; reviewer; start and end in UTC
+   Operator; reviewer; start and end of the session in UTC; pauses and interruptions (§5)
 2. Environment
    Required and observed versions; image store and snapshotter
    containerd.io compared with the VPS's reading; runc in WSL and its accepted baseline;
    kernel for information
-   Docker Desktop off and the existing Ubuntu distribution stopped, at each check
+   Docker Desktop off and the existing Ubuntu distribution stopped, at each check, with its UTC time
 3. Image
    Both identifiers and their comparison; kind per the daemon's descriptor; image ID (diagnostic)
    Entrypoint: hash, the seven paths and their types
@@ -1711,6 +2337,17 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
 - **After PG-10 has run:** what a difference means for PG-10, D-1 and D-13's rationale.
 - **Not decided here:** G5, E3 mode 1, PG-11, PV-09, and the PostgreSQL parts of E2 and E6.
 
+Two classifications were decided by the owner on 2026-12-25. They accept neither this runbook nor any
+operation:
+
+- **D1 (variant B): no `die` event within the 20 s (PG-08, PG-09).** The case is INCONCLUSIVE, also if
+  the final state is `running`, which alone is not enough for a FAIL. A contradiction observed
+  independently stays a FAIL. Applied in §8.6 and `e3_failing`.
+- **D2: an OOM or a Docker Engine error (PG-05 to PG-09).** If it keeps the test from being carried out
+  reliably, the case is INCONCLUSIVE. Alone it is no evidence of a faulty configuration and no FAIL. A
+  contradiction observed independently stays a FAIL. Applied in §8, `e3_engine`, `e3_ready` and
+  `e3_failing`. PG-10 is not covered and keeps its rule (§8.8).
+
 ### 12.5 Limits of this runbook
 
 - Its commands have not been run on a real Docker Engine, on Compose v5.6.0 or in WSL. While it was
@@ -1719,6 +2356,12 @@ The record is in plan §7.1 (OD-1) and §9.6. They accept neither this runbook n
   `--format` templates are accepted. An error in a command makes the item INCONCLUSIVE. It is not
   fixed on the spot: if the command would have to be changed, that is an unconditional STOP (§4.3), and
   the runbook goes back to review.
+- The correction of 2026-12-25 was checked by reading and by a syntax check only. The functions that it
+  changed or added, among them `e3_stop`, `e3_case`, `e3_due`, `e3_due_end`, `e3_case_missing`,
+  `e3_end`, `e3_pg08_cases`, `e3_pg08_left`, `e3_pg08_stop`, `e3_pg08`,
+  `e3_interrupted`, `e3_create`, `e3_logs`, `e3_engine`, `e3_engine_state`, `e3_start`,
+  `e3_ready`, `e3_switch`, `e3_failing`, `e3_volume`, `e3_missing` and `e3_seal`, have not run since,
+  not against the stand-in either. [REC] Run them there before the runbook is accepted.
 - The source readings of §2.3 are tied to published tags, not to the pulled image.
 - A failing container is observed for 20 s. That shows no start within that time, not for ever.
 - The operator's shell functions propose results from text patterns. The saved logs and outputs are
