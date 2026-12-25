@@ -3151,7 +3151,7 @@ reading holds for that run only; the item CO-10 is PARTIALLY VERIFIED ("Its effe
 | P1 Read-only repository | Reading code, documentation, history and workflows; GitHub metadata (PR state, run logs, secret names) | E0a; E0b: CO-10 (indirect), PV-03; reviews | No for repository reads. Yes for listing secret names, which uses the owner's credentials | Agent or owner |
 | P2 Local isolated tests | Tests with test values on a local engine or none: renders, JVM tests, Linux containers | E1, E2, E4a, E6 | Yes, for each stage | Agent, after approval |
 | P3 DHI access | `docker login dhi.io`, pulls by tag or digest, tests of DHI images; the D-11 job | E3, E2 and E6 PostgreSQL parts, CI-03 | Yes (contract §12 line 755) | Agent or CI, after approval |
-| P4 VPS read-only | `docker inspect` with templates, `stat`, version readings, single non-secret lines | E7a | Yes, for each session (§12 line 754) | The operator, as `deploy`; the agent does not connect to the VPS |
+| P4 VPS read-only | `docker inspect` with templates, `stat`, version readings, single non-secret lines | E7a; the reading of runc's version for E0a-07 and OD-4 (§9.6), one session (below) | Yes, for each session (§12 line 754) | The operator, as `deploy`; the agent does not connect to the VPS |
 | P5 VPS runtime or Docker | Starting, stopping or recreating containers; probe containers; tests on the VPS | PX-10, any VPS runtime test under G9, or one that the owner decides separately after G3's STOP | Yes, plus the D4 Freeze confirmation (G16) and a resource review (R-15) | The operator |
 | P6 Production change | Provisioning secret files on the VPS, Stage B, changed workflows in use, removing the legacy values | E7b, EM-03, CF-02 | Production deployment authorization (§12), separate from implementation authorization | The operator |
 
@@ -3309,6 +3309,19 @@ its own: none extends an earlier one, and none is a general consent to change or
 
 A consent to change the script is no consent to run it as a P2 test, and a P2 consent is no consent to
 change it. Each later change and each later P2 run needs its own.
+
+**The P4 consent for the reading of runc's version** (OD-4, E0a-07), given by the owner on 2026-12-25. P4 is
+not limited to E7a: this consent covers exactly one session outside E7a.
+
+- *What it covers.* Only the commands RC-0, RC-1, RC-2 and RC-3 of §9.6, as the owner accepted them there,
+  on the project's production VPS, run by the operator as `deploy`. All of them only read. It also covers
+  reading the results and saving the session's evidence, as §9.6 describes. The agent does not connect to
+  the VPS.
+- *What it does not cover.* Any other reading on the VPS; a Docker operation that changes state; restarting,
+  stopping or creating a container; a change of configuration; a registry operation or the pull of an
+  image; a run of E3 mode 3. It is no P2, P3, P5 or P6 consent, and no consent for an E7a session.
+- *One session.* Another session needs its own P4 consent, whatever the result of this one.
+- *Not carried out* when this was recorded.
 
 ### 7.2 What consent to this plan covers
 
@@ -3600,7 +3613,8 @@ only the one-time run before implementation.
     suitable evidence. The owner then accepts it as the baseline, and accepts that the version in WSL
     conforms to it. Until all of that is done, E3's tests do not start. Neither the operator nor
     Claude Code can lift the STOP.
-    A method for the reading is proposed at the end of this section. It is not accepted yet.
+    The method for the reading is at the end of this section. The owner accepted it on 2026-12-25 and gave
+    P4 consent for one session (§7.1). The reading itself is still to be made.
   - *E7a's session of 2026-12-21 gives no baseline.* The preserved material holds no reading of runc,
     and the commands recorded in it do not print its version. That does not prove that no reading was
     made. The version is not derived from the `containerd.io` package.
@@ -3667,11 +3681,18 @@ accepted when this was written. They concern only the one-time run before implem
   (Deferred), and every item's and stage's status. The decisions accept neither the audit nor the
   runbook, and they give no P2, P3, P4, P5, P6 or G1 consent.
 
-**The method for reading runc's version on the VPS** (OD-4, E0a-07). **PROPOSED, 2026-12-25: not accepted
-for execution, and not carried out.** The owner accepted the direction and asked for the corrections
-included here, but has not accepted these exact commands. Neither recording the method nor merging the
-change that records it is P4 consent. No reading of runc on the VPS is authorized now. E0a-07 stays OPEN
-until the evidence has been obtained and evaluated.
+**The method for reading runc's version on the VPS** (OD-4, E0a-07). **ACCEPTED by the owner on 2026-12-25;
+not carried out yet.** Two separate decisions of that day:
+
+- *The method.* The owner accepted RC-0 to RC-3 for OD-4 and E0a-07: exactly the commands and the evaluation
+  criteria below, as they stand on `master` at `88f3035b004bd4e5d0b24e05cfda2246ed7a8cbb`, the merge of
+  PR #228 (this plan's blob `8b088d1612e17cceba3994adfcbe046e83d86d55`). The change that records the
+  acceptance alters none of them. The limits on what the readings show are part of the accepted method.
+- *The session.* The owner gave P4 consent for one session with these commands only. Its scope is in §7.1.
+
+Neither decision closes E0a-07 or accepts a version of runc. E0a-07 stays OPEN until the session has been
+carried out, its evidence has been evaluated, and the owner has separately accepted the version read as
+the baseline. OD-4's comparison with the version in WSL stays required.
 
 *Conditions.*
 
