@@ -1432,7 +1432,8 @@ criterion 6 · **BLOCKED** (dependency)
   Left out: `docker run --mount`, which production does not use; the long syntax of `volumes:`, which also
   creates the path by default; and restart policies, which do not bear on creating it.
 - *Environment.*
-  - A native Linux Engine 29.8.2 with Compose 5.6.0, in the existing distribution `nimuairy-e3`. Docker
+  - A native Linux Engine 29.8.2 with Compose 5.6.0 and runc 1.5.1, commit `v1.5.1-0-g8f2685a4`, in the
+    existing distribution `nimuairy-e3`. Docker
     Desktop is off and the existing Ubuntu distribution stopped, as in E3 mode 3. The limits of §9.6 hold.
   - No PostgreSQL image and no registry: a local diagnostic image, made as set out under "The diagnostic
     image" below.
@@ -1627,6 +1628,12 @@ criterion 6 · **BLOCKED** (dependency)
      rec 0 same 29.8.2 docker version -f '{{.Client.Version}}'
      rec 0 same 29.8.2 docker version -f '{{.Server.Version}}'
      rec 0 same 'Docker Compose version v5.6.0' docker compose version
+     # runc: the Engine's default runtime, what the Engine reads from it, and the binary in PATH
+     rec 0 same runc docker info -f '{{.DefaultRuntime}}'
+     rec 0 same '1.5.1 v1.5.1-0-g8f2685a4' docker version -f \
+       '{{range .Server.Components}}{{if eq .Name "runc"}}{{.Version}} {{index .Details "GitCommit"}}{{end}}{{end}}'
+     rec 0 same 'runc version 1.5.1 commit: v1.5.1-0-g8f2685a4' \
+       bash -c 'set -o pipefail; env -u XDG_RUNTIME_DIR runc --version | sed -n 1,2p | paste -sd" "'
      rec 0 docker info -f '{{.Driver}} {{json .DriverStatus}} {{.OperatingSystem}}'
      rec 0 inv "$E/before.txt"
      rec 1 grep pv09 "$E/before.txt"
@@ -1640,6 +1647,7 @@ criterion 6 · **BLOCKED** (dependency)
   | Variables `DOCKER_*`, `COMPOSE_*` | None; only names would be printed | 1 of `grep` | STOP, also if the names cannot be listed (2) |
   | Service, context | `active`; `default` | 0 of `same` | STOP |
   | Client, server, Compose | 29.8.2, 29.8.2, v5.6.0 | 0 of `same` | STOP |
+  | runc: default runtime; version and commit from the Engine, and from the binary in `PATH` | `runc`; twice 1.5.1 and `v1.5.1-0-g8f2685a4` | 0 of `same` | STOP, also if a reading is missing or the two contradict each other |
   | `docker info`, packages, kernel | Recorded, not compared | 0 | STOP: the record would be incomplete |
   | Inventory | Complete | 0 of `inv` | STOP |
   | `pv09` in the inventory | None | 1 of `grep` | STOP, also if the file cannot be read (2) |
@@ -1651,6 +1659,10 @@ criterion 6 · **BLOCKED** (dependency)
   After such a STOP the case is NOT RUN, not INCONCLUSIVE. INCONCLUSIVE is a result of a case that ran and
   cannot be read. A FAIL of T1 or T2 is a result too and stops nothing by itself. After a STOP the owner decides
   whether anything follows.
+
+  *A STOP for runc* is reported to the owner with the readings. The operator updates, installs and repairs
+  nothing, and does not judge another version to be conforming. The two readings do not prove that the Engine
+  runs the file in `PATH` (§9.6, RC-3); equal values are the condition, not that proof.
 - *The diagnostic image.* The operator chooses no other binary, package, image or way to build it.
   - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`, as already installed in
     `nimuairy-e3`. Whether it is installed there was not checked. Nothing is installed for this test.
@@ -1976,7 +1988,7 @@ criterion 6 · **BLOCKED** (dependency)
     mount. Any other cause makes the case INCONCLUSIVE.
   - "Does not exist" needs `stat`'s explicit message, which `look` reports as 3. Any other error is no such
     observation.
-- *Evidence.* The versions of Engine, Compose, their packages and the kernel; the image store; the records of the
+- *Evidence.* The versions of Engine, Compose, runc, their packages and the kernel; the image store; the records of the
   diagnostic image; the Compose files; every command with its UTC time, full output and exit status; the
   resources before and after; the Windows checks with the commit of the checkout; `SHA256SUMS`. It is kept
   outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
@@ -2044,7 +2056,8 @@ criterion 6 · **BLOCKED** (dependency)
   container, T2 starts an existing one. If they differ, both are kept and reported as two separate results,
   without a common result for the pair. If one has not run, it is NOT RUN and is not inferred from the
   other.
-- *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing Ubuntu
+- *STOP.* One of the STOPs of the diagnostic image; a version differs, or runc's version or commit
+  cannot be read reliably; Docker Desktop or the existing Ubuntu
   distribution runs; `pv09-*` resources or `~/pv09` exist before the start; a Compose file's SHA-256 does not
   match, the file changed after that check, or `config -q` fails; a control does not give PASS;
   a command ends with a code that `rec` does not allow, or its log is incomplete; something changes outside `~/pv09` and the run's own Docker resources; an
@@ -2200,8 +2213,10 @@ criterion 6 · **BLOCKED** (dependency)
     appears in another way, such as an operator's mistake or another mount.
 - *The owner's decisions of 2026-12-26 for PV-09 only:* it may run before Stage A, although it belongs to E2;
   and `nimuairy-e3`, accepted as single-use for E3 mode 3, may be used once more. E2's other items and its
-  conditions stay as they are.
-- *Still needed before it runs:* an impact assessment since the last E0a (§6), and a P2 consent for one run.
+  conditions stay as they are. The baseline for runc that the owner accepted from the VPS on 2026-12-25
+  (§9.6, OD-4) applies to PV-09 too. Conformity is given only by equal version and commit in the check above.
+- *Still needed before it runs:* a new E0a at the merge commit of the change that added the check of runc,
+  accepted by the owner (§6, the impact assessment after PR #233), and a P2 consent for one run.
 
 **PV-10 · Secrets outside Git and artifacts** · §4.1 lines 92-93 · **BLOCKED** (dependency)
 - *Today.* Nothing in the repository protects a root `secrets/` directory: `.gitignore` does not
@@ -3652,6 +3667,39 @@ commit was `c23b88b`, and it is the reason for that audit.
   starts no stage, and changes no status, criterion or gate.
 - **The impact of this record.** The change that adds this assessment and the audit at `3a9fe70` is a
   difference after the audited commit. It is assessed before E3 mode 3 starts, as set out above.
+
+**Impact assessment of 2026-12-26 after PR #233, for PV-09.** It applies the rules above to the start of PV-09
+only (§5.4). It is not a new E0a.
+
+- **The commits.** The latest audited commit: `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`, the merge of PR #230.
+  The commit assessed: `935439c60b359b5633bbe810a3e477791b8347c8`, the merge of PR #233, equal to
+  `origin/master` after a fetch, with a clean working tree.
+- **The differences covered.** `git diff --name-status` lists one modified file, this plan, and
+  `git diff --check` exits 0. By merge:
+
+  | PR | What it changes | Effect on PV-09 |
+  |---|---|---|
+  | #231 | The record of the audit at `3a9fe70`, of the decisions on its findings and of the impact assessment after PR #230 | None |
+  | #232 | The results of E3 mode 3, statuses in §5.1 and §4, the used consents in §7.1, and runc's conformity for that run in OD-4 | Indirect: it describes the environment that PV-09 uses again |
+  | #233 | The design of PV-09, and the owner's decisions that it may run before Stage A and in `nimuairy-e3` | Direct: it sets the conditions of the test |
+
+- **Unchanged:** the contract, the runbook of E3 mode 3, the E7a runbook and its harness, the code, the Compose
+  files and the workflows; in this plan §7.3 and §8.
+- **Its result: NEW E0a REQUIRED.** PV-09 relies on conditions that did not exist at the audited commit.
+- **A gap found with it.** The design named no version of runc and did not read it. The owner had accepted
+  runc's conformity in WSL only for the run of 2026-12-26, and packages in the distribution may have changed
+  since.
+- **The owner's decision,** of 2026-12-26. The owner accepted this assessment with its result, noting its
+  limited independence. The baseline for runc accepted from the VPS on 2026-12-25, version `1.5.1` and commit
+  `v1.5.1-0-g8f2685a4`, applies to PV-09. The check before PV-09 reads both values. No reliable reading, or any
+  difference, is a STOP and a report to the owner; the environment is neither updated nor repaired as part
+  of the check. The new E0a must be made and accepted before the test.
+- **Who made it.** Claude Code (Claude Opus 5.6), in the owner's session, with read-only `git` commands. It also
+  prepared the changes assessed, so its independence is limited.
+- **What it does not do.** It covers no other stage. It gives no consent or permission, P2 to P6 included,
+  starts no stage, and changes no status, criterion or gate.
+- **The impact of this record.** The change that adds this record and the check of runc is a difference after
+  the audited commit too. The new E0a is made at its merge commit.
 
 **E8 has two instances:** E8a before implementation, and E8b before Stage B.
 
