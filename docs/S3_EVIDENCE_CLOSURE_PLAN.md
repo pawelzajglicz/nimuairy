@@ -1668,7 +1668,36 @@ criterion 6 · **BLOCKED** (dependency)
      rec 0 same '5.6.0-1~ubuntu.24.04~noble' dpkg-query -W -f '${Version}' docker-compose-plugin
      rec 0 same '2.3.6-1~ubuntu.24.04~noble' dpkg-query -W -f '${Version}' containerd.io
      # Windows: automount and interop off in the configuration; no drive mounted; no Windows path
-     rec 0 same 2 grep -c '^enabled=false$' /etc/wsl.conf
+     wsl_conf() { # <file>: 0 only if [automount] and [interop] occur once each, each with one enabled=false
+       awk '
+         function bad(why) { print "line " NR ": " why; failed = 1 }
+         /[^\t -~]/ { bad("a character other than printable ASCII"); next }
+         /^[ \t]*(#.*)?$/ { next }
+         /^\[[A-Za-z0-9_-]+\]$/ {
+           name = substr($0, 2, length($0) - 2); section = tolower(name); sections[section]++
+           if ((section == "automount" || section == "interop") && name != section) bad("section not in lower case")
+           next
+         }
+         /^[A-Za-z][A-Za-z0-9_-]*=[^\\"]*$/ {
+           if (section == "") bad("a setting outside a section")
+           key = substr($0, 1, index($0, "=") - 1)
+           if (tolower(key) == "enabled" && (section == "automount" || section == "interop")) {
+             settings[section]++
+             if ($0 != "enabled=false") bad("not exactly enabled=false in " section)
+           }
+           next
+         }
+         { bad("syntax that this check does not accept") }
+         END {
+           n = split("automount interop", want, " ")
+           for (i = 1; i <= n; i++) {
+             print want[i] ": sections " sections[want[i]] + 0 ", enabled " settings[want[i]] + 0
+             if (sections[want[i]] != 1 || settings[want[i]] != 1) failed = 1
+           }
+           exit failed + 0
+         }' "$1"
+     }
+     rec 0 wsl_conf /etc/wsl.conf
      rec 0 same 0 awk '$2 ~ /^\/mnt\/[a-z]$/ { n++ } END { print n + 0 }' /proc/mounts
      rec 1 bash -c 'grep -F /mnt/ <<<"$PATH"'
      rec 1 bash -c 'n=$(compgen -e) && [ -n "$n" ] || exit 2; grep -E "^(DOCKER|COMPOSE)_" <<<"$n"'
@@ -1700,7 +1729,7 @@ criterion 6 · **BLOCKED** (dependency)
   | runc: default runtime; version and commit from the Engine, and from the binary in `PATH` | `runc`; twice 1.5.1 and `v1.5.1-0-g8f2685a4` | 0 of `same` | STOP, also if a reading is missing or the two contradict each other |
   | The four Docker packages | The versions of E3 mode 3's preflight (§6) | 0 of `same` | STOP |
   | Image store and snapshotter | containerd, `overlayfs` | 0 of `same` | STOP |
-  | Automount and interop | Off in `wsl.conf`; no Windows drive mounted | 0 of `same` | STOP |
+  | Automount and interop | `[automount]` and `[interop]` once each, each with exactly one `enabled=false`; no Windows drive mounted | 0 of `wsl_conf`; 0 of `same` | STOP, also if the file cannot be read or its syntax is not clear |
   | Windows paths in `PATH` | None | 1 of `grep` | STOP |
   | User, kernel, distribution | Recorded, not compared | 0 | STOP: the record would be incomplete |
   | Inventory | Complete | 0 of `inv` | STOP |
@@ -1713,6 +1742,12 @@ criterion 6 · **BLOCKED** (dependency)
   After such a STOP the case is NOT RUN, not INCONCLUSIVE. INCONCLUSIVE is a result of a case that ran and
   cannot be read. A FAIL of T1 or T2 is a result too and stops nothing by itself. After a STOP the owner decides
   whether anything follows.
+
+  *`wsl_conf`* accepts only a plain form of the file: comments with `#`, sections, and `name=value` without spaces
+  around `=`, quotes or a backslash. WSL itself reads more: names in any case, quotes, continued lines, and the
+  first of two equal settings [SOURCE] (`microsoft/WSL`, `src/shared/configfile/configfile.cpp`). Such a file is a
+  STOP and not interpreted. The check prints line numbers, reasons and counts, never the file's lines. It changes
+  nothing. It shows what is configured; the readings of the mounts and of `PATH` show the running state.
 
   *A STOP for runc* is reported to the owner with the readings. The operator updates, installs and repairs
   nothing, and does not judge another version to be conforming. The two readings do not prove that the Engine
