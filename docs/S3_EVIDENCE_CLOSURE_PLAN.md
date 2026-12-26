@@ -1570,6 +1570,12 @@ criterion 6 · **BLOCKED** (dependency)
        rm -f "$tmp"
        return "$rc"
      }
+     compose_state() { # content, inode and change times of the five copies
+       (cd "$E" && sha256sum k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml &&
+         stat -c '%n %F mode=%a inode=%i mtime=%y ctime=%z' k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml)
+     }
+     keep_state() { compose_state >"$E/compose-state.txt" && cat "$E/compose-state.txt"; }
+     unchanged() { [ -s "$E/compose-state.txt" ] && same "$(cat "$E/compose-state.txt")" compose_state; }
      seal() { # <folder>: SHA256SUMS of its .txt and .yaml files. It exists afterwards only if it verifies
        local f files=() sums=$1/SHA256SUMS
        if [ -e "$sums" ]; then echo 'NOT SEALED AGAIN: SHA256SUMS exists already'; return 1; fi
@@ -1637,7 +1643,8 @@ criterion 6 · **BLOCKED** (dependency)
   | `docker info`, packages, kernel | Recorded, not compared | 0 | STOP: the record would be incomplete |
   | Inventory | Complete | 0 of `inv` | STOP |
   | `pv09` in the inventory | None | 1 of `grep` | STOP, also if the file cannot be read (2) |
-  | SHA-256 of the Compose files | Five times `OK` | 0 of `sha256sum -c` | STOP |
+  | SHA-256 of the Compose files in `evidence` | Five times `OK` | 0 of `sha256sum -c` | STOP |
+  | The same files since that check | No difference | 0 of `unchanged` | STOP |
   | `docker compose config -q` | No error | 0 | STOP: an invalid file is no observation about mounts |
   | The source path before `up` | There for K1, K2 and T2; missing for K3 and T1 | 0; 3 of `look` | STOP |
 
@@ -1835,16 +1842,28 @@ criterion 6 · **BLOCKED** (dependency)
     pv09_secret:
       file: ./src/t2/secret
   EOF
-  rec 0 sha256sum -c <<'EOF'
+  rec 0 cp k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml "$E"
+  rec 0 chmod 0444 "$E/k1.yaml" "$E/k2.yaml" "$E/k3.yaml" "$E/t1.yaml" "$E/t2.yaml"
+  rec 0 keep_state
+  rec 0 bash -c 'cd "$1" && sha256sum -c' _ "$E" <<'EOF'
   91ce8abe0203aa704aa591831221af13e8900ad7f08607813acb58c769ec0f4c  k1.yaml
   356caee32c5764bf3649b62d3cc5806de604b62eadcd8e276137c02bb4d1a037  k2.yaml
   70aeafc735cc4d07e8506c4c59c984c52d2323e12661fd0512a1b5f4db8d0c8f  k3.yaml
   98fff331bb16a581a1096a725c39917cfad5e7e111ba4dd72a134fd662619b2c  t1.yaml
   63be387bb2b5cb9bf300e0c001c9d6953fe5c3247b8c0ec1ef747b58250c8048  t2.yaml
   EOF
-  rec 0 cp k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml "$E"
+  rec 0 unchanged
   ```
 
+  - *Only the copies in `evidence` are used.* The checksums are those of the copies, and from here on every
+    Compose command reads `$E/<case>.yaml`. The files in `~/pv09` served only to make the copies.
+  - `--project-directory ~/pv09` goes with them. Without it Compose would look for `./src/...` beside the
+    copy, in `evidence`, and every source would be missing. With it the paths mean what they meant before,
+    and the files stay as they are.
+  - *A later change does not go unnoticed.* The copies are read-only. `unchanged` compares their content,
+    inode and change times with those kept at the check, so it also finds a file that was changed and changed
+    back. It runs before `config -q`, before `up`, after each case and before sealing. A difference is a
+    STOP. If it is found after `up`, the case is INCONCLUSIVE: which file Compose read is then not certain.
   - Every line of `sha256sum -c` must say `OK`. If the blocks are copied from the Markdown source, the two
     leading spaces of each line are removed first.
   - The files of K1, K2, T1 and T2 differ only in the container's name and the source path. K3 differs from
@@ -1884,10 +1903,13 @@ criterion 6 · **BLOCKED** (dependency)
   }
   try() { # <case> <look before: 0 there, 3 missing>
     ID=$1; C=pv09-$1; SRC=~/pv09/src/$1/secret; LOG=$E/$1.txt; UP=
-    rec 0 docker compose -p "$C" -f "$ID.yaml" config -q
+    rec 0 unchanged
+    rec 0 docker compose -p "$C" --project-directory ~/pv09 -f "$E/$ID.yaml" config -q
     rec "$2" look "$SRC"
-    rec any docker compose -p "$C" -f "$ID.yaml" up -d --pull never; UP=$RC
+    rec 0 unchanged
+    rec any docker compose -p "$C" --project-directory ~/pv09 -f "$E/$ID.yaml" up -d --pull never; UP=$RC
     observe
+    rec 0 unchanged
   }
   ran() { # <exit> <line>: 0 only if `up` gave 0 and the probe of our image ended so, with this one line
     [ "$UP" = 0 ] &&
@@ -1972,6 +1994,7 @@ criterion 6 · **BLOCKED** (dependency)
        rec 0 same '' comm -23 "$E/before.txt" "$E/after.txt"    # gone since the start: nothing
        rec 0 comm -13 "$E/before.txt" "$E/after.txt"            # new since the start
      fi
+     if [ -e "$E/compose-state.txt" ]; then rec 0 unchanged; fi    # the Compose files are still those of the check
      ```
 
   2. *The proposed results.* The operator replaces each `...` by PASS, FAIL, INCONCLUSIVE or NOT RUN and one
@@ -2023,8 +2046,8 @@ criterion 6 · **BLOCKED** (dependency)
   other.
 - *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing Ubuntu
   distribution runs; `pv09-*` resources or `~/pv09` exist before the start; a Compose file's SHA-256 does not
-  match, or `config -q` fails; a control does not give PASS; a command ends with a code that `rec` does not
-  allow, or its log is incomplete; something changes outside `~/pv09` and the run's own Docker resources; an
+  match, the file changed after that check, or `config -q` fails; a control does not give PASS;
+  a command ends with a code that `rec` does not allow, or its log is incomplete; something changes outside `~/pv09` and the run's own Docker resources; an
   interruption. The operator records a STOP that no command can see, such as an unexpected change, with
   `stop '<reason>'`. A FAIL of T1 or T2 is recorded and goes to the owner; it is no STOP
   by itself. Nothing is repeated automatically. After an interruption the state
@@ -2063,9 +2086,14 @@ criterion 6 · **BLOCKED** (dependency)
      last line of `Save evidence`:
 
      ```bash
+     recorded_id() { # prints the recorded image ID, only if the file holds exactly one whole ID
+       local id
+       [ -f "$E/image-id.txt" ] && id=$(cat "$E/image-id.txt") &&
+         [[ $id =~ ^sha256:[0-9a-f]{64}$ ]] && printf '%s\n' "$id"
+     }
      sort_new() {
-       local img=
-       if [ -e "$E/image-id.txt" ]; then img=$(cat "$E/image-id.txt") || return 1; fi
+       local img
+       img=$(recorded_id) || img=    # without a valid ID no image counts as PV-09's own
        comm -13 "$E/before.txt" "$X/now.txt" >"$X/new.txt" &&
          awk -v img="$img" '
            ($1 == "container" && $3 ~ /^pv09-(k1|k2|k3|t1|t2)$/) ||
@@ -2084,12 +2112,32 @@ criterion 6 · **BLOCKED** (dependency)
      An unexpected resource is not removed. It is reported, and the owner decides. PV-09's own may still be
      removed.
   3. *Removing PV-09's own,* by the entries of `own.txt` only. There is no `prune` and no force. A refusal is
-     recorded and reported; it does not stop the cleanup, and step 5 finds what is left:
+     recorded and reported; it does not stop the cleanup, and step 5 finds what is left. The image is removed by
+     its full ID, never by its tag:
 
      ```bash
+     remove_image() { # only the recorded image, and only while the tag still names it
+       local want now
+       if ! want=$(recorded_id); then echo 'IMAGE KEPT: no valid recorded ID'; return 1; fi
+       if ! now=$(docker image inspect -f '{{.Id}} {{json .RepoTags}}' pv09-diag:1); then
+         echo 'IMAGE KEPT: the tag is missing or cannot be read'; return 1
+       fi
+       echo "recorded: $want"; echo "now: $now"
+       if [ "${now%% *}" != "$want" ]; then echo 'IMAGE KEPT: the tag names another image'; return 1; fi
+       if [ "$now" != "$want [\"pv09-diag:1\"]" ]; then echo 'IMAGE KEPT: it has other tags too'; return 1; fi
+       if ! grep -qxF "image $want pv09-diag:1" "$X/own.txt"; then
+         echo 'IMAGE KEPT: it is not among the new resources of PV-09'; return 1
+       fi
+       docker image rm "$want" || { echo 'IMAGE KEPT: the removal was refused'; return 1; }
+     }
      if [ -s "$X/containers.txt" ]; then rec any xargs -a "$X/containers.txt" docker container rm; fi
-     if [ -e "$X/own.txt" ] && grep -q '^image ' "$X/own.txt"; then rec any docker image rm pv09-diag:1; fi
+     if [ -e "$E/before.txt" ]; then rec any remove_image; fi
      ```
+
+     After `IMAGE KEPT` nothing more is done to any image. The reason is in the record and goes to the owner; nothing is tagged
+     again and nothing is tried another way. The check for other tags is there because the Engine may remove
+     every tag of an image that is removed by its ID [SOURCE] (`daemon/containerd/image_delete.go`). If the run
+     stopped before the image was made, `IMAGE KEPT: no valid recorded ID` is expected.
 
   4. *Removing the test files,* each by its name and only if it exists. No removal is recursive, and `rmdir`
      removes only an empty directory. An unexpected file therefore stays, and step 5 finds it:
