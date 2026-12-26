@@ -1439,69 +1439,211 @@ criterion 6 · **BLOCKED** (dependency)
   - A folder of its own, `~/pv09`, whose source folders have mode `0700`; projects and containers named
     `pv09-*`; `network_mode: none`, `restart: "no"`, no port and no volume.
   - The file holds the text `not-a-secret`. No real secret is used.
-- *Recording,* the same for every step. Each command runs through `rec`, which keeps its UTC time, its text, its
-  full output and its exit status.
-  1. *Windows,* first. The folder must be new. `Win` is run and kept again before K1, after T2 and at the end.
-     Only `nimuairy-e3` may be `Running`, and the number of Docker processes must be 0:
+- *Recording and stopping,* the same for every step. Each command runs through `rec`, which keeps its UTC time,
+  its text, its full output and its exit status, and enforces the STOPs.
+  1. *Windows.* In every new PowerShell window, before anything else. This only defines, and changes nothing:
 
      ```powershell
-     $env:WSL_UTF8 = 1
+     $env:WSL_UTF8 = '1'
      $T = "$env:USERPROFILE\Documents\Nimuairy\PV-09"
-     New-Item -ItemType Directory $T -ErrorAction Stop
-     function Win {
-       (Get-Date).ToUniversalTime().ToString('o')
-       wsl --list --verbose
-       "Docker processes: $(@(Get-Process | Where-Object { $_.Name -match 'docker' }).Count)"
+     function Win { # records the state of WSL and Docker Desktop; the last line is OK or STOP
+       $ErrorActionPreference = 'Stop'
+       try {
+         $list = @(wsl --list --verbose | Where-Object { $_.Trim() }); $code = $LASTEXITCODE
+         $docker = @(Get-Process | Where-Object { $_.Name -match 'docker' }).Count
+         $rows = @($list | ForEach-Object {
+           if ($_ -match '^\s*\*?\s*(\S+)\s+(\S+)\s+\d+\s*$') { [pscustomobject]@{ Name = $Matches[1]; State = $Matches[2] } }
+         })
+         $ours = @($rows | Where-Object { $_.Name -eq 'nimuairy-e3' })
+         $busy = @($rows | Where-Object { $_.Name -ne 'nimuairy-e3' -and $_.State -ne 'Stopped' })
+         $ok = $code -eq 0 -and $rows.Count -eq $list.Count - 1 -and $ours.Count -eq 1 -and $busy.Count -eq 0 -and $docker -eq 0
+         $out = @((Get-Date).ToUniversalTime().ToString('o')) + $list + "Docker processes: $docker"
+         $out += if ($ok) { 'OK' } else { 'STOP' }
+         $out | Add-Content "$T\windows.txt"
+         $out
+       } catch { "STOP: $_" }
      }
-     Win | Tee-Object -Append "$T\windows.txt"
-     git -C "$env:USERPROFILE\projects\nimuairy" rev-parse HEAD | Tee-Object -Append "$T\windows.txt"
+     function Save($name) { # copies evidence or cleanup and checks the copy; the last line is OK or STOP
+       $ErrorActionPreference = 'Stop'
+       try {
+         if ($name -notin 'evidence', 'cleanup') { throw 'only evidence or cleanup is copied' }
+         if (-not (Test-Path $T -PathType Container)) { throw "$T does not exist" }
+         $from = "\\wsl.localhost\nimuairy-e3\home\usere3\pv09\$name"; $to = "$T\$name"
+         if (-not (Test-Path "$from\SHA256SUMS")) { throw "$name is not sealed" }
+         if (Test-Path $to) { throw "$to exists already; nothing is overwritten" }
+         Copy-Item -Recurse $from $to
+         $bad = 0
+         if ((Get-FileHash "$from\SHA256SUMS").Hash -ne (Get-FileHash "$to\SHA256SUMS").Hash) { $bad++; 'DIFFERENT: SHA256SUMS' }
+         $lines = @(Get-Content "$to\SHA256SUMS")
+         foreach ($line in $lines) {
+           if ($line -notmatch '^([0-9a-f]{64}) [ *]([^\\/]+)$') { throw "unreadable line: $line" }
+           $hash = $Matches[1]; $file = $Matches[2]
+           if ((Get-FileHash "$to\$file" -Algorithm SHA256).Hash -ne $hash) { $bad++; "DIFFERENT: $file" }
+         }
+         $files = @(Get-ChildItem $to -Recurse -Force -File | Where-Object { $_.Name -ne 'SHA256SUMS' }).Count
+         "${name}: $($lines.Count) listed, $bad different, $files files"
+         if ($lines.Count -gt 0 -and $bad -eq 0 -and $files -eq $lines.Count) { 'OK' } else { 'STOP' }
+       } catch { "STOP: $_" }
+     }
      ```
 
-  2. *The folder,* once, in `nimuairy-e3`. If `mkdir` reports that it exists: STOP:
+     Once, at the start of the run. A target folder that exists already is a STOP:
+
+     ```powershell
+     if (Test-Path $T) { "STOP: $T exists already" } else {
+       New-Item -ItemType Directory $T | Out-Null
+       git -C "$env:USERPROFILE\projects\nimuairy" rev-parse HEAD | Add-Content "$T\windows.txt"
+       if ($LASTEXITCODE -eq 0) { Win } else { 'STOP: the commit could not be read' }
+     }
+     ```
+
+     `Win` says `OK` only if every distribution but `nimuairy-e3` is `Stopped`, no Docker process runs, and
+     the record was written. It runs again before K1, after T2 and at the end. Its last line goes into the
+     next `bash` block in place of `<Win>`. Any other word there, or a forgotten one, is a STOP.
+  2. *The folder,* once, in `nimuairy-e3`:
 
      ```bash
-     mkdir -m 0700 ~/pv09 && mkdir -m 0700 ~/pv09/evidence
+     mkdir -m 0700 ~/pv09 && mkdir -m 0700 ~/pv09/evidence && date -u +%FT%TZ > ~/pv09/evidence/created.txt ||
+       { HALT=1; echo 'STOP: ~/pv09 exists already or cannot be made'; }
      ```
+
+     Step 3 follows in the same shell. After this STOP `rec` there refuses every command, and nothing is written
+     into a folder that was there before.
 
   3. *In every new shell,* before anything else:
 
      ```bash
-     cd ~/pv09; export LC_ALL=C; E=~/pv09/evidence
-     rec() { # <command...>: time, command, output and exit status, on screen and in $LOG
-       { printf '%s $' "$(date -u +%FT%TZ)"; printf ' %q' "$@"; echo
-         "$@"; printf 'exit=%s\n' "$?"; } 2>&1 | tee -a "$LOG"
+     export LC_ALL=C; E=~/pv09/evidence; X=~/pv09/cleanup; PHASE=${PHASE:-test}; HALT=${HALT:-}
+     stop() { # <reason>: halts this shell and, through the file, every later one
+       local line file=$E/stop.txt
+       HALT=1; line="$(date -u +%FT%TZ) STOP: $*"; echo "$line"
+       if [ "$PHASE" = cleanup ]; then file=$X/stop.txt
+       elif [ -e "$E/SHA256SUMS" ]; then echo 'the evidence is sealed: note this STOP elsewhere'; return; fi
+       { echo "$line" >>"$file"; } 2>/dev/null || echo "$file cannot be written: open no other shell"
+     }
+     may_run() {
+       case $PHASE in
+         test) [ -z "$HALT" ] && [ ! -e "$E/stop.txt" ] && [ ! -e "$E/SHA256SUMS" ] ;;
+         save) [ ! -e "$E/SHA256SUMS" ] ;;
+         cleanup) [ -z "$HALT" ] && [ ! -e "$X/stop.txt" ] && [ ! -e "$X/SHA256SUMS" ] ;;
+         *) false ;;
+       esac
+     }
+     rec() { # <allowed exit codes, as 0 or 0,3, or any> <command...>
+       local want=$1 st
+       shift; RC=
+       if ! may_run; then echo "NOT RUN: $*"; return 125; fi
+       if ! { : >>"$LOG"; } 2>/dev/null; then stop "the log '$LOG' cannot be written; not run: $*"; return 125; fi
+       (
+         printf '%s $' "$(date -u +%FT%TZ)"; printf ' %q' "$@"; echo
+         "$@"; rc=$?
+         printf 'exit=%s (allowed: %s)\n' "$rc" "$want"
+         exit "$rc"
+       ) 2>&1 | tee -a "$LOG"
+       st=("${PIPESTATUS[@]}"); RC=${st[0]}
+       if [ "${st[1]}" != 0 ]; then stop "the log is incomplete; the command's exit was $RC: $*"; return 125; fi
+       if [ "$want" != any ] && [[ ",$want," != *",$RC,"* ]]; then stop "exit $RC, allowed $want: $*"; fi
+       return "$RC"
+     }
+     put() { cat >"$1"; } # <file>: writes its standard input there
+     same() { # <text> <command...>: 0 only if the command exits 0 and its output is exactly the text
+       local want=$1 out rc
+       shift; out=$("$@" 2>&1); rc=$?
+       printf '%s\n' "$out"
+       [ "$rc" = 0 ] && [ "$out" = "$want" ]
+     }
+     look() { # <path>: 0 it exists; 3 stat says that it does not exist; 4 any other error
+       local out
+       if out=$(stat -c '%F mode=%a uid=%u inode=%i' "$1" 2>&1); then echo "$out"; return 0; fi
+       echo "$out"
+       case $out in *': No such file or directory') return 3 ;; *) return 4 ;; esac
      }
      inv() { # <file>: containers, volumes, user-defined networks and images, one per line
+       local tmp=~/pv09/inv.tmp rc=0
        {
          docker container ls -a --no-trunc --format 'container {{.ID}} {{.Names}}' &&
            docker volume ls --format 'volume {{.Name}}' &&
            docker network ls --no-trunc --filter type=custom --format 'network {{.ID}} {{.Name}}' &&
            docker image ls -a --no-trunc --format 'image {{.ID}} {{.Repository}}:{{.Tag}}'
-       } >"$1.raw" && sort -u "$1.raw" >"$1" && rm "$1.raw" && echo "$1: $(wc -l <"$1") lines" ||
-         { echo 'the inventory is incomplete: STOP'; return 1; }
+       } >"$tmp" && sort -u "$tmp" >"$1" && echo "$1: $(wc -l <"$1") lines" || rc=1
+       if [ "$rc" != 0 ]; then rm -f "$1"; echo 'the inventory is incomplete'; fi
+       rm -f "$tmp"
+       return "$rc"
      }
+     seal() { # <folder>: SHA256SUMS of its .txt and .yaml files. It exists afterwards only if it verifies
+       local f files=() sums=$1/SHA256SUMS
+       if [ -e "$sums" ]; then echo 'NOT SEALED AGAIN: SHA256SUMS exists already'; return 1; fi
+       for f in "$1"/*.txt "$1"/*.yaml; do
+         if [ -f "$f" ]; then files+=("${f##*/}"); fi
+       done
+       if [ "${#files[@]}" = 0 ]; then echo 'NOT SEALED: there is no file to list'; return 1; fi
+       if [ "$(find "$1" -mindepth 1 | wc -l)" != "${#files[@]}" ]; then
+         echo 'NOT SEALED: the folder holds something other than .txt and .yaml files'; ls -lA "$1"; return 1
+       fi
+       if (cd "$1" && sha256sum -- "${files[@]}" >~/pv09/sums.tmp && sha256sum -c ~/pv09/sums.tmp) &&
+         mv ~/pv09/sums.tmp "$sums"; then echo "SEALED: ${#files[@]} files"; return 0; fi
+       rm -f ~/pv09/sums.tmp; echo 'NOT SEALED: the checksums could not be made or do not verify'; return 1
+     }
+     cd ~/pv09 && [ -e "$E/created.txt" ] || stop 'the folder of this run is missing'
+     if [ -z "${PV09:-}" ] && [ -e "$E/start.txt" ] && [ ! -e "$E/SHA256SUMS" ]; then
+       stop 'a new shell after the test had begun: an interruption'
+     fi
+     PV09=1
      ```
 
-  4. *The state before the test:*
+  4. *How `rec` stops the run.* Its first argument names the exit codes that are allowed:
+
+     | First argument | Meaning | Any other code |
+     |---|---|---|
+     | `0` | The command must succeed | STOP |
+     | `1` or `3` | This non-zero code is the expected result, such as "no match" of `grep` or "does not exist" of `look` | STOP; 0 too, and an error of `grep` (2) |
+     | `any` | The code is an observation. It is recorded and interpreted by the text at the step | None |
+
+     - `rec` returns the command's own code and keeps it in `RC`. It returns 125, and never 0, if the command
+       was not run or its log could not be written completely. `RC` is empty if the command was not run.
+     - A STOP is written to `evidence/stop.txt`. From then on `rec` refuses every command of the test, in this
+       shell and in a new one, and says `NOT RUN`. Only "Saving the evidence" still works. Going on with the
+       test needs the owner's decision.
+     - A command reads its standard input through `rec` as it would without it.
+     - There is no `set -e`: it would also end the shell at the codes that are expected.
+  5. *The state before the test:*
 
      ```bash
      LOG=$E/start.txt
-     rec id
-     rec uname -a
-     rec grep PRETTY_NAME /etc/os-release
-     rec dpkg-query -W docker-ce docker-ce-cli docker-compose-plugin containerd.io
-     rec systemctl is-active docker
-     rec docker context show
-     rec bash -c 'compgen -e | grep -E "^(DOCKER|COMPOSE)_"'    # names only; none, so exit 1
-     rec docker version
-     rec docker compose version
-     rec docker info -f '{{.Driver}} {{json .DriverStatus}} {{.OperatingSystem}}'
-     rec inv "$E/before.txt"
-     rec grep pv09 "$E/before.txt"                              # none, so exit 1
+     rec 0 test '<Win>' = OK
+     rec 0 id
+     rec 0 uname -a
+     rec 0 grep PRETTY_NAME /etc/os-release
+     rec 0 dpkg-query -W docker-ce docker-ce-cli docker-compose-plugin containerd.io
+     rec 1 bash -c 'n=$(compgen -e) && [ -n "$n" ] || exit 2; grep -E "^(DOCKER|COMPOSE)_" <<<"$n"'
+     rec 0 same active systemctl is-active docker
+     rec 0 same default docker context show
+     rec 0 same 29.8.2 docker version -f '{{.Client.Version}}'
+     rec 0 same 29.8.2 docker version -f '{{.Server.Version}}'
+     rec 0 same 'Docker Compose version v5.6.0' docker compose version
+     rec 0 docker info -f '{{.Driver}} {{json .DriverStatus}} {{.OperatingSystem}}'
+     rec 0 inv "$E/before.txt"
+     rec 1 grep pv09 "$E/before.txt"
      ```
 
-     Engine and client must say 29.8.2, Compose 5.6.0, the service `active` and the context `default`.
-     Anything else, or a name that starts with `DOCKER_` or `COMPOSE_`: STOP.
+- *The checks before a case.* Each of them stops the run by itself:
+
+  | Check | Expected result | Exit | Otherwise |
+  |---|---|---|---|
+  | `Win` | `OK` | 0 of `test` | STOP |
+  | Variables `DOCKER_*`, `COMPOSE_*` | None; only names would be printed | 1 of `grep` | STOP, also if the names cannot be listed (2) |
+  | Service, context | `active`; `default` | 0 of `same` | STOP |
+  | Client, server, Compose | 29.8.2, 29.8.2, v5.6.0 | 0 of `same` | STOP |
+  | `docker info`, packages, kernel | Recorded, not compared | 0 | STOP: the record would be incomplete |
+  | Inventory | Complete | 0 of `inv` | STOP |
+  | `pv09` in the inventory | None | 1 of `grep` | STOP, also if the file cannot be read (2) |
+  | SHA-256 of the Compose files | Five times `OK` | 0 of `sha256sum -c` | STOP |
+  | `docker compose config -q` | No error | 0 | STOP: an invalid file is no observation about mounts |
+  | The source path before `up` | There for K1, K2 and T2; missing for K3 and T1 | 0; 3 of `look` | STOP |
+
+  After such a STOP the case is NOT RUN, not INCONCLUSIVE. INCONCLUSIVE is a result of a case that ran and
+  cannot be read. A FAIL of T1 or T2 is a result too and stops nothing by itself. After a STOP the owner decides
+  whether anything follows.
 - *The diagnostic image.* The operator chooses no other binary, package, image or way to build it.
   - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`, as already installed in
     `nimuairy-e3`. Whether it is installed there was not checked. Nothing is installed for this test.
@@ -1510,19 +1652,25 @@ criterion 6 · **BLOCKED** (dependency)
     ```bash
     LOG=$E/busybox.txt
     # 1 the installed package and its version
-    rec dpkg-query -W -f '${Package} ${Version} ${Architecture} ${db:Status-Abbrev}\n' busybox-static
+    rec 0 dpkg-query -W -f '${Package} ${Version} ${Architecture} ${db:Status-Abbrev}\n' busybox-static
+    rec 0 same 'ii ' dpkg-query -W -f '${db:Status-Abbrev}' busybox-static
     # 2 the file belongs to this package, and to no other
-    rec dpkg-query -S /usr/bin/busybox
-    # 3 integrity: no output, exit 0
-    rec dpkg --verify busybox-static
-    # 4 what is known about the origin
-    rec apt-cache policy busybox-static
-    rec zgrep -hE ' (install|upgrade) busybox-static' /var/log/dpkg.log*
-    # 5 the binary: "not a dynamic executable" (exit 1 is normal here), its SHA-256, and the probe's tools
-    rec stat -c '%F mode=%a uid=%u bytes=%s' /usr/bin/busybox
-    rec ldd /usr/bin/busybox
-    rec sha256sum /usr/bin/busybox
-    rec /usr/bin/busybox sh -c 'test -f /usr/bin/busybox && echo tools-ok'
+    rec 0 same 'busybox-static: /usr/bin/busybox' dpkg-query -S /usr/bin/busybox
+    # 3 integrity: no output
+    rec 0 same '' dpkg --verify busybox-static
+    # 4 what is known about the origin; decides nothing
+    rec any apt-cache policy busybox-static
+    rec any zgrep -hE ' (install|upgrade) busybox-static' /var/log/dpkg.log*
+    # 5 the binary: a regular, static file; its SHA-256; the probe's tools
+    static() { # ldd exits 1 for one kind of static binary and 0 for the other, so its text decides
+      local out; out=$(ldd "$1" 2>&1); echo "$out"
+      case $out in *'not a dynamic executable'* | *'statically linked'*) ;; *) return 1 ;; esac
+    }
+    rec 0 stat -c 'mode=%a uid=%u bytes=%s' /usr/bin/busybox
+    rec 0 same 'regular file' stat -c %F /usr/bin/busybox
+    rec 0 static /usr/bin/busybox
+    rec 0 sha256sum /usr/bin/busybox
+    rec 0 same tools-ok /usr/bin/busybox sh -c 'test -f /usr/bin/busybox && echo tools-ok'
     ```
 
   - *What each reading shows:*
@@ -1543,16 +1691,25 @@ criterion 6 · **BLOCKED** (dependency)
 
     ```bash
     LOG=$E/image.txt
-    rec mkdir -p image/bin
-    rec cp /usr/bin/busybox image/bin/busybox
-    rec tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --mode=0755 \
+    member() { # the binary in the archive has the SHA-256 of the installed one
+      local a b
+      a=$(sha256sum </usr/bin/busybox) && b=$(tar -xOf image.tar bin/busybox | sha256sum) || return 1
+      printf '%s\n' "$a" "$b"; [ "$a" = "$b" ]
+    }
+    image_id() { # saves the image's ID, and only a whole one
+      docker image inspect -f '{{.Id}}' pv09-diag:1 >"$E/image-id.txt" &&
+        cat "$E/image-id.txt" && grep -qxE 'sha256:[0-9a-f]{64}' "$E/image-id.txt"
+    }
+    rec 0 mkdir -p image/bin
+    rec 0 cp /usr/bin/busybox image/bin/busybox
+    rec 0 tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --mode=0755 \
       -C image -cf image.tar bin/busybox
-    rec bash -c 'tar -xOf image.tar bin/busybox | sha256sum'    # must equal the binary's SHA-256
-    rec sha256sum image.tar
-    rec docker import image.tar pv09-diag:1
-    rec docker image inspect -f \
-      '{{.Id}} {{.Os}}/{{.Architecture}} {{.Created}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' pv09-diag:1
-    docker image inspect -f '{{.Id}}' pv09-diag:1 > "$E/image-id.txt"
+    rec 0 member
+    rec 0 sha256sum image.tar
+    rec 0 docker import image.tar pv09-diag:1
+    rec 0 image_id
+    rec any docker image inspect -f \
+      '{{.Os}}/{{.Architecture}} {{.Created}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' pv09-diag:1
     ```
 
   - *Recorded:* the output of 1 to 5, the binary's and the archive's SHA-256, these commands with
@@ -1566,7 +1723,7 @@ criterion 6 · **BLOCKED** (dependency)
 
   ```bash
   LOG=$E/files.txt
-  cat > k1.yaml <<'EOF'
+  rec 0 put k1.yaml <<'EOF'
   services:
     probe:
       image: pv09-diag:1
@@ -1589,7 +1746,7 @@ criterion 6 · **BLOCKED** (dependency)
     pv09_secret:
       file: ./src/k1/secret
   EOF
-  cat > k2.yaml <<'EOF'
+  rec 0 put k2.yaml <<'EOF'
   services:
     probe:
       image: pv09-diag:1
@@ -1612,7 +1769,7 @@ criterion 6 · **BLOCKED** (dependency)
     pv09_secret:
       file: ./src/k2/secret
   EOF
-  cat > k3.yaml <<'EOF'
+  rec 0 put k3.yaml <<'EOF'
   services:
     probe:
       image: pv09-diag:1
@@ -1632,7 +1789,7 @@ criterion 6 · **BLOCKED** (dependency)
       volumes:
         - ./src/k3/secret:/run/secrets/pv09_secret:ro
   EOF
-  cat > t1.yaml <<'EOF'
+  rec 0 put t1.yaml <<'EOF'
   services:
     probe:
       image: pv09-diag:1
@@ -1655,7 +1812,7 @@ criterion 6 · **BLOCKED** (dependency)
     pv09_secret:
       file: ./src/t1/secret
   EOF
-  cat > t2.yaml <<'EOF'
+  rec 0 put t2.yaml <<'EOF'
   services:
     probe:
       image: pv09-diag:1
@@ -1678,14 +1835,14 @@ criterion 6 · **BLOCKED** (dependency)
     pv09_secret:
       file: ./src/t2/secret
   EOF
-  rec sha256sum -c <<'EOF'
+  rec 0 sha256sum -c <<'EOF'
   91ce8abe0203aa704aa591831221af13e8900ad7f08607813acb58c769ec0f4c  k1.yaml
   356caee32c5764bf3649b62d3cc5806de604b62eadcd8e276137c02bb4d1a037  k2.yaml
   70aeafc735cc4d07e8506c4c59c984c52d2323e12661fd0512a1b5f4db8d0c8f  k3.yaml
   98fff331bb16a581a1096a725c39917cfad5e7e111ba4dd72a134fd662619b2c  t1.yaml
   63be387bb2b5cb9bf300e0c001c9d6953fe5c3247b8c0ec1ef747b58250c8048  t2.yaml
   EOF
-  cp k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml "$E"
+  rec 0 cp k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml "$E"
   ```
 
   - Every line of `sha256sum -c` must say `OK`. If the blocks are copied from the Markdown source, the two
@@ -1707,44 +1864,80 @@ criterion 6 · **BLOCKED** (dependency)
 - *The sources,* made once, before K1. `src/k3/secret` and `src/t1/secret` are not made:
 
   ```bash
-  mkdir -m 0700 src src/k1 src/k2 src/k3 src/t1 src/t2
-  printf 'not-a-secret' > src/k1/secret; printf 'not-a-secret' > src/t2/secret
-  chmod 0644 src/k1/secret src/t2/secret
-  mkdir -m 0755 src/k2/secret
-  rec stat -c '%n %F mode=%a uid=%u bytes=%s' src/*/*    # k1, k2 and t2 only
+  rec 0 mkdir -m 0700 src src/k1 src/k2 src/k3 src/t1 src/t2
+  rec 0 bash -c "printf 'not-a-secret' > src/k1/secret"
+  rec 0 bash -c "printf 'not-a-secret' > src/t2/secret"
+  rec 0 chmod 0644 src/k1/secret src/t2/secret
+  rec 0 mkdir -m 0755 src/k2/secret
+  rec 0 stat -c '%n %F mode=%a uid=%u bytes=%s' src/*/*    # k1, k2 and t2 only
   ```
 
-- *Method.* After the steps above, for `k1`, `k2`, `k3`, `t1` and `t2` in this order:
+- *Method.* First the functions for one case, in the same shell:
 
   ```bash
-  ID=k1; SRC=~/pv09/src/$ID/secret; C=pv09-$ID; LOG=$E/$ID.txt    # then k2, k3, t1, t2
-  rec docker compose -p "pv09-$ID" -f "$ID.yaml" config -q    # not 0: STOP
-  rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # before
-  rec docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never
-  rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
-  rec timeout 30 docker wait "$C"
-  rec docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
-  rec docker logs "$C"
+  observe() { # what is there after `up` or `docker start`. No code is wrong here: see below
+    rec any look "$SRC"
+    rec any timeout 30 docker wait "$C"
+    rec any docker inspect -f \
+      '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
+    rec any docker logs "$C"
+  }
+  try() { # <case> <look before: 0 there, 3 missing>
+    ID=$1; C=pv09-$1; SRC=~/pv09/src/$1/secret; LOG=$E/$1.txt; UP=
+    rec 0 docker compose -p "$C" -f "$ID.yaml" config -q
+    rec "$2" look "$SRC"
+    rec any docker compose -p "$C" -f "$ID.yaml" up -d --pull never; UP=$RC
+    observe
+  }
+  ran() { # <exit> <line>: 0 only if `up` gave 0 and the probe of our image ended so, with this one line
+    [ "$UP" = 0 ] &&
+      same "$(cat "$E/image-id.txt") exited $1 []" \
+        docker inspect -f '{{.Image}} {{.State.Status}} {{.State.ExitCode}} [{{.State.Error}}]' "$C" &&
+      same "$2" docker logs "$C"
+  }
   ```
 
-  If no container was created, the last three commands report that there is none. That is an observation, not
-  an error of the test. If `docker wait` ends with 124, the process still runs: INCONCLUSIVE.
+  Then the cases, in this order. `rec 0 ran` is what makes a control that does not give PASS a STOP:
+
+  ```bash
+  LOG=$E/windows-k1.txt
+  rec 0 test '<Win>' = OK
+  try k1 0
+  rec 0 ran 10 'probe: regular file'
+  try k2 0
+  rec 0 ran 20 'probe: directory'
+  try k3 3
+  rec 0 ran 20 'probe: directory'
+  rec 0 same 'directory mode=755 uid=0' stat -c '%F mode=%a uid=%u' "$SRC"
+  try t1 3
+  ```
+
+  *The codes of `observe` and of `up`* are observations and never stop the run by themselves:
+  - `look`: 0 the path is there, 3 it does not exist, 4 it could not be read: INCONCLUSIVE.
+  - `docker wait`: 0 the wait worked, and the process's own code is in its output; 1 there is no such
+    container, or another error; 124 the process still runs after 30 s: INCONCLUSIVE.
+  - `docker inspect`, `docker logs`: 1 means no such container, or another error. If `up` was refused before a
+    container existed, "No such container" is the observation. Any other error: INCONCLUSIVE.
+  - `up`, and `docker start` in T2: 0 or not 0 is the result itself. It is read with the table below.
 - *T2 has two phases.*
-  1. *Creation, with the file present:* the commands above. They must give K1's outcome: the process ran,
-     `probe: regular file`, exit 10. Otherwise T2 is INCONCLUSIVE and the second phase does not run.
-  2. *The later start, without the file.* The container is neither removed nor created again:
+  1. *Creation, with the file present.* It must give K1's outcome. Otherwise T2 is INCONCLUSIVE and the
+     second phase does not run.
+  2. *The later start, without the file.* The container is neither removed nor created again.
 
-     ```bash
-     rec rm "$SRC"                                        # this one test file only
-     rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # must say that it does not exist
-     rec docker start "$C"
-     rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
-     rec timeout 30 docker wait "$C"
-     rec docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
-     rec docker logs "$C"
-     ```
+  ```bash
+  try t2 0
+  if rec any ran 10 'probe: regular file'; then
+    rec 0 rm "$SRC"      # this one test file only
+    rec 3 look "$SRC"
+    UP=
+    rec any docker start "$C"; UP=$RC
+    observe
+  else
+    echo 'the second phase of T2 does not run'
+  fi
+  ```
 
-     T2's result is that of the second phase.
+  T2's result is that of the second phase.
 - *Refused, or did the process run?* The two are told apart by these signs together:
 
   | | Creation refused | Start refused | The process ran |
@@ -1759,27 +1952,33 @@ criterion 6 · **BLOCKED** (dependency)
   - Signs that do not fit one column make the case INCONCLUSIVE.
   - An error counts as a refusal because of the missing source only if its text names the source path or the
     mount. Any other cause makes the case INCONCLUSIVE.
-  - "Does not exist" needs `stat`'s explicit message. Any other error is no such observation.
+  - "Does not exist" needs `stat`'s explicit message, which `look` reports as 3. Any other error is no such
+    observation.
 - *Evidence.* The versions of Engine, Compose, their packages and the kernel; the image store; the records of the
   diagnostic image; the Compose files; every command with its UTC time, full output and exit status; the
   resources before and after; the Windows checks with the commit of the checkout; `SHA256SUMS`. It is kept
   outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
 - *Saving the evidence,* after T2, or after a STOP or an interruption with what exists by then. After an
-  interruption the functions of "Recording", step 3, are defined again first.
-  1. *What the Engine holds now:*
+  interruption step 3 of "Recording and stopping" is repeated first; it records the interruption as a STOP. A
+  STOP does not block this part, and an error here is recorded as one.
+  1. *What the Engine holds now.* Before `before.txt` exists, PV-09 has made nothing in the Engine, and there is
+     nothing to compare:
 
      ```bash
-     LOG=$E/after.log.txt
-     rec inv "$E/after.txt"
-     rec comm -23 "$E/before.txt" "$E/after.txt"    # gone since the start: must be empty
-     rec comm -13 "$E/before.txt" "$E/after.txt"    # new since the start
+     PHASE=save; LOG=$E/after.log.txt
+     rec 0 test '<Win>' = OK
+     rec 0 inv "$E/after.txt"
+     if [ -e "$E/before.txt" ] && [ -e "$E/after.txt" ]; then
+       rec 0 same '' comm -23 "$E/before.txt" "$E/after.txt"    # gone since the start: nothing
+       rec 0 comm -13 "$E/before.txt" "$E/after.txt"            # new since the start
+     fi
      ```
 
   2. *The proposed results.* The operator replaces each `...` by PASS, FAIL, INCONCLUSIVE or NOT RUN and one
      sentence on what was observed. The owner's evaluation is separate:
 
      ```bash
-     cat > "$E/results.txt" <<'EOF'
+     rec 0 put "$E/results.txt" <<'EOF'
      k1: ...
      k2: ...
      k3: ...
@@ -1789,32 +1988,26 @@ criterion 6 · **BLOCKED** (dependency)
      EOF
      ```
 
-  3. *Sealing.* Nothing in `evidence` is changed afterwards. Every line must say `OK`:
+  3. *Sealing.* The same command serves a run that stopped before the Compose files were made and a complete one:
+     `seal` lists the `.txt` and `.yaml` files that exist, never a pattern without a match and never
+     `SHA256SUMS`. Nothing in `evidence` is changed afterwards, and `rec` refuses to write there:
 
      ```bash
-     (cd "$E" && sha256sum *.txt *.yaml > SHA256SUMS && sha256sum -c SHA256SUMS)
+     if [ ! -s "$E/results.txt" ] || grep -qF '...' "$E/results.txt"; then echo 'NOT SEALED: complete results.txt'
+     else seal "$E"; fi
      ```
 
-     If the run stopped before the Compose files were made, `*.yaml` is left out.
-  4. *Copying to Windows,* in the window of "Recording", step 1. In a new window its lines are entered
-     again, without `New-Item`:
+     Only `SEALED: N files` counts. After `NOT SEALED` the cause is removed if it is an unfinished
+     `results.txt`; anything else is reported to the owner. Nothing is copied or cleaned up before.
+  4. *Copying to Windows.* In a new window, step 1 of "Recording and stopping" is repeated first, without its
+     second block: it defines `$T`, `Win` and `Save` and makes no folder:
 
      ```powershell
-     function Save($name) {
-       Copy-Item -Recurse "\\wsl.localhost\nimuairy-e3\home\usere3\pv09\$name" $T -ErrorAction Stop
-       $n = 0; $bad = 0
-       foreach ($line in Get-Content "$T\$name\SHA256SUMS") {
-         $hash, $file = $line -split ' [ *]', 2
-         $n++
-         if ((Get-FileHash "$T\$name\$file" -Algorithm SHA256).Hash -ne $hash) { $bad++; "DIFFERENT: $file" }
-       }
-       "${name}: $n listed, $bad different, $(@(Get-ChildItem "$T\$name" -Recurse -File).Count - 1) files"
-     }
      Save evidence
      ```
 
-     The numbers of listed and of copied files must be equal, and none may differ. Otherwise: STOP, no
-     cleanup.
+     Only the last line `OK` counts: every file's SHA-256 matches, and as many files were copied as are
+     listed. Otherwise: STOP, no cleanup. An incomplete copy is left as it is and reported.
 - *Outcome of a case:*
   - **PASS:** every observation was made, and they agree with the expectation.
   - **FAIL:** every observation was made, and they contradict it. That is a finding about Docker, not an
@@ -1828,70 +2021,112 @@ criterion 6 · **BLOCKED** (dependency)
   container, T2 starts an existing one. If they differ, both are kept and reported as two separate results,
   without a common result for the pair. If one has not run, it is NOT RUN and is not inferred from the
   other.
-- *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing
-  Ubuntu distribution runs; `pv09-*` resources or `~/pv09` exist before the
-  start; a Compose file's SHA-256 does not match, or `config -q` fails; a control does not
-  give PASS; something changes outside `~/pv09` and the run's own Docker resources; an
-  interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is repeated automatically. After an interruption the state is recorded first, and the owner decides.
+- *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing Ubuntu
+  distribution runs; `pv09-*` resources or `~/pv09` exist before the start; a Compose file's SHA-256 does not
+  match, or `config -q` fails; a control does not give PASS; a command ends with a code that `rec` does not
+  allow, or its log is incomplete; something changes outside `~/pv09` and the run's own Docker resources; an
+  interruption. The operator records a STOP that no command can see, such as an unexpected change, with
+  `stop '<reason>'`. A FAIL of T1 or T2 is recorded and goes to the owner; it is no STOP
+  by itself. Nothing is repeated automatically. After an interruption the state
+  is recorded first, and the owner decides.
 - *Cleanup.* Only after the copy was checked, and after a STOP or an interruption only when the owner has
   decided. The sealed evidence is not changed; the cleanup has a record of its own.
-  1. *Sorting what is new.* A resource belongs to PV-09 only if it is absent from `before.txt` and is one of the
-     five containers or the image with the recorded ID. PV-09 makes no volume and no network:
+  1. *Opening it.* After a STOP or an interruption this says `CLOSED` until the owner's decision is saved:
 
      ```bash
-     cd ~/pv09; mkdir -m 0700 cleanup; X=~/pv09/cleanup; LOG=$X/cleanup.txt
-     rec inv "$X/now.txt"
-     comm -13 "$E/before.txt" "$X/now.txt" > "$X/new.txt"
-     awk -v img="$(cat "$E/image-id.txt")" '
-       ($1 == "container" && $3 ~ /^pv09-(k1|k2|k3|t1|t2)$/) ||
-       ($1 == "image" && $2 == img && $3 == "pv09-diag:1")' "$X/new.txt" > "$X/own.txt"
-     rec cat "$X/own.txt"
-     rec comm -23 "$X/new.txt" "$X/own.txt"    # unexpected: must be empty
+     open_cleanup() {
+       if [ ! -e "$E/SHA256SUMS" ]; then echo 'CLOSED: the evidence is not sealed'; return 1; fi
+       if [ ! -d "$X" ] && ! mkdir -m 0700 "$X"; then echo 'CLOSED: no folder for the record'; return 1; fi
+       if [ -e "$X/stop.txt" ] || [ -e "$X/SHA256SUMS" ]; then echo 'CLOSED: the cleanup stopped or has ended'; return 1; fi
+       if { [ -n "$HALT" ] || [ -e "$E/stop.txt" ] || [ -e "$X/cleanup.txt" ]; } &&
+         { [ ! -s "$X/decision.txt" ] || grep -qxF '...' "$X/decision.txt"; }; then
+         echo "CLOSED: the run stopped or the cleanup was interrupted, and $X/decision.txt is missing"; return 1
+       fi
+       PHASE=cleanup; HALT=; LOG=$X/cleanup.txt; echo OPEN
+     }
+     open_cleanup
+     ```
+
+     After `CLOSED: the run stopped…` the decision is saved word for word in place of `...`, and `open_cleanup` is
+     repeated:
+
+     ```bash
+     cat > "$X/decision.txt" <<'EOF'
+     ...
+     EOF
+     ```
+
+     Only after `OPEN` does `rec` run a command of the cleanup. A STOP in the cleanup itself closes it again,
+     by `cleanup/stop.txt`; the owner decides how it goes on.
+  2. *Sorting what is new.* A resource belongs to PV-09 only if it is absent from `before.txt` and is one of the
+     five containers or the image with the recorded ID. PV-09 makes no volume and no network. `<Save>` is the
+     last line of `Save evidence`:
+
+     ```bash
+     sort_new() {
+       local img=
+       if [ -e "$E/image-id.txt" ]; then img=$(cat "$E/image-id.txt") || return 1; fi
+       comm -13 "$E/before.txt" "$X/now.txt" >"$X/new.txt" &&
+         awk -v img="$img" '
+           ($1 == "container" && $3 ~ /^pv09-(k1|k2|k3|t1|t2)$/) ||
+           ($1 == "image" && $2 == img && $3 == "pv09-diag:1")' "$X/new.txt" >"$X/own.txt" &&
+         comm -23 "$X/new.txt" "$X/own.txt" >"$X/unexpected.txt" &&
+         awk '$1 == "container" { print $2 }' "$X/own.txt" >"$X/containers.txt" &&
+         echo 'own:' && cat "$X/own.txt" && echo 'unexpected:' && cat "$X/unexpected.txt"
+     }
+     rec 0 test '<Save>' = OK
+     if [ -e "$E/before.txt" ]; then
+       rec 0 inv "$X/now.txt"
+       rec 0 sort_new
+     fi
      ```
 
      An unexpected resource is not removed. It is reported, and the owner decides. PV-09's own may still be
      removed.
-  2. *Removing PV-09's own,* by the entries of `own.txt` only. There is no `prune` and no force. A refusal is
-     recorded and reported:
+  3. *Removing PV-09's own,* by the entries of `own.txt` only. There is no `prune` and no force. A refusal is
+     recorded and reported; it does not stop the cleanup, and step 5 finds what is left:
 
      ```bash
-     awk '$1 == "container" { print $2 }' "$X/own.txt" > "$X/containers.txt"
-     rec xargs -r -a "$X/containers.txt" docker container rm
-     if grep -q '^image ' "$X/own.txt"; then rec docker image rm pv09-diag:1; fi
+     if [ -s "$X/containers.txt" ]; then rec any xargs -a "$X/containers.txt" docker container rm; fi
+     if [ -e "$X/own.txt" ] && grep -q '^image ' "$X/own.txt"; then rec any docker image rm pv09-diag:1; fi
      ```
 
-  3. *Removing the test files,* each by its name. No removal is recursive, and `rmdir` removes only an empty
-     directory, so an unexpected file stays and shows itself by an error:
+  4. *Removing the test files,* each by its name and only if it exists. No removal is recursive, and `rmdir`
+     removes only an empty directory. An unexpected file therefore stays, and step 5 finds it:
 
      ```bash
-     for c in k1 k2 k3 t1 t2; do
-       p=src/$c/secret
-       if [ -d "$p" ]; then rec rmdir "$p"; elif [ -e "$p" ]; then rec rm "$p"; fi
-       rec rmdir "src/$c"
+     for p in src/{k1,k2,k3,t1,t2}/secret k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml image.tar image/bin/busybox; do
+       if [ -d "$p" ]; then rec any rmdir "$p"; elif [ -e "$p" ]; then rec any rm "$p"; fi
      done
-     rec rm k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml image.tar image/bin/busybox
-     rec rmdir src image/bin image
+     for p in src/{k1,k2,k3,t1,t2} src image/bin image; do
+       if [ -d "$p" ]; then rec any rmdir "$p"; fi
+     done
      ```
 
-     After an early STOP some of these do not exist. "No such file or directory" is then expected.
-  4. *Checking.* The first two outputs must be empty, apart from unexpected resources already reported. The last
-     must list only `evidence` and `cleanup`:
+  5. *Checking.* What is new must be exactly what step 2 reported as unexpected, nothing may be gone, and `~/pv09`
+     may hold only the two folders of records:
 
      ```bash
-     rec inv "$X/final.txt"
-     rec comm -13 "$E/before.txt" "$X/final.txt"    # left over
-     rec comm -23 "$E/before.txt" "$X/final.txt"    # there before, now gone
-     rec find ~/pv09 -mindepth 1 -maxdepth 1
-     (cd "$X" && sha256sum *.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
+     if [ -e "$E/before.txt" ]; then
+       rec 0 inv "$X/final.txt"
+       rec 0 same "$(cat "$X/unexpected.txt")" comm -13 "$E/before.txt" "$X/final.txt"
+       rec 0 same '' comm -23 "$E/before.txt" "$X/final.txt"
+     fi
+     rec 0 same $'cleanup\nevidence' ls -A ~/pv09
+     seal "$X"
      ```
 
-  5. *Windows:*
+     A difference is a STOP and is reported, not corrected. `seal` works after a STOP too, and only
+     `SEALED: N files` counts.
+  6. *Windows:*
 
      ```powershell
      Save cleanup
      wsl --terminate nimuairy-e3
-     Win | Tee-Object -Append "$T\windows.txt"
+     Win
      ```
+
+     Both must end with `OK`, and `Win` must now list `nimuairy-e3` as `Stopped`. Otherwise it is reported.
 
   `~/pv09/evidence` and `~/pv09/cleanup` stay in the distribution. Removing them, or the distribution, needs the
   owner's separate consent.
