@@ -1439,27 +1439,90 @@ criterion 6 · **BLOCKED** (dependency)
   - A folder of its own, `~/pv09`, whose source folders have mode `0700`; projects and containers named
     `pv09-*`; `network_mode: none`, `restart: "no"`, no port and no volume.
   - The file holds the text `not-a-secret`. No real secret is used.
+- *Recording,* the same for every step. Each command runs through `rec`, which keeps its UTC time, its text, its
+  full output and its exit status.
+  1. *Windows,* first. The folder must be new. `Win` is run and kept again before K1, after T2 and at the end.
+     Only `nimuairy-e3` may be `Running`, and the number of Docker processes must be 0:
+
+     ```powershell
+     $env:WSL_UTF8 = 1
+     $T = "$env:USERPROFILE\Documents\Nimuairy\PV-09"
+     New-Item -ItemType Directory $T -ErrorAction Stop
+     function Win {
+       (Get-Date).ToUniversalTime().ToString('o')
+       wsl --list --verbose
+       "Docker processes: $(@(Get-Process | Where-Object { $_.Name -match 'docker' }).Count)"
+     }
+     Win | Tee-Object -Append "$T\windows.txt"
+     git -C "$env:USERPROFILE\projects\nimuairy" rev-parse HEAD | Tee-Object -Append "$T\windows.txt"
+     ```
+
+  2. *The folder,* once, in `nimuairy-e3`. If `mkdir` reports that it exists: STOP:
+
+     ```bash
+     mkdir -m 0700 ~/pv09 && mkdir -m 0700 ~/pv09/evidence
+     ```
+
+  3. *In every new shell,* before anything else:
+
+     ```bash
+     cd ~/pv09; export LC_ALL=C; E=~/pv09/evidence
+     rec() { # <command...>: time, command, output and exit status, on screen and in $LOG
+       { printf '%s $' "$(date -u +%FT%TZ)"; printf ' %q' "$@"; echo
+         "$@"; printf 'exit=%s\n' "$?"; } 2>&1 | tee -a "$LOG"
+     }
+     inv() { # <file>: containers, volumes, user-defined networks and images, one per line
+       {
+         docker container ls -a --no-trunc --format 'container {{.ID}} {{.Names}}' &&
+           docker volume ls --format 'volume {{.Name}}' &&
+           docker network ls --no-trunc --filter type=custom --format 'network {{.ID}} {{.Name}}' &&
+           docker image ls -a --no-trunc --format 'image {{.ID}} {{.Repository}}:{{.Tag}}'
+       } >"$1.raw" && sort -u "$1.raw" >"$1" && rm "$1.raw" && echo "$1: $(wc -l <"$1") lines" ||
+         { echo 'the inventory is incomplete: STOP'; return 1; }
+     }
+     ```
+
+  4. *The state before the test:*
+
+     ```bash
+     LOG=$E/start.txt
+     rec id
+     rec uname -a
+     rec grep PRETTY_NAME /etc/os-release
+     rec dpkg-query -W docker-ce docker-ce-cli docker-compose-plugin containerd.io
+     rec systemctl is-active docker
+     rec docker context show
+     rec bash -c 'compgen -e | grep -E "^(DOCKER|COMPOSE)_"'    # names only; none, so exit 1
+     rec docker version
+     rec docker compose version
+     rec docker info -f '{{.Driver}} {{json .DriverStatus}} {{.OperatingSystem}}'
+     rec inv "$E/before.txt"
+     rec grep pv09 "$E/before.txt"                              # none, so exit 1
+     ```
+
+     Engine and client must say 29.8.2, Compose 5.6.0, the service `active` and the context `default`.
+     Anything else, or a name that starts with `DOCKER_` or `COMPOSE_`: STOP.
 - *The diagnostic image.* The operator chooses no other binary, package, image or way to build it.
   - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`, as already installed in
     `nimuairy-e3`. Whether it is installed there was not checked. Nothing is installed for this test.
   - *Identification,* before the image is made. All of it is recorded:
 
     ```bash
-    export LC_ALL=C
+    LOG=$E/busybox.txt
     # 1 the installed package and its version
-    dpkg-query -W -f '${Package} ${Version} ${Architecture} ${db:Status-Abbrev}\n' busybox-static
+    rec dpkg-query -W -f '${Package} ${Version} ${Architecture} ${db:Status-Abbrev}\n' busybox-static
     # 2 the file belongs to this package, and to no other
-    dpkg-query -S /usr/bin/busybox
+    rec dpkg-query -S /usr/bin/busybox
     # 3 integrity: no output, exit 0
-    dpkg --verify busybox-static; echo "exit=$?"
+    rec dpkg --verify busybox-static
     # 4 what is known about the origin
-    apt-cache policy busybox-static
-    zgrep -hE ' (install|upgrade) busybox-static' /var/log/dpkg.log*
+    rec apt-cache policy busybox-static
+    rec zgrep -hE ' (install|upgrade) busybox-static' /var/log/dpkg.log*
     # 5 the binary: "not a dynamic executable" (exit 1 is normal here), its SHA-256, and the probe's tools
-    stat -c '%F mode=%a uid=%u bytes=%s' /usr/bin/busybox
-    ldd /usr/bin/busybox
-    sha256sum /usr/bin/busybox
-    /usr/bin/busybox sh -c 'test -f /usr/bin/busybox && echo tools-ok'
+    rec stat -c '%F mode=%a uid=%u bytes=%s' /usr/bin/busybox
+    rec ldd /usr/bin/busybox
+    rec sha256sum /usr/bin/busybox
+    rec /usr/bin/busybox sh -c 'test -f /usr/bin/busybox && echo tools-ok'
     ```
 
   - *What each reading shows:*
@@ -1479,14 +1542,17 @@ criterion 6 · **BLOCKED** (dependency)
     image has no command and no entrypoint of its own; the Compose files set both:
 
     ```bash
-    mkdir -p ~/pv09/image/bin    # ~/pv09 did not exist before
-    cp /usr/bin/busybox ~/pv09/image/bin/busybox
-    tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --mode=0755 \
-      -C ~/pv09/image -cf ~/pv09/image.tar bin/busybox
-    tar -xOf ~/pv09/image.tar bin/busybox | sha256sum   # must equal the binary's SHA-256
-    sha256sum ~/pv09/image.tar
-    docker import ~/pv09/image.tar pv09-diag:1
-    docker image inspect -f '{{.Id}} {{.Os}}/{{.Architecture}} {{.Created}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' pv09-diag:1
+    LOG=$E/image.txt
+    rec mkdir -p image/bin
+    rec cp /usr/bin/busybox image/bin/busybox
+    rec tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --mode=0755 \
+      -C image -cf image.tar bin/busybox
+    rec bash -c 'tar -xOf image.tar bin/busybox | sha256sum'    # must equal the binary's SHA-256
+    rec sha256sum image.tar
+    rec docker import image.tar pv09-diag:1
+    rec docker image inspect -f \
+      '{{.Id}} {{.Os}}/{{.Architecture}} {{.Created}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' pv09-diag:1
+    docker image inspect -f '{{.Id}}' pv09-diag:1 > "$E/image-id.txt"
     ```
 
   - *Recorded:* the output of 1 to 5, the binary's and the archive's SHA-256, these commands with
@@ -1499,7 +1565,7 @@ criterion 6 · **BLOCKED** (dependency)
   identifier is in lower case, because Compose refuses a project name with capital letters.
 
   ```bash
-  cd ~/pv09
+  LOG=$E/files.txt
   cat > k1.yaml <<'EOF'
   services:
     probe:
@@ -1612,13 +1678,14 @@ criterion 6 · **BLOCKED** (dependency)
     pv09_secret:
       file: ./src/t2/secret
   EOF
-  sha256sum -c <<'EOF'
+  rec sha256sum -c <<'EOF'
   91ce8abe0203aa704aa591831221af13e8900ad7f08607813acb58c769ec0f4c  k1.yaml
   356caee32c5764bf3649b62d3cc5806de604b62eadcd8e276137c02bb4d1a037  k2.yaml
   70aeafc735cc4d07e8506c4c59c984c52d2323e12661fd0512a1b5f4db8d0c8f  k3.yaml
   98fff331bb16a581a1096a725c39917cfad5e7e111ba4dd72a134fd662619b2c  t1.yaml
   63be387bb2b5cb9bf300e0c001c9d6953fe5c3247b8c0ec1ef747b58250c8048  t2.yaml
   EOF
+  cp k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml "$E"
   ```
 
   - Every line of `sha256sum -c` must say `OK`. If the blocks are copied from the Markdown source, the two
@@ -1640,26 +1707,24 @@ criterion 6 · **BLOCKED** (dependency)
 - *The sources,* made once, before K1. `src/k3/secret` and `src/t1/secret` are not made:
 
   ```bash
-  cd ~/pv09 && mkdir -m 0700 src src/k1 src/k2 src/k3 src/t1 src/t2
+  mkdir -m 0700 src src/k1 src/k2 src/k3 src/t1 src/t2
   printf 'not-a-secret' > src/k1/secret; printf 'not-a-secret' > src/t2/secret
   chmod 0644 src/k1/secret src/t2/secret
   mkdir -m 0755 src/k2/secret
+  rec stat -c '%n %F mode=%a uid=%u bytes=%s' src/*/*    # k1, k2 and t2 only
   ```
 
-- *Method.* First, before the diagnostic image is made, the versions, the absence of `pv09-*` resources and of
-  `~/pv09`, and the list of all resources are recorded. Then, for `k1`, `k2`, `k3`, `t1` and `t2` in this order:
+- *Method.* After the steps above, for `k1`, `k2`, `k3`, `t1` and `t2` in this order:
 
   ```bash
-  cd ~/pv09; export LC_ALL=C
-  ID=k1; SRC=~/pv09/src/$ID/secret; C=pv09-$ID    # then k2, k3, t1, t2
-  docker compose -p "pv09-$ID" -f "$ID.yaml" config -q; echo "config exit=$?"    # not 0: STOP
-  date -u +%FT%TZ
-  stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # before
-  docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never; echo "up exit=$?"
-  stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
-  timeout 30 docker wait "$C"; echo "wait exit=$?"
-  docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
-  docker logs "$C"
+  ID=k1; SRC=~/pv09/src/$ID/secret; C=pv09-$ID; LOG=$E/$ID.txt    # then k2, k3, t1, t2
+  rec docker compose -p "pv09-$ID" -f "$ID.yaml" config -q    # not 0: STOP
+  rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # before
+  rec docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never
+  rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
+  rec timeout 30 docker wait "$C"
+  rec docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
+  rec docker logs "$C"
   ```
 
   If no container was created, the last three commands report that there is none. That is an observation, not
@@ -1670,14 +1735,13 @@ criterion 6 · **BLOCKED** (dependency)
   2. *The later start, without the file.* The container is neither removed nor created again:
 
      ```bash
-     rm "$SRC"                                        # this one test file only
-     date -u +%FT%TZ
-     stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # must say that it does not exist
-     docker start "$C"; echo "start exit=$?"
-     stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
-     timeout 30 docker wait "$C"; echo "wait exit=$?"
-     docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
-     docker logs "$C"
+     rec rm "$SRC"                                        # this one test file only
+     rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # must say that it does not exist
+     rec docker start "$C"
+     rec stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
+     rec timeout 30 docker wait "$C"
+     rec docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
+     rec docker logs "$C"
      ```
 
      T2's result is that of the second phase.
@@ -1696,9 +1760,61 @@ criterion 6 · **BLOCKED** (dependency)
   - An error counts as a refusal because of the missing source only if its text names the source path or the
     mount. Any other cause makes the case INCONCLUSIVE.
   - "Does not exist" needs `stat`'s explicit message. Any other error is no such observation.
-- *Evidence.* The commit; the versions of Engine, Compose, their packages and the kernel; the image store; the
-  records of the diagnostic image; the Compose files; every command with its UTC time, full output and
-  exit status; `SHA256SUMS`. It is kept outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
+- *Evidence.* The versions of Engine, Compose, their packages and the kernel; the image store; the records of the
+  diagnostic image; the Compose files; every command with its UTC time, full output and exit status; the
+  resources before and after; the Windows checks with the commit of the checkout; `SHA256SUMS`. It is kept
+  outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
+- *Saving the evidence,* after T2, or after a STOP or an interruption with what exists by then. After an
+  interruption the functions of "Recording", step 3, are defined again first.
+  1. *What the Engine holds now:*
+
+     ```bash
+     LOG=$E/after.log.txt
+     rec inv "$E/after.txt"
+     rec comm -23 "$E/before.txt" "$E/after.txt"    # gone since the start: must be empty
+     rec comm -13 "$E/before.txt" "$E/after.txt"    # new since the start
+     ```
+
+  2. *The proposed results.* The operator replaces each `...` by PASS, FAIL, INCONCLUSIVE or NOT RUN and one
+     sentence on what was observed. The owner's evaluation is separate:
+
+     ```bash
+     cat > "$E/results.txt" <<'EOF'
+     k1: ...
+     k2: ...
+     k3: ...
+     t1: ...
+     t2: ...
+     STOPs and deviations: ...
+     EOF
+     ```
+
+  3. *Sealing.* Nothing in `evidence` is changed afterwards. Every line must say `OK`:
+
+     ```bash
+     (cd "$E" && sha256sum *.txt *.yaml > SHA256SUMS && sha256sum -c SHA256SUMS)
+     ```
+
+     If the run stopped before the Compose files were made, `*.yaml` is left out.
+  4. *Copying to Windows,* in the window of "Recording", step 1. In a new window its lines are entered
+     again, without `New-Item`:
+
+     ```powershell
+     function Save($name) {
+       Copy-Item -Recurse "\\wsl.localhost\nimuairy-e3\home\usere3\pv09\$name" $T -ErrorAction Stop
+       $n = 0; $bad = 0
+       foreach ($line in Get-Content "$T\$name\SHA256SUMS") {
+         $hash, $file = $line -split ' [ *]', 2
+         $n++
+         if ((Get-FileHash "$T\$name\$file" -Algorithm SHA256).Hash -ne $hash) { $bad++; "DIFFERENT: $file" }
+       }
+       "${name}: $n listed, $bad different, $(@(Get-ChildItem "$T\$name" -Recurse -File).Count - 1) files"
+     }
+     Save evidence
+     ```
+
+     The numbers of listed and of copied files must be equal, and none may differ. Otherwise: STOP, no
+     cleanup.
 - *Outcome of a case:*
   - **PASS:** every observation was made, and they agree with the expectation.
   - **FAIL:** every observation was made, and they contradict it. That is a finding about Docker, not an
@@ -1715,12 +1831,70 @@ criterion 6 · **BLOCKED** (dependency)
 - *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing
   Ubuntu distribution runs; `pv09-*` resources or `~/pv09` exist before the
   start; a Compose file's SHA-256 does not match, or `config -q` fails; a control does not
-  give PASS; something changes outside `~/pv09` and the run's own Docker resources; an interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is
-  repeated automatically.
-- *Cleanup.* Removed is only what is absent from the first list and is also named `pv09-*` or has the
-  recorded image ID. No `prune` and no recursive removal; K3's directory is removed with `rmdir`. The last list
-  must equal the first. An unexpected resource is reported and not removed. After an interruption the
-  state is recorded first, and the owner decides.
+  give PASS; something changes outside `~/pv09` and the run's own Docker resources; an
+  interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is repeated automatically. After an interruption the state is recorded first, and the owner decides.
+- *Cleanup.* Only after the copy was checked, and after a STOP or an interruption only when the owner has
+  decided. The sealed evidence is not changed; the cleanup has a record of its own.
+  1. *Sorting what is new.* A resource belongs to PV-09 only if it is absent from `before.txt` and is one of the
+     five containers or the image with the recorded ID. PV-09 makes no volume and no network:
+
+     ```bash
+     cd ~/pv09; mkdir -m 0700 cleanup; X=~/pv09/cleanup; LOG=$X/cleanup.txt
+     rec inv "$X/now.txt"
+     comm -13 "$E/before.txt" "$X/now.txt" > "$X/new.txt"
+     awk -v img="$(cat "$E/image-id.txt")" '
+       ($1 == "container" && $3 ~ /^pv09-(k1|k2|k3|t1|t2)$/) ||
+       ($1 == "image" && $2 == img && $3 == "pv09-diag:1")' "$X/new.txt" > "$X/own.txt"
+     rec cat "$X/own.txt"
+     rec comm -23 "$X/new.txt" "$X/own.txt"    # unexpected: must be empty
+     ```
+
+     An unexpected resource is not removed. It is reported, and the owner decides. PV-09's own may still be
+     removed.
+  2. *Removing PV-09's own,* by the entries of `own.txt` only. There is no `prune` and no force. A refusal is
+     recorded and reported:
+
+     ```bash
+     awk '$1 == "container" { print $2 }' "$X/own.txt" > "$X/containers.txt"
+     rec xargs -r -a "$X/containers.txt" docker container rm
+     if grep -q '^image ' "$X/own.txt"; then rec docker image rm pv09-diag:1; fi
+     ```
+
+  3. *Removing the test files,* each by its name. No removal is recursive, and `rmdir` removes only an empty
+     directory, so an unexpected file stays and shows itself by an error:
+
+     ```bash
+     for c in k1 k2 k3 t1 t2; do
+       p=src/$c/secret
+       if [ -d "$p" ]; then rec rmdir "$p"; elif [ -e "$p" ]; then rec rm "$p"; fi
+       rec rmdir "src/$c"
+     done
+     rec rm k1.yaml k2.yaml k3.yaml t1.yaml t2.yaml image.tar image/bin/busybox
+     rec rmdir src image/bin image
+     ```
+
+     After an early STOP some of these do not exist. "No such file or directory" is then expected.
+  4. *Checking.* The first two outputs must be empty, apart from unexpected resources already reported. The last
+     must list only `evidence` and `cleanup`:
+
+     ```bash
+     rec inv "$X/final.txt"
+     rec comm -13 "$E/before.txt" "$X/final.txt"    # left over
+     rec comm -23 "$E/before.txt" "$X/final.txt"    # there before, now gone
+     rec find ~/pv09 -mindepth 1 -maxdepth 1
+     (cd "$X" && sha256sum *.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
+     ```
+
+  5. *Windows:*
+
+     ```powershell
+     Save cleanup
+     wsl --terminate nimuairy-e3
+     Win | Tee-Object -Append "$T\windows.txt"
+     ```
+
+  `~/pv09/evidence` and `~/pv09/cleanup` stay in the distribution. Removing them, or the distribution, needs the
+  owner's separate consent.
 - *Interpretation.* PV-09 observes Compose and the Engine with the diagnostic image. Each row holds for one
   case, T1 or T2, in the configuration tested:
 
