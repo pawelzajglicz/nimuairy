@@ -572,6 +572,44 @@ repository:
   that of its head, `2c7b55b`.
 - **Limited independence.** The assistant that made this audit also prepared the changes audited.
 
+This records the position at `3a9fe70`. What changed later is in the record of the audit at `38e219d`, next.
+
+E0a of 2026-12-26 at `38e219d8951218cd92de3a5a0bbb947175ce0741`, the merge of PR #234 (§6), accepted by the owner
+on 2026-12-26 as PASS WITH RECORDED EXCEPTIONS: E0a-15 to E0a-18 below. The audit was read-only. Its record below
+comes from the audit's commands and report of 2026-12-26, 11:58:10 to 11:59:22 UTC, kept in the session record of
+the assistant that made it and not in the repository:
+
+- **Repository state.** Branch `master`; HEAD `38e219d8951218cd92de3a5a0bbb947175ce0741`, equal to `origin/master`
+  after `git fetch` and to the remote `master` (by `git ls-remote`). Working tree clean at the start and at the
+  end; no stash.
+- **Since `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`.** PR #231 to PR #234, all merged, changed this plan only, to
+  blob `d97a206d86b50077882e858196e1ab35172cf956`. The tree of each merge equals that of its head. `git diff --check`
+  exits 0. What the first three changed is in the impact assessment after PR #233 (§6); PR #234 added its record
+  and the check of runc.
+- **Checks,** all PASS:
+  - this plan's register: 81 items with unique IDs and the counts of §4; every item ID and gate resolving to an
+    entry; 21 rows in §9.7; D-1 to D-15 in §5. Only PG-02 to PG-10 changed their status, by the owner's decision of
+    2026-12-26 (§6);
+  - the contract, the runbook of E3 mode 3, the E7a runbook and its harness: unchanged;
+  - the SHA-256 sums of the saved material of E3 mode 3's run, and the sum recorded in §6;
+  - PV-09: the syntax of its Bash and PowerShell blocks, the SHA-256 of its five Compose files, its blocks
+    against those of the dry run with a stand-in for `docker`, the versions it requires against the raw
+    output of E3's preflight, and its expectations against the source of Compose v5.6.0 and Engine 29.8.2.
+- **Findings, as the owner decided them on 2026-12-26:**
+
+  | Finding | Status | Limitation or reason |
+  |---|---|---|
+  | E0a-15, E0a-16 | RECORDED EXCEPTIONS, unchanged | As in the record of the audit at `3a9fe70` |
+  | E0a-17, new, minor | RECORDED EXCEPTION for that commit | PV-09's start recorded the image store and `containerd.io` without comparing them, and did not read whether automount and interop were off. Corrected in the change that adds this record (§5.4) |
+  | E0a-18, new, minor | RECORDED EXCEPTION for that commit | §6 still listed as open whether PV-09 is examined first. Corrected in the change that adds this record (§6) |
+
+- **What the acceptance is not:** a P2 to P6 consent, a change of a status, or the closing of D-1, which stays OPEN.
+  S3 stays Deferred.
+- **Limits of the evidence:** the contract and the unchanged parts of the runbooks were not read again in full. The
+  sums of the older material of E7a and of the P2 runs were not checked again. Neither Docker, WSL nor the VPS
+  was used. The result holds for this commit only.
+- **Limited independence.** The assistant that made this audit also prepared the changes audited.
+
 | ID | Fact [REPO] | Source |
 |---|---|---|
 | F-01 | Branch `master`, HEAD `8b338ae8646439b5af67482892cdca8612950310`, equal to `origin/master`; working tree clean before this file was created | `git status`, `git rev-parse` |
@@ -674,8 +712,8 @@ reading (E7a, §6); and PG-02, PG-03, PG-05 to PG-08 and PG-10, for the image te
 7. **Authorizations:** implementation and production deployment are not authorized (§12 of the
    contract). The D4 Freeze is unchanged.
 
-**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-25, at `3a9fe70`,
-after PR #230 (§3). E0b's GitHub reads,
+**Proposed order** (§6): E0a, the repository baseline, was last done on 2026-12-26, at `38e219d`,
+after PR #234 (§3). E0b's GitHub reads,
 CO-10's indirect reading and PV-03, were done on 2026-12-21, and E0b passed (§6). The owner
 evaluated CO-10's reading of one CI run PASS, and the item CO-10 is PARTIALLY VERIFIED; PV-03 is
 VERIFIED. Then E7a (read-only VPS
@@ -1407,7 +1445,9 @@ criterion 6 · **BLOCKED** (dependency)
   that alone can put a directory at the secret's path. The result is one piece of evidence for the later
   analysis of PG-09 and BE-05. It settles neither item, nor the cause of PG-09's FAIL, and shows nothing
   about PostgreSQL or the backend.
-- *Design,* accepted by the owner on 2026-12-26. It has not run. The acceptance is no P2 consent.
+- *Design,* accepted by the owner on 2026-12-26, and changed after its first run. That run stopped on the same
+  day before the diagnostic image was made, because `busybox-static` was not installed (§6). No case has run.
+  The acceptance is no P2 consent.
   - *Question.* What do Compose 5.6.0 and Engine 29.8.2 do on Linux when the source file of a `file:`
     secret is missing? The answer says whether a missing file can give the mount that PG-09's failed case
     used: a directory at the secret's path.
@@ -1436,17 +1476,19 @@ criterion 6 · **BLOCKED** (dependency)
     existing distribution `nimuairy-e3`. Docker
     Desktop is off and the existing Ubuntu distribution stopped, as in E3 mode 3. The limits of §9.6 hold.
   - No PostgreSQL image and no registry: a local diagnostic image, made as set out under "The diagnostic
-    image" below.
-  - A folder of its own, `~/pv09`, whose source folders have mode `0700`; projects and containers named
+    image" below. The network is used only by `apt-get`, for the one package named there.
+  - A folder of its own, `~/pv09-2`, whose source folders have mode `0700`; projects and containers named
     `pv09-*`; `network_mode: none`, `restart: "no"`, no port and no volume.
   - The file holds the text `not-a-secret`. No real secret is used.
+  - `~/pv09` and `Documents\Nimuairy\PV-09` hold the records of the first run. They stay as they are and are
+    not used.
 - *Recording and stopping,* the same for every step. Each command runs through `rec`, which keeps its UTC time,
   its text, its full output and its exit status, and enforces the STOPs.
   1. *Windows.* In every new PowerShell window, before anything else. This only defines, and changes nothing:
 
      ```powershell
      $env:WSL_UTF8 = '1'
-     $T = "$env:USERPROFILE\Documents\Nimuairy\PV-09"
+     $T = "$env:USERPROFILE\Documents\Nimuairy\PV-09-2"
      function Win { # records the state of WSL and Docker Desktop; the last line is OK or STOP
        $ErrorActionPreference = 'Stop'
        try {
@@ -1469,7 +1511,7 @@ criterion 6 · **BLOCKED** (dependency)
        try {
          if ($name -notin 'evidence', 'cleanup') { throw 'only evidence or cleanup is copied' }
          if (-not (Test-Path $T -PathType Container)) { throw "$T does not exist" }
-         $from = "\\wsl.localhost\nimuairy-e3\home\usere3\pv09\$name"; $to = "$T\$name"
+         $from = "\\wsl.localhost\nimuairy-e3\home\usere3\pv09-2\$name"; $to = "$T\$name"
          if (-not (Test-Path "$from\SHA256SUMS")) { throw "$name is not sealed" }
          if (Test-Path $to) { throw "$to exists already; nothing is overwritten" }
          Copy-Item -Recurse $from $to
@@ -1504,8 +1546,8 @@ criterion 6 · **BLOCKED** (dependency)
   2. *The folder,* once, in `nimuairy-e3`:
 
      ```bash
-     mkdir -m 0700 ~/pv09 && mkdir -m 0700 ~/pv09/evidence && date -u +%FT%TZ > ~/pv09/evidence/created.txt ||
-       { HALT=1; echo 'STOP: ~/pv09 exists already or cannot be made'; }
+     mkdir -m 0700 ~/pv09-2 && mkdir -m 0700 ~/pv09-2/evidence && date -u +%FT%TZ > ~/pv09-2/evidence/created.txt ||
+       { HALT=1; echo 'STOP: ~/pv09-2 exists already or cannot be made'; }
      ```
 
      Step 3 follows in the same shell. After this STOP `rec` there refuses every command, and nothing is written
@@ -1514,7 +1556,7 @@ criterion 6 · **BLOCKED** (dependency)
   3. *In every new shell,* before anything else:
 
      ```bash
-     export LC_ALL=C; E=~/pv09/evidence; X=~/pv09/cleanup; PHASE=${PHASE:-test}; HALT=${HALT:-}
+     export LC_ALL=C; E=~/pv09-2/evidence; X=~/pv09-2/cleanup; PHASE=${PHASE:-test}; HALT=${HALT:-}
      stop() { # <reason>: halts this shell and, through the file, every later one
        local line file=$E/stop.txt
        HALT=1; line="$(date -u +%FT%TZ) STOP: $*"; echo "$line"
@@ -1560,7 +1602,7 @@ criterion 6 · **BLOCKED** (dependency)
        case $out in *': No such file or directory') return 3 ;; *) return 4 ;; esac
      }
      inv() { # <file>: containers, volumes, user-defined networks and images, one per line
-       local tmp=~/pv09/inv.tmp rc=0
+       local tmp=~/pv09-2/inv.tmp rc=0
        {
          docker container ls -a --no-trunc --format 'container {{.ID}} {{.Names}}' &&
            docker volume ls --format 'volume {{.Name}}' &&
@@ -1587,11 +1629,11 @@ criterion 6 · **BLOCKED** (dependency)
        if [ "$(find "$1" -mindepth 1 | wc -l)" != "${#files[@]}" ]; then
          echo 'NOT SEALED: the folder holds something other than .txt and .yaml files'; ls -lA "$1"; return 1
        fi
-       if (cd "$1" && sha256sum -- "${files[@]}" >~/pv09/sums.tmp && sha256sum -c ~/pv09/sums.tmp) &&
-         mv ~/pv09/sums.tmp "$sums"; then echo "SEALED: ${#files[@]} files"; return 0; fi
-       rm -f ~/pv09/sums.tmp; echo 'NOT SEALED: the checksums could not be made or do not verify'; return 1
+       if (cd "$1" && sha256sum -- "${files[@]}" >~/pv09-2/sums.tmp && sha256sum -c ~/pv09-2/sums.tmp) &&
+         mv ~/pv09-2/sums.tmp "$sums"; then echo "SEALED: ${#files[@]} files"; return 0; fi
+       rm -f ~/pv09-2/sums.tmp; echo 'NOT SEALED: the checksums could not be made or do not verify'; return 1
      }
-     cd ~/pv09 && [ -e "$E/created.txt" ] || stop 'the folder of this run is missing'
+     cd ~/pv09-2 && [ -e "$E/created.txt" ] || stop 'the folder of this run is missing'
      if [ -z "${PV09:-}" ] && [ -e "$E/start.txt" ] && [ ! -e "$E/SHA256SUMS" ]; then
        stop 'a new shell after the test had begun: an interruption'
      fi
@@ -1621,7 +1663,43 @@ criterion 6 · **BLOCKED** (dependency)
      rec 0 id
      rec 0 uname -a
      rec 0 grep PRETTY_NAME /etc/os-release
-     rec 0 dpkg-query -W docker-ce docker-ce-cli docker-compose-plugin containerd.io
+     rec 0 same '5:29.8.2-1~ubuntu.24.04~noble' dpkg-query -W -f '${Version}' docker-ce
+     rec 0 same '5:29.8.2-1~ubuntu.24.04~noble' dpkg-query -W -f '${Version}' docker-ce-cli
+     rec 0 same '5.6.0-1~ubuntu.24.04~noble' dpkg-query -W -f '${Version}' docker-compose-plugin
+     rec 0 same '2.3.6-1~ubuntu.24.04~noble' dpkg-query -W -f '${Version}' containerd.io
+     # Windows: automount and interop off in the configuration; no drive mounted; no Windows path
+     wsl_conf() { # <file>: 0 only if [automount] and [interop] occur once each, each with one enabled=false
+       awk '
+         function bad(why) { print "line " NR ": " why; failed = 1 }
+         /[^\t -~]/ { bad("a character other than printable ASCII"); next }
+         /^[ \t]*(#.*)?$/ { next }
+         /^\[[A-Za-z0-9_-]+\]$/ {
+           name = substr($0, 2, length($0) - 2); section = tolower(name); sections[section]++
+           if ((section == "automount" || section == "interop") && name != section) bad("section not in lower case")
+           next
+         }
+         /^[A-Za-z][A-Za-z0-9_-]*=[^\\"]*$/ {
+           if (section == "") bad("a setting outside a section")
+           key = substr($0, 1, index($0, "=") - 1)
+           if (tolower(key) == "enabled" && (section == "automount" || section == "interop")) {
+             settings[section]++
+             if ($0 != "enabled=false") bad("not exactly enabled=false in " section)
+           }
+           next
+         }
+         { bad("syntax that this check does not accept") }
+         END {
+           n = split("automount interop", want, " ")
+           for (i = 1; i <= n; i++) {
+             print want[i] ": sections " sections[want[i]] + 0 ", enabled " settings[want[i]] + 0
+             if (sections[want[i]] != 1 || settings[want[i]] != 1) failed = 1
+           }
+           exit failed + 0
+         }' "$1"
+     }
+     rec 0 wsl_conf /etc/wsl.conf
+     rec 0 same 0 awk '$2 ~ /^\/mnt\/[a-z]$/ { n++ } END { print n + 0 }' /proc/mounts
+     rec 1 bash -c 'grep -F /mnt/ <<<"$PATH"'
      rec 1 bash -c 'n=$(compgen -e) && [ -n "$n" ] || exit 2; grep -E "^(DOCKER|COMPOSE)_" <<<"$n"'
      rec 0 same active systemctl is-active docker
      rec 0 same default docker context show
@@ -1634,7 +1712,8 @@ criterion 6 · **BLOCKED** (dependency)
        '{{range .Server.Components}}{{if eq .Name "runc"}}{{.Version}} {{index .Details "GitCommit"}}{{end}}{{end}}'
      rec 0 same 'runc version 1.5.1 commit: v1.5.1-0-g8f2685a4' \
        bash -c 'set -o pipefail; env -u XDG_RUNTIME_DIR runc --version | sed -n 1,2p | paste -sd" "'
-     rec 0 docker info -f '{{.Driver}} {{json .DriverStatus}} {{.OperatingSystem}}'
+     rec 0 same 'overlayfs [["driver-type","io.containerd.snapshotter.v1"]]' \
+       docker info -f '{{.Driver}} {{json .DriverStatus}}'
      rec 0 inv "$E/before.txt"
      rec 1 grep pv09 "$E/before.txt"
      ```
@@ -1648,7 +1727,11 @@ criterion 6 · **BLOCKED** (dependency)
   | Service, context | `active`; `default` | 0 of `same` | STOP |
   | Client, server, Compose | 29.8.2, 29.8.2, v5.6.0 | 0 of `same` | STOP |
   | runc: default runtime; version and commit from the Engine, and from the binary in `PATH` | `runc`; twice 1.5.1 and `v1.5.1-0-g8f2685a4` | 0 of `same` | STOP, also if a reading is missing or the two contradict each other |
-  | `docker info`, packages, kernel | Recorded, not compared | 0 | STOP: the record would be incomplete |
+  | The four Docker packages | The versions of E3 mode 3's preflight (§6) | 0 of `same` | STOP |
+  | Image store and snapshotter | containerd, `overlayfs` | 0 of `same` | STOP |
+  | Automount and interop | `[automount]` and `[interop]` once each, each with exactly one `enabled=false`; no Windows drive mounted | 0 of `wsl_conf`; 0 of `same` | STOP, also if the file cannot be read or its syntax is not clear |
+  | Windows paths in `PATH` | None | 1 of `grep` | STOP |
+  | User, kernel, distribution | Recorded, not compared | 0 | STOP: the record would be incomplete |
   | Inventory | Complete | 0 of `inv` | STOP |
   | `pv09` in the inventory | None | 1 of `grep` | STOP, also if the file cannot be read (2) |
   | SHA-256 of the Compose files in `evidence` | Five times `OK` | 0 of `sha256sum -c` | STOP |
@@ -1660,12 +1743,82 @@ criterion 6 · **BLOCKED** (dependency)
   cannot be read. A FAIL of T1 or T2 is a result too and stops nothing by itself. After a STOP the owner decides
   whether anything follows.
 
+  *`wsl_conf`* accepts only a plain form of the file: comments with `#`, sections, and `name=value` without spaces
+  around `=`, quotes or a backslash. WSL itself reads more: names in any case, quotes, continued lines, and the
+  first of two equal settings [SOURCE] (`microsoft/WSL`, `src/shared/configfile/configfile.cpp`). Such a file is a
+  STOP and not interpreted. The check prints line numbers, reasons and counts, never the file's lines. It changes
+  nothing. It shows what is configured; the readings of the mounts and of `PATH` show the running state.
+
   *A STOP for runc* is reported to the owner with the readings. The operator updates, installs and repairs
   nothing, and does not judge another version to be conforming. The two readings do not prove that the Engine
   runs the file in `PATH` (§9.6, RC-3); equal values are the condition, not that proof.
 - *The diagnostic image.* The operator chooses no other binary, package, image or way to build it.
-  - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`, as already installed in
-    `nimuairy-e3`. Whether it is installed there was not checked. Nothing is installed for this test.
+  - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`. The first run found that it is
+    not installed in `nimuairy-e3`. The owner chose on 2026-12-26 to install it from Ubuntu's archive.
+  - *Installation,* after the state before the test and before the identification. It needs the owner's consent
+    of its own. It installs this one package, and upgrades and removes none. First, on its own, because it asks
+    for the password. The password is not recorded:
+
+    ```bash
+    sudo -v
+    ```
+
+    Then:
+
+    ```bash
+    LOG=$E/install.txt
+    apt_idle() { # waits up to 5 minutes for the system's own apt jobs
+      local i
+      for ((i = 0; i < 60; i++)); do
+        if ! systemctl is-active apt-daily.service apt-daily-upgrade.service | grep -qE '^(active|activating)$'; then
+          echo idle; return 0
+        fi
+        sleep 5
+      done
+      echo 'apt jobs still run'; return 1
+    }
+    list_packages() { # <file>: every package that dpkg knows, with its version and state
+      dpkg-query -W -f '${Package}:${Architecture} ${Version} ${db:Status-Status}\n' >"$1.raw" &&
+        sort "$1.raw" >"$1" && rm "$1.raw" && echo "$(wc -l <"$1") packages"
+    }
+    plan_install() { # 0 only if apt would install this one package, from Ubuntu's archive, and do nothing else
+      local sim re='^Inst busybox-static \(([^ ]+) Ubuntu:24\.04/noble'
+      sim=$(apt-get -s --no-install-recommends --no-remove install busybox-static 2>&1 </dev/null) ||
+        { echo "$sim"; return 1; }
+      echo "$sim"
+      sim=$(grep -E '^(Inst|Conf|Remv|Purg) ' <<<"$sim")
+      [ "$(wc -l <<<"$sim")" = 2 ] && grep -q '^Conf busybox-static ' <<<"$sim" && [[ $sim =~ $re ]] &&
+        printf '%s\n' "${BASH_REMATCH[1]}" >"$E/busybox-version.txt"
+    }
+    install_it() { # exactly the version of the plan; no other package, no restart of services
+      sudo -n env DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -y \
+        -o DPkg::Lock::Timeout=120 --no-install-recommends --no-remove \
+        install "busybox-static=$(cat "$E/busybox-version.txt")" </dev/null
+    }
+    rec 0 sudo -n true
+    rec 0 apt_idle
+    rec 0 list_packages "$E/packages-before.txt"
+    if grep -q '^busybox-static:.* installed$' "$E/packages-before.txt"; then
+      rec 0 echo 'busybox-static is installed already: nothing is installed'
+    else
+      SINCE=$(systemctl show -p ActiveEnterTimestamp --value docker)
+      rec 0 test -n "$SINCE"
+      rec 0 sudo -n apt-get --error-on=any update
+      rec 0 plan_install
+      rec 0 install_it
+      rec 0 list_packages "$E/packages-after.txt"
+      # nothing gone or changed; new is this one package; the Engine was not restarted
+      rec 0 same '' comm -23 "$E/packages-before.txt" "$E/packages-after.txt"
+      rec 0 same "busybox-static:amd64 $(cat "$E/busybox-version.txt") installed" \
+        comm -13 "$E/packages-before.txt" "$E/packages-after.txt"
+      rec 0 same "$SINCE" systemctl show -p ActiveEnterTimestamp --value docker
+    fi
+    ```
+
+    - Every code but 0 is a STOP. If apt would do anything else, such as remove a package, nothing is installed.
+    - `apt-get update` renews the package lists only. The Docker packages are on hold since E3 mode 3.
+    - After a STOP the operator does not install, repair or remove anything by hand.
+    - The package stays installed after the test. Removing it needs the owner's separate consent.
   - *Identification,* before the image is made. All of it is recorded:
 
     ```bash
@@ -1704,7 +1857,8 @@ criterion 6 · **BLOCKED** (dependency)
   - *The origin is not proven* by these readings. The record says only: the file that dpkg assigns to
     `busybox-static` in the version read, unchanged against the local database, with this SHA-256. The
     output of 4 is kept as it is, an empty one too, and decides nothing. PV-09 does not rest on the
-    origin: K1 to K3 show whether the binary tells a file from a directory.
+    origin: K1 to K3 show whether the binary tells a file from a directory. If the package was installed in this
+    run, `install.txt` adds the archive that apt named and apt's output. That is apt's own statement.
   - *Image.* An archive that holds this one file, as `bin/busybox`, imported without any other change. The
     image has no command and no entrypoint of its own; the Compose files set both:
 
@@ -1735,7 +1889,8 @@ criterion 6 · **BLOCKED** (dependency)
     their output, and the image ID. In every case in which a container exists, its `.Image` must equal that ID.
     A second import may give another ID, because an image records when it was made. The two SHA-256 values
     identify the content.
-  - *STOP:* the package or the file is missing; one of the readings 1, 2, 3 and 5 fails, cannot be made or is
+  - *STOP:* the installation fails or changes anything else; the package or the file is missing; one of the
+    readings 1, 2, 3 and 5 fails, cannot be made or is
     ambiguous; a SHA-256 or the image ID cannot be read or does not match. Going on needs the owner's decision.
 - *The Compose files,* complete. The operator changes nothing in them. In commands and names the case's
   identifier is in lower case, because Compose refuses a project name with capital letters.
@@ -1868,8 +2023,8 @@ criterion 6 · **BLOCKED** (dependency)
   ```
 
   - *Only the copies in `evidence` are used.* The checksums are those of the copies, and from here on every
-    Compose command reads `$E/<case>.yaml`. The files in `~/pv09` served only to make the copies.
-  - `--project-directory ~/pv09` goes with them. Without it Compose would look for `./src/...` beside the
+    Compose command reads `$E/<case>.yaml`. The files in `~/pv09-2` served only to make the copies.
+  - `--project-directory ~/pv09-2` goes with them. Without it Compose would look for `./src/...` beside the
     copy, in `evidence`, and every source would be missing. With it the paths mean what they meant before,
     and the files stay as they are.
   - *A later change does not go unnoticed.* The copies are read-only. `unchanged` compares their content,
@@ -1914,12 +2069,12 @@ criterion 6 · **BLOCKED** (dependency)
     rec any docker logs "$C"
   }
   try() { # <case> <look before: 0 there, 3 missing>
-    ID=$1; C=pv09-$1; SRC=~/pv09/src/$1/secret; LOG=$E/$1.txt; UP=
+    ID=$1; C=pv09-$1; SRC=~/pv09-2/src/$1/secret; LOG=$E/$1.txt; UP=
     rec 0 unchanged
-    rec 0 docker compose -p "$C" --project-directory ~/pv09 -f "$E/$ID.yaml" config -q
+    rec 0 docker compose -p "$C" --project-directory ~/pv09-2 -f "$E/$ID.yaml" config -q
     rec "$2" look "$SRC"
     rec 0 unchanged
-    rec any docker compose -p "$C" --project-directory ~/pv09 -f "$E/$ID.yaml" up -d --pull never; UP=$RC
+    rec any docker compose -p "$C" --project-directory ~/pv09-2 -f "$E/$ID.yaml" up -d --pull never; UP=$RC
     observe
     rec 0 unchanged
   }
@@ -1988,10 +2143,11 @@ criterion 6 · **BLOCKED** (dependency)
     mount. Any other cause makes the case INCONCLUSIVE.
   - "Does not exist" needs `stat`'s explicit message, which `look` reports as 3. Any other error is no such
     observation.
-- *Evidence.* The versions of Engine, Compose, runc, their packages and the kernel; the image store; the records of the
+- *Evidence.* The versions of Engine, Compose, runc, their packages and the kernel; the image store; the record of
+  the installation, with the packages before and after; the records of the
   diagnostic image; the Compose files; every command with its UTC time, full output and exit status; the
   resources before and after; the Windows checks with the commit of the checkout; `SHA256SUMS`. It is kept
-  outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
+  outside the repository, in `Documents\Nimuairy\PV-09-2` on the owner's computer.
 - *Saving the evidence,* after T2, or after a STOP or an interruption with what exists by then. After an
   interruption step 3 of "Recording and stopping" is repeated first; it records the interruption as a STOP. A
   STOP does not block this part, and an error here is recorded as one.
@@ -2058,9 +2214,10 @@ criterion 6 · **BLOCKED** (dependency)
   other.
 - *STOP.* One of the STOPs of the diagnostic image; a version differs, or runc's version or commit
   cannot be read reliably; Docker Desktop or the existing Ubuntu
-  distribution runs; `pv09-*` resources or `~/pv09` exist before the start; a Compose file's SHA-256 does not
+  distribution runs; `pv09-*` resources or `~/pv09-2` exist before the start; a Compose file's SHA-256 does not
   match, the file changed after that check, or `config -q` fails; a control does not give PASS;
-  a command ends with a code that `rec` does not allow, or its log is incomplete; something changes outside `~/pv09` and the run's own Docker resources; an
+  a command ends with a code that `rec` does not allow, or its log is incomplete; something changes outside
+  `~/pv09-2`, the run's own Docker resources and the one package with apt's own lists, cache and logs; an
   interruption. The operator records a STOP that no command can see, such as an unexpected change, with
   `stop '<reason>'`. A FAIL of T1 or T2 is recorded and goes to the owner; it is no STOP
   by itself. Nothing is repeated automatically. After an interruption the state
@@ -2164,7 +2321,7 @@ criterion 6 · **BLOCKED** (dependency)
      done
      ```
 
-  5. *Checking.* What is new must be exactly what step 2 reported as unexpected, nothing may be gone, and `~/pv09`
+  5. *Checking.* What is new must be exactly what step 2 reported as unexpected, nothing may be gone, and `~/pv09-2`
      may hold only the two folders of records:
 
      ```bash
@@ -2173,7 +2330,7 @@ criterion 6 · **BLOCKED** (dependency)
        rec 0 same "$(cat "$X/unexpected.txt")" comm -13 "$E/before.txt" "$X/final.txt"
        rec 0 same '' comm -23 "$E/before.txt" "$X/final.txt"
      fi
-     rec 0 same $'cleanup\nevidence' ls -A ~/pv09
+     rec 0 same $'cleanup\nevidence' ls -A ~/pv09-2
      seal "$X"
      ```
 
@@ -2189,7 +2346,7 @@ criterion 6 · **BLOCKED** (dependency)
 
      Both must end with `OK`, and `Win` must now list `nimuairy-e3` as `Stopped`. Otherwise it is reported.
 
-  `~/pv09/evidence` and `~/pv09/cleanup` stay in the distribution. Removing them, or the distribution, needs the
+  `~/pv09-2/evidence` and `~/pv09-2/cleanup` stay in the distribution. Removing them, or the distribution, needs the
   owner's separate consent.
 - *Interpretation.* PV-09 observes Compose and the Engine with the diagnostic image. Each row holds for one
   case, T1 or T2, in the configuration tested:
@@ -2215,8 +2372,11 @@ criterion 6 · **BLOCKED** (dependency)
   and `nimuairy-e3`, accepted as single-use for E3 mode 3, may be used once more. E2's other items and its
   conditions stay as they are. The baseline for runc that the owner accepted from the VPS on 2026-12-25
   (§9.6, OD-4) applies to PV-09 too. Conformity is given only by equal version and commit in the check above.
-- *Still needed before it runs:* a new E0a at the merge commit of the change that added the check of runc,
-  accepted by the owner (§6, the impact assessment after PR #233), and a P2 consent for one run.
+  After the first run the owner chose to install `busybox-static`, as set out above. The choice is no consent to
+  carry out the installation.
+- *Still needed before it runs again:* a new E0a at the merge commit of the change that added the installation,
+  accepted by the owner; the owner's consent to the installation; and a new P2 consent for one run. The first
+  P2 consent is used (§7.1).
 
 **PV-10 · Secrets outside Git and artifacts** · §4.1 lines 92-93 · **BLOCKED** (dependency)
 - *Today.* Nothing in the repository protects a root `secrets/` directory: `.gitignore` does not
@@ -2708,8 +2868,13 @@ its result, and the repository state when a later stage starts.
     that it checked (§3). It covers no later commit: the change that records it here is a difference
     after it.
   - 2026-12-25: `3a9fe70cb4400639c42c7920083ca6381a4a8d4d`, the merge of PR #230, accepted by the
-    owner as PASS WITH RECORDED EXCEPTIONS (§3). It is the latest audited commit recorded. For later
+    owner as PASS WITH RECORDED EXCEPTIONS (§3). It was the latest audited commit recorded until the
+    audit at `38e219d` below. For later
     stages it supersedes the audit at `c23b88b`, within the scope that it checked (§3). It covers no
+    later commit: the change that records it here is a difference after it.
+  - 2026-12-26: `38e219d8951218cd92de3a5a0bbb947175ce0741`, the merge of PR #234, accepted by the
+    owner as PASS WITH RECORDED EXCEPTIONS (§3). It is the latest audited commit recorded. For later
+    stages it supersedes the audit at `3a9fe70`, within the scope that it checked (§3). It covers no
     later commit: the change that records it here is a difference after it.
 - **The E0a planned before E7a.** When this paragraph was added, it planned one new E0a of the
   then-current `master` commit after its merge. That E0a is the audit of 2026-12-20 at `01a388e`
@@ -3705,7 +3870,7 @@ only (§5.4). It is not a new E0a.
 
 | Stage | Inputs and conditions | Tasks (items) | Artifacts | PASS | STOP | Depends on | Permission; own consent |
 |---|---|---|---|---|---|---|---|
-| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20, twice on 2026-12-21 and four times on 2026-12-25, the latest at `3a9fe70` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
+| E0a Repository baseline. **Done** for the commits audited on 2026-12-17, 2026-12-19, three times on 2026-12-20, twice on 2026-12-21, four times on 2026-12-25 and on 2026-12-26, the latest at `38e219d` (above the table) | None | §3; this register | This document | The audited commit's full SHA, the snapshot and the contract version recorded; every requirement of §4 to §9 has an item | A difference from what the latest E0a audited affects what a later stage relies on, or the impact assessment cannot rule that out: redo E0a before that stage, as set out above the table | None | P1 |
 | E0b GitHub reads. **Done** on 2026-12-21, PASS: the owner evaluated CO-10's reading of one CI run PASS, the item CO-10 staying PARTIALLY VERIFIED, and PV-03 PASS, the item VERIFIED (below the table). Not run when this plan was prepared (§10.2) | E0a; for PV-03, the owner's OK | CO-10 (indirect: a CI run's runner image and its Compose version); PV-03 (secret names) | Readings with the run ID or the time of the listing | CO-10: the runner image and its documented Compose version recorded for a named run. PV-03: names only, none an application secret | An application secret's name is listed: report to the owner (D-4). The owner withholds the OK: PV-03 stays NOT VERIFIED | E0a | P1; PV-03 needs the owner's OK |
 | E1 Local: Spring Boot, validation, renders | E0a; the owner approves E1; Linux for BE-04 and BE-11 | Before implementation: BE-02, BE-04, BE-11, BE-08's behavioural part, BE-09's list of vectors, CO-07 if G5 provides a binary. With Stage A: BE-01, BE-03 to BE-13, CO-01 to CO-05 | Records with Spring Boot, JDK and Compose versions | Each item's PASS | A test would need a real secret, a registry login or an engine not approved | E0a; Stage A for its later items | P2; yes |
 | E2 Provisioning and permissions, controlled Linux | E1's Stage A parts; a Linux engine, ideally the VPS's Engine and Compose versions | PV-01, PV-02, BE-13, PV-04 to PV-07, PV-09, PV-10, CF-01, CO-06's `up` comparison, LM-03, LM-04 (backend and cloudflared) | Records; procedure texts under test | Each item's PASS; Docker Desktop results not counted where the engine matters | A real secret needed; an engine different from the record | E1; Stage A | P2 (P3 for the PostgreSQL parts); yes |
@@ -4244,7 +4409,40 @@ PG-09's FAIL included.
   1. what PG-09's FAIL means for D-1 and S7-D09c, and which protection or alternative is examined;
   2. whether PV-09 is examined first;
   3. PG-10's two differences, and whether contract §4.3 and §4.4 need a correction.
+
+  This records the position when the results were accepted. Point 2 was settled later on 2026-12-26: the owner
+  accepted PV-09's design and that it may run before Stage A (§5.4). Points 1 and 3 stay open.
 - **Limited independence.** Claude Code prepared the runbook, guided the run and wrote this record.
+
+**PV-09, the stopped run of 2026-12-26.** The procedure of §5.4 was started once and stopped before the diagnostic
+image was made. No case ran.
+
+- **Authorization.** The owner's P2 consent of 2026-12-26 for one run (§7.1). It did not cover installing packages.
+- **The start.** Commit `38e219d8951218cd92de3a5a0bbb947175ce0741`, the latest audited commit, equal to `origin/master`,
+  with a clean working tree.
+- **When and who.** 12:04:58Z to 12:13:32Z. The operator, the owner, ran every command. Claude Code guided the steps
+  and read the output returned.
+- **Before the STOP.** The existing Ubuntu distribution was stopped and no Docker process ran on Windows. Engine and
+  client 29.8.2, Compose v5.6.0, runc `1.5.1` with commit `v1.5.1-0-g8f2685a4` in both readings: as required.
+  `containerd.io` `2.3.6-1~ubuntu.24.04~noble` and the containerd image store equal E3's preflight. The Engine held no
+  container, volume, user-defined network or image.
+- **The STOP,** 12:09:01Z: `dpkg-query` found no package `busybox-static` in `nimuairy-e3`. The later readings did not
+  run. Nothing was installed.
+- **Results.** K1, K2, K3, T1 and T2: NOT RUN. The run says nothing about Compose or the Engine.
+- **Closing.** The evidence was sealed and copied, and the copy checked. The owner then decided to close the run as
+  stopped. The cleanup found no resource of PV-09 and nothing unexpected. The distribution is stopped and kept.
+- **Evidence.** Outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer, and in `~/pv09` in the
+  distribution:
+
+  | File | SHA-256 |
+  |---|---|
+  | `evidence\SHA256SUMS`, 8 files | `139c93abf5f5b1406bad71de8b0733322ad7ab85bf4edd32a71307ca258746b5` |
+  | `cleanup\SHA256SUMS`, 8 files | `9130b3dabf41d027d5863629057c4948657174f36e2701c6653c696d1cc5ff3f` |
+
+- **Its effect.** PV-09 stays NOT VERIFIED. No other status, criterion or gate changes. The P2 consent is used.
+- **What follows.** The owner chose to install `busybox-static` from Ubuntu's archive in the next run. The design is
+  changed for that (§5.4), so a new E0a is needed before it.
+- **Limited independence.** Claude Code prepared the procedure, guided the run and wrote this record.
 
 ## 7. Permissions and consents
 
@@ -4437,6 +4635,15 @@ of the runbook with blob `ef5f413bafcc2cdbeaebf1106a01da6c68e32905`.
   covers no other image or digest.
 - *Not given:* P4, P5 or P6, and no change of the repository or of CI.
 - *Used.* The run took place on the same day (§6). Another run needs new consents.
+
+**The P2 consent for PV-09,** given by the owner on 2026-12-26 for one run of §5.4's procedure in `nimuairy-e3`, from
+exactly `38e219d8951218cd92de3a5a0bbb947175ce0741`.
+
+- *What it covered.* Starting the distribution, the local diagnostic image, the five containers, the test files, the
+  evidence with its copy, the cleanup of PV-09's own resources and stopping the distribution.
+- *Not given:* installing or updating packages, pulling images, registries, the VPS, a repetition, removing the
+  distribution, and P3 to P6.
+- *Used.* The run took place on the same day and stopped early (§6). Another run needs a new consent.
 
 ### 7.2 What consent to this plan covers
 
