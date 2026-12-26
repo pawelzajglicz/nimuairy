@@ -1403,7 +1403,10 @@ criterion 6 · **BLOCKED** (dependency)
   Docker creates a directory. Docker Desktop creates a directory (comment in
   `observability/compose.prod.yaml:72-75`). The test uses the VPS's Engine and Compose versions.
 - *Runs.* P2 (E2).
-- *Why it matters:* it decides which case of PG-09 and BE-05 production can meet.
+- *Why it matters:* it shows what Compose and the Engine do when a secret's source is missing, and so whether
+  that alone can put a directory at the secret's path. The result is one piece of evidence for the later
+  analysis of PG-09 and BE-05. It settles neither item, nor the cause of PG-09's FAIL, and shows nothing
+  about PostgreSQL or the backend.
 - *Design,* accepted by the owner on 2026-12-26. It has not run. The acceptance is no P2 consent.
   - *Question.* What do Compose 5.6.0 and Engine 29.8.2 do on Linux when the source file of a `file:`
     secret is missing? The answer says whether a missing file can give the mount that PG-09's failed case
@@ -1442,50 +1445,256 @@ criterion 6 · **BLOCKED** (dependency)
   - *Identification,* before the image is made. All of it is recorded:
 
     ```bash
+    export LC_ALL=C
+    # 1 the installed package and its version
     dpkg-query -W -f '${Package} ${Version} ${Architecture} ${db:Status-Abbrev}\n' busybox-static
-    dpkg-query -S /usr/bin/busybox             # must name busybox-static only
-    dpkg --verify busybox-static; echo "exit=$?"   # must print no difference and exit 0
-    apt-cache policy busybox-static            # the installed version must come from an Ubuntu archive
+    # 2 the file belongs to this package, and to no other
+    dpkg-query -S /usr/bin/busybox
+    # 3 integrity: no output, exit 0
+    dpkg --verify busybox-static; echo "exit=$?"
+    # 4 what is known about the origin
+    apt-cache policy busybox-static
+    zgrep -hE ' (install|upgrade) busybox-static' /var/log/dpkg.log*
+    # 5 the binary: "not a dynamic executable" (exit 1 is normal here), its SHA-256, and the probe's tools
     stat -c '%F mode=%a uid=%u bytes=%s' /usr/bin/busybox
-    ldd /usr/bin/busybox                       # must say "not a dynamic executable"; exit 1 is normal here
+    ldd /usr/bin/busybox
     sha256sum /usr/bin/busybox
+    /usr/bin/busybox sh -c 'test -f /usr/bin/busybox && echo tools-ok'
     ```
 
-  - *Image.* An archive that holds this one file, as `bin/busybox`, imported without any other change:
+  - *What each reading shows:*
+
+    | Reading | Shows | Does not show |
+    |---|---|---|
+    | 1, 2 | dpkg's database lists this version as installed and assigns the file to it | Where the package came from |
+    | 3 | The package's files match the checksums in the local dpkg database | Their origin: the database is local too |
+    | 4 | The archives that offer this version now, and any installation that the logs still hold | That the installed package was downloaded from such an archive |
+    | 5 | Which binary was used, exactly | Its origin |
+
+  - *The origin is not proven* by these readings. The record says only: the file that dpkg assigns to
+    `busybox-static` in the version read, unchanged against the local database, with this SHA-256. The
+    output of 4 is kept as it is, an empty one too, and decides nothing. PV-09 does not rest on the
+    origin: K1 to K3 show whether the binary tells a file from a directory.
+  - *Image.* An archive that holds this one file, as `bin/busybox`, imported without any other change. The
+    image has no command and no entrypoint of its own; the Compose files set both:
 
     ```bash
-    mkdir -p ~/pv09/image/bin && cp /usr/bin/busybox ~/pv09/image/bin/busybox
-    tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+    mkdir -p ~/pv09/image/bin    # ~/pv09 did not exist before
+    cp /usr/bin/busybox ~/pv09/image/bin/busybox
+    tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner --mode=0755 \
       -C ~/pv09/image -cf ~/pv09/image.tar bin/busybox
     tar -xOf ~/pv09/image.tar bin/busybox | sha256sum   # must equal the binary's SHA-256
     sha256sum ~/pv09/image.tar
     docker import ~/pv09/image.tar pv09-diag:1
-    docker image inspect -f '{{.Id}} {{.Os}}/{{.Architecture}} {{.Created}}' pv09-diag:1
+    docker image inspect -f '{{.Id}} {{.Os}}/{{.Architecture}} {{.Created}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' pv09-diag:1
     ```
 
-  - *Recorded:* the package's version and origin, the binary's and the archive's SHA-256, these commands with
+  - *Recorded:* the output of 1 to 5, the binary's and the archive's SHA-256, these commands with
     their output, and the image ID. In every case in which a container exists, its `.Image` must equal that ID.
     A second import may give another ID, because an image records when it was made. The two SHA-256 values
     identify the content.
-  - *STOP:* the package or the file is missing; a check above fails, cannot be run or is ambiguous; a
-    SHA-256 or the image ID cannot be read or does not match. Going on needs the owner's decision.
-- *Method.* First the versions, the absence of `pv09-*` resources and the list of all resources are recorded.
-  Each case has a new source folder. `$SRC` is the source path, `$C` the container:
+  - *STOP:* the package or the file is missing; one of the readings 1, 2, 3 and 5 fails, cannot be made or is
+    ambiguous; a SHA-256 or the image ID cannot be read or does not match. Going on needs the owner's decision.
+- *The Compose files,* complete. The operator changes nothing in them. In commands and names the case's
+  identifier is in lower case, because Compose refuses a project name with capital letters.
 
   ```bash
+  cd ~/pv09
+  cat > k1.yaml <<'EOF'
+  services:
+    probe:
+      image: pv09-diag:1
+      container_name: pv09-k1
+      network_mode: none
+      restart: "no"
+      entrypoint: ["/bin/busybox"]
+      command:
+        - sh
+        - -c
+        - |
+          if test -f /run/secrets/pv09_secret; then echo "probe: regular file"; exit 10
+          elif test -d /run/secrets/pv09_secret; then echo "probe: directory"; exit 20
+          elif test -e /run/secrets/pv09_secret; then echo "probe: other type"; exit 40
+          else echo "probe: nothing there"; exit 30
+          fi
+      secrets:
+        - pv09_secret
+  secrets:
+    pv09_secret:
+      file: ./src/k1/secret
+  EOF
+  cat > k2.yaml <<'EOF'
+  services:
+    probe:
+      image: pv09-diag:1
+      container_name: pv09-k2
+      network_mode: none
+      restart: "no"
+      entrypoint: ["/bin/busybox"]
+      command:
+        - sh
+        - -c
+        - |
+          if test -f /run/secrets/pv09_secret; then echo "probe: regular file"; exit 10
+          elif test -d /run/secrets/pv09_secret; then echo "probe: directory"; exit 20
+          elif test -e /run/secrets/pv09_secret; then echo "probe: other type"; exit 40
+          else echo "probe: nothing there"; exit 30
+          fi
+      secrets:
+        - pv09_secret
+  secrets:
+    pv09_secret:
+      file: ./src/k2/secret
+  EOF
+  cat > k3.yaml <<'EOF'
+  services:
+    probe:
+      image: pv09-diag:1
+      container_name: pv09-k3
+      network_mode: none
+      restart: "no"
+      entrypoint: ["/bin/busybox"]
+      command:
+        - sh
+        - -c
+        - |
+          if test -f /run/secrets/pv09_secret; then echo "probe: regular file"; exit 10
+          elif test -d /run/secrets/pv09_secret; then echo "probe: directory"; exit 20
+          elif test -e /run/secrets/pv09_secret; then echo "probe: other type"; exit 40
+          else echo "probe: nothing there"; exit 30
+          fi
+      volumes:
+        - ./src/k3/secret:/run/secrets/pv09_secret:ro
+  EOF
+  cat > t1.yaml <<'EOF'
+  services:
+    probe:
+      image: pv09-diag:1
+      container_name: pv09-t1
+      network_mode: none
+      restart: "no"
+      entrypoint: ["/bin/busybox"]
+      command:
+        - sh
+        - -c
+        - |
+          if test -f /run/secrets/pv09_secret; then echo "probe: regular file"; exit 10
+          elif test -d /run/secrets/pv09_secret; then echo "probe: directory"; exit 20
+          elif test -e /run/secrets/pv09_secret; then echo "probe: other type"; exit 40
+          else echo "probe: nothing there"; exit 30
+          fi
+      secrets:
+        - pv09_secret
+  secrets:
+    pv09_secret:
+      file: ./src/t1/secret
+  EOF
+  cat > t2.yaml <<'EOF'
+  services:
+    probe:
+      image: pv09-diag:1
+      container_name: pv09-t2
+      network_mode: none
+      restart: "no"
+      entrypoint: ["/bin/busybox"]
+      command:
+        - sh
+        - -c
+        - |
+          if test -f /run/secrets/pv09_secret; then echo "probe: regular file"; exit 10
+          elif test -d /run/secrets/pv09_secret; then echo "probe: directory"; exit 20
+          elif test -e /run/secrets/pv09_secret; then echo "probe: other type"; exit 40
+          else echo "probe: nothing there"; exit 30
+          fi
+      secrets:
+        - pv09_secret
+  secrets:
+    pv09_secret:
+      file: ./src/t2/secret
+  EOF
+  sha256sum -c <<'EOF'
+  91ce8abe0203aa704aa591831221af13e8900ad7f08607813acb58c769ec0f4c  k1.yaml
+  356caee32c5764bf3649b62d3cc5806de604b62eadcd8e276137c02bb4d1a037  k2.yaml
+  70aeafc735cc4d07e8506c4c59c984c52d2323e12661fd0512a1b5f4db8d0c8f  k3.yaml
+  98fff331bb16a581a1096a725c39917cfad5e7e111ba4dd72a134fd662619b2c  t1.yaml
+  63be387bb2b5cb9bf300e0c001c9d6953fe5c3247b8c0ec1ef747b58250c8048  t2.yaml
+  EOF
+  ```
+
+  - Every line of `sha256sum -c` must say `OK`. If the blocks are copied from the Markdown source, the two
+    leading spaces of each line are removed first.
+  - The files of K1, K2, T1 and T2 differ only in the container's name and the source path. K3 differs from
+    them only in the mount: the short syntax of `volumes:`, read-only like a secret, at the same target.
+  - *The process.* `entrypoint` runs `/bin/busybox`, and `command` gives it `sh -c` and the probe. Nothing
+    comes from the image's configuration. The probe only reads the type of `/run/secrets/pv09_secret`,
+    prints one line and exits:
+
+    | Line | Exit |
+    |---|---|
+    | `probe: regular file` | 10 |
+    | `probe: directory` | 20 |
+    | `probe: nothing there` | 30 |
+    | `probe: other type` | 40 |
+
+  - It runs as root, because the image names no user. Access rights are not part of this test.
+- *The sources,* made once, before K1. `src/k3/secret` and `src/t1/secret` are not made:
+
+  ```bash
+  cd ~/pv09 && mkdir -m 0700 src src/k1 src/k2 src/k3 src/t1 src/t2
+  printf 'not-a-secret' > src/k1/secret; printf 'not-a-secret' > src/t2/secret
+  chmod 0644 src/k1/secret src/t2/secret
+  mkdir -m 0755 src/k2/secret
+  ```
+
+- *Method.* First, before the diagnostic image is made, the versions, the absence of `pv09-*` resources and of
+  `~/pv09`, and the list of all resources are recorded. Then, for `k1`, `k2`, `k3`, `t1` and `t2` in this order:
+
+  ```bash
+  cd ~/pv09; export LC_ALL=C
+  ID=k1; SRC=~/pv09/src/$ID/secret; C=pv09-$ID    # then k2, k3, t1, t2
+  docker compose -p "pv09-$ID" -f "$ID.yaml" config -q; echo "config exit=$?"    # not 0: STOP
   date -u +%FT%TZ
   stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # before
-  docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never; echo "exit=$?"
+  docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never; echo "up exit=$?"
   stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
+  timeout 30 docker wait "$C"; echo "wait exit=$?"
   docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
   docker logs "$C"
   ```
 
-  In T2, `up` runs with the file present. After the container has stopped, only that test file is removed,
-  the path is read again, and `docker start "$C"` takes the place of `up`.
-  - The container's process only reads the type of the mounted path and exits with 10 (regular file), 20
-    (directory) or 30 (nothing there). Such an exit shows that the process ran. An error from Compose or
-    in `State.Error`, without the process's log, shows a refusal before it started.
+  If no container was created, the last three commands report that there is none. That is an observation, not
+  an error of the test. If `docker wait` ends with 124, the process still runs: INCONCLUSIVE.
+- *T2 has two phases.*
+  1. *Creation, with the file present:* the commands above. They must give K1's outcome: the process ran,
+     `probe: regular file`, exit 10. Otherwise T2 is INCONCLUSIVE and the second phase does not run.
+  2. *The later start, without the file.* The container is neither removed nor created again:
+
+     ```bash
+     rm "$SRC"                                        # this one test file only
+     date -u +%FT%TZ
+     stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # must say that it does not exist
+     docker start "$C"; echo "start exit=$?"
+     stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
+     timeout 30 docker wait "$C"; echo "wait exit=$?"
+     docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
+     docker logs "$C"
+     ```
+
+     T2's result is that of the second phase.
+- *Refused, or did the process run?* The two are told apart by these signs together:
+
+  | | Creation refused | Start refused | The process ran |
+  |---|---|---|---|
+  | `up`, or `docker start` in T2 | Not 0, with an error | Not 0, with an error | 0 |
+  | Container | None | Exists; `State.Error` is not empty | Exists; `State.Error` is empty |
+  | `State.StartedAt` | None | Zero; in T2, the value of the first phase | A new time |
+  | Log | None | No probe line; in T2, still one | One probe line; in T2, two |
+
+  - In T2 the exit code alone decides nothing: after a refused start, `State.ExitCode` may still be the 10
+    of the first phase.
+  - Signs that do not fit one column make the case INCONCLUSIVE.
+  - An error counts as a refusal because of the missing source only if its text names the source path or the
+    mount. Any other cause makes the case INCONCLUSIVE.
   - "Does not exist" needs `stat`'s explicit message. Any other error is no such observation.
 - *Evidence.* The commit; the versions of Engine, Compose, their packages and the kernel; the image store; the
   records of the diagnostic image; the Compose files; every command with its UTC time, full output and
@@ -1504,8 +1713,9 @@ criterion 6 · **BLOCKED** (dependency)
   without a common result for the pair. If one has not run, it is NOT RUN and is not inferred from the
   other.
 - *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing
-  Ubuntu distribution runs; `pv09-*` resources exist before the start; a control does not give PASS; something changes outside `~/pv09` and the run's own Docker
-  resources; an interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is
+  Ubuntu distribution runs; `pv09-*` resources or `~/pv09` exist before the
+  start; a Compose file's SHA-256 does not match, or `config -q` fails; a control does not
+  give PASS; something changes outside `~/pv09` and the run's own Docker resources; an interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is
   repeated automatically.
 - *Cleanup.* Removed is only what is absent from the first list and is also named `pv09-*` or has the
   recorded image ID. No `prune` and no recursive removal; K3's directory is removed with `rmdir`. The last list
