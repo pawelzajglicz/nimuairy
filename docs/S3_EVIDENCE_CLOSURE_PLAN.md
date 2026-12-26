@@ -1404,6 +1404,88 @@ criterion 6 · **BLOCKED** (dependency)
   `observability/compose.prod.yaml:72-75`). The test uses the VPS's Engine and Compose versions.
 - *Runs.* P2 (E2).
 - *Why it matters:* it decides which case of PG-09 and BE-05 production can meet.
+- *Design,* accepted by the owner on 2026-12-26. It has not run. The acceptance is no P2 consent.
+  - *Question.* What do Compose 5.6.0 and Engine 29.8.2 do on Linux when the source file of a `file:`
+    secret is missing? The answer says whether a missing file can lead to the state in which PG-09 failed.
+  - *What it cannot answer.* Why PG-09 failed. In that case the test itself had created the directory
+    (runbook of E3 mode 3, §6.1, `e3_values`), and the evidence shows it mounted. PG-09's FAIL stands
+    whatever PV-09 shows.
+  - *Expectations,* read in the source and not tested [SOURCE]. For a `file:` secret, Compose v5.6.0 warns
+    and asks for a bind mount that does not create its source (`pkg/compose/create.go`,
+    `buildContainerSecretMounts`). Engine 29.8.2 then refuses to create the container
+    (`daemon/volume/mounts/linux_parser.go`). For the short syntax of `volumes:`, the Engine creates a
+    missing source, always as a directory (`mounts.go`, `Setup`; Docker's documentation on bind mounts).
+- *Cases,* in this order. T1 and T2 start only if the three controls gave PASS:
+
+  | Case | Declaration and source | Purpose | Expectation |
+  |---|---|---|---|
+  | K1 | Secret; an existing file | Control: the mount works | A regular file in the container |
+  | K2 | Secret; an existing directory | Control: PG-09's mount without PostgreSQL | A directory in the container |
+  | K3 | Short syntax of `volumes:`; source missing | Control: the method detects a directory that Docker creates | A directory appears on the host, owned by root, `0755` |
+  | T1 | Secret; source missing at the first `up` | The question | Refused; the path still does not exist |
+  | T2 | Secret; the file removed after the container was created and had stopped, then `docker start` | A later start of an existing container, for example after a reboot | The start fails; the path still does not exist |
+
+  Left out: `docker run --mount`, which production does not use; the long syntax of `volumes:`, which also
+  creates the path by default; and restart policies, which do not bear on creating it.
+- *Environment.*
+  - A native Linux Engine 29.8.2 with Compose 5.6.0, in the existing distribution `nimuairy-e3`. Docker
+    Desktop is off and the existing Ubuntu distribution stopped, as in E3 mode 3. The limits of §9.6 hold.
+  - No PostgreSQL image and no registry: a local image made with `docker import` from a statically linked
+    `busybox`. Whether the distribution has one was not checked. If it has none: STOP.
+  - A folder of its own, `~/pv09`, whose source folders have mode `0700`; projects and containers named
+    `pv09-*`; `network_mode: none`, `restart: "no"`, no port and no volume.
+  - The file holds the text `not-a-secret`. No real secret is used.
+- *Method.* First the versions, the absence of `pv09-*` resources and the list of all resources are recorded.
+  Each case has a new source folder. `$SRC` is the source path, `$C` the container:
+
+  ```bash
+  date -u +%FT%TZ
+  stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # before
+  docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never; echo "exit=$?"
+  stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
+  docker inspect -f '{{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
+  docker logs "$C"
+  ```
+
+  In T2, `up` runs with the file present. After the container has stopped, only that test file is removed,
+  the path is read again, and `docker start "$C"` takes the place of `up`.
+  - The container's process only reads the type of the mounted path and exits with 10 (regular file), 20
+    (directory) or 30 (nothing there). Such an exit shows that the process ran. An error from Compose or
+    in `State.Error`, without the process's log, shows a refusal before it started.
+  - "Does not exist" needs `stat`'s explicit message. Any other error is no such observation.
+- *Evidence.* The commit; the versions of Engine, Compose, their packages and the kernel; the image store; the
+  image's ID; the Compose files; every command with its UTC time, full output and exit status; `SHA256SUMS`.
+  It is kept outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
+- *Outcome of a case:*
+  - **PASS:** every observation was made, and they agree with the expectation.
+  - **FAIL:** every observation was made, and they contradict it. That is a finding about Docker, not an
+    error of the test.
+  - **INCONCLUSIVE:** an observation is missing, the error has another cause, or a control did not give
+    PASS.
+
+  The claim asks only that the behaviour is recorded. T1 answers it with PASS and with FAIL, if the
+  controls gave PASS. The owner evaluates and decides the status.
+- *STOP.* A version differs; Docker Desktop or the existing Ubuntu distribution runs; `pv09-*` resources exist
+  before the start; a control does not give PASS; something changes outside `~/pv09` and the run's own Docker
+  resources; an interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is
+  repeated automatically.
+- *Cleanup.* Removed is only what is absent from the first list and is also named `pv09-*` or has the
+  recorded image ID. No `prune` and no recursive removal; K3's directory is removed with `rmdir`. The last list
+  must equal the first. An unexpected resource is reported and not removed. After an interruption the
+  state is recorded first, and the owner decides.
+- *Interpretation:*
+
+  | Result | What it supports |
+  |---|---|
+  | T1 and T2 refused | A missing secret file alone does not lead to PG-09's state. PostgreSQL does not start |
+  | A directory in T1 or T2 | A missing secret file can lead directly to PG-09's state |
+
+  It shows neither which password PostgreSQL accepts nor how the VPS's kernel and LXC behave. It does not
+  exclude that a directory appears in another way, such as an operator's mistake or another mount.
+- *The owner's decisions of 2026-12-26 for PV-09 only:* it may run before Stage A, although it belongs to E2;
+  and `nimuairy-e3`, accepted as single-use for E3 mode 3, may be used once more. E2's other items and its
+  conditions stay as they are.
+- *Still needed before it runs:* an impact assessment since the last E0a (§6), and a P2 consent for one run.
 
 **PV-10 · Secrets outside Git and artifacts** · §4.1 lines 92-93 · **BLOCKED** (dependency)
 - *Today.* Nothing in the repository protects a root `secrets/` directory: `.gitignore` does not
