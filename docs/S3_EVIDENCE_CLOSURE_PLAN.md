@@ -1406,7 +1406,8 @@ criterion 6 · **BLOCKED** (dependency)
 - *Why it matters:* it decides which case of PG-09 and BE-05 production can meet.
 - *Design,* accepted by the owner on 2026-12-26. It has not run. The acceptance is no P2 consent.
   - *Question.* What do Compose 5.6.0 and Engine 29.8.2 do on Linux when the source file of a `file:`
-    secret is missing? The answer says whether a missing file can lead to the state in which PG-09 failed.
+    secret is missing? The answer says whether a missing file can give the mount that PG-09's failed case
+    used: a directory at the secret's path.
   - *What it cannot answer.* Why PG-09 failed. In that case the test itself had created the directory
     (runbook of E3 mode 3, §6.1, `e3_values`), and the evidence shows it mounted. PG-09's FAIL stands
     whatever PV-09 shows.
@@ -1430,11 +1431,44 @@ criterion 6 · **BLOCKED** (dependency)
 - *Environment.*
   - A native Linux Engine 29.8.2 with Compose 5.6.0, in the existing distribution `nimuairy-e3`. Docker
     Desktop is off and the existing Ubuntu distribution stopped, as in E3 mode 3. The limits of §9.6 hold.
-  - No PostgreSQL image and no registry: a local image made with `docker import` from a statically linked
-    `busybox`. Whether the distribution has one was not checked. If it has none: STOP.
+  - No PostgreSQL image and no registry: a local diagnostic image, made as set out under "The diagnostic
+    image" below.
   - A folder of its own, `~/pv09`, whose source folders have mode `0700`; projects and containers named
     `pv09-*`; `network_mode: none`, `restart: "no"`, no port and no volume.
   - The file holds the text `not-a-secret`. No real secret is used.
+- *The diagnostic image.* The operator chooses no other binary, package, image or way to build it.
+  - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`, as already installed in
+    `nimuairy-e3`. Whether it is installed there was not checked. Nothing is installed for this test.
+  - *Identification,* before the image is made. All of it is recorded:
+
+    ```bash
+    dpkg-query -W -f '${Package} ${Version} ${Architecture} ${db:Status-Abbrev}\n' busybox-static
+    dpkg-query -S /usr/bin/busybox             # must name busybox-static only
+    dpkg --verify busybox-static; echo "exit=$?"   # must print no difference and exit 0
+    apt-cache policy busybox-static            # the installed version must come from an Ubuntu archive
+    stat -c '%F mode=%a uid=%u bytes=%s' /usr/bin/busybox
+    ldd /usr/bin/busybox                       # must say "not a dynamic executable"; exit 1 is normal here
+    sha256sum /usr/bin/busybox
+    ```
+
+  - *Image.* An archive that holds this one file, as `bin/busybox`, imported without any other change:
+
+    ```bash
+    mkdir -p ~/pv09/image/bin && cp /usr/bin/busybox ~/pv09/image/bin/busybox
+    tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+      -C ~/pv09/image -cf ~/pv09/image.tar bin/busybox
+    tar -xOf ~/pv09/image.tar bin/busybox | sha256sum   # must equal the binary's SHA-256
+    sha256sum ~/pv09/image.tar
+    docker import ~/pv09/image.tar pv09-diag:1
+    docker image inspect -f '{{.Id}} {{.Os}}/{{.Architecture}} {{.Created}}' pv09-diag:1
+    ```
+
+  - *Recorded:* the package's version and origin, the binary's and the archive's SHA-256, these commands with
+    their output, and the image ID. In every case in which a container exists, its `.Image` must equal that ID.
+    A second import may give another ID, because an image records when it was made. The two SHA-256 values
+    identify the content.
+  - *STOP:* the package or the file is missing; a check above fails, cannot be run or is ambiguous; a
+    SHA-256 or the image ID cannot be read or does not match. Going on needs the owner's decision.
 - *Method.* First the versions, the absence of `pv09-*` resources and the list of all resources are recorded.
   Each case has a new source folder. `$SRC` is the source path, `$C` the container:
 
@@ -1443,7 +1477,7 @@ criterion 6 · **BLOCKED** (dependency)
   stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # before
   docker compose -p "pv09-$ID" -f "$ID.yaml" up -d --pull never; echo "exit=$?"
   stat -c '%F mode=%a uid=%u inode=%i' "$SRC"      # after
-  docker inspect -f '{{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
+  docker inspect -f '{{.Image}} {{json .State}} {{json .HostConfig.Binds}} {{json .HostConfig.Mounts}} {{json .Mounts}}' "$C"
   docker logs "$C"
   ```
 
@@ -1454,8 +1488,8 @@ criterion 6 · **BLOCKED** (dependency)
     in `State.Error`, without the process's log, shows a refusal before it started.
   - "Does not exist" needs `stat`'s explicit message. Any other error is no such observation.
 - *Evidence.* The commit; the versions of Engine, Compose, their packages and the kernel; the image store; the
-  image's ID; the Compose files; every command with its UTC time, full output and exit status; `SHA256SUMS`.
-  It is kept outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
+  records of the diagnostic image; the Compose files; every command with its UTC time, full output and
+  exit status; `SHA256SUMS`. It is kept outside the repository, in `Documents\Nimuairy\PV-09` on the owner's computer.
 - *Outcome of a case:*
   - **PASS:** every observation was made, and they agree with the expectation.
   - **FAIL:** every observation was made, and they contradict it. That is a finding about Docker, not an
@@ -1465,23 +1499,38 @@ criterion 6 · **BLOCKED** (dependency)
 
   The claim asks only that the behaviour is recorded. T1 answers it with PASS and with FAIL, if the
   controls gave PASS. The owner evaluates and decides the status.
-- *STOP.* A version differs; Docker Desktop or the existing Ubuntu distribution runs; `pv09-*` resources exist
-  before the start; a control does not give PASS; something changes outside `~/pv09` and the run's own Docker
+- *T1 and T2 are evaluated independently.* Neither result decides or predicts the other: T1 creates a new
+  container, T2 starts an existing one. If they differ, both are kept and reported as two separate results,
+  without a common result for the pair. If one has not run, it is NOT RUN and is not inferred from the
+  other.
+- *STOP.* One of the STOPs of the diagnostic image; a version differs; Docker Desktop or the existing
+  Ubuntu distribution runs; `pv09-*` resources exist before the start; a control does not give PASS; something changes outside `~/pv09` and the run's own Docker
   resources; an interruption. A FAIL of T1 or T2 is recorded and goes to the owner. Nothing is
   repeated automatically.
 - *Cleanup.* Removed is only what is absent from the first list and is also named `pv09-*` or has the
   recorded image ID. No `prune` and no recursive removal; K3's directory is removed with `rmdir`. The last list
   must equal the first. An unexpected resource is reported and not removed. After an interruption the
   state is recorded first, and the owner decides.
-- *Interpretation:*
+- *Interpretation.* PV-09 observes Compose and the Engine with the diagnostic image. Each row holds for one
+  case, T1 or T2, in the configuration tested:
 
-  | Result | What it supports |
-  |---|---|
-  | T1 and T2 refused | A missing secret file alone does not lead to PG-09's state. PostgreSQL does not start |
-  | A directory in T1 or T2 | A missing secret file can lead directly to PG-09's state |
+  | Observation in the case | What it says | For the idea that a missing file alone explains PG-09's observation |
+  |---|---|---|
+  | Refused; the path still does not exist | With the source missing, no directory was created and the diagnostic container did not start | Weakens it, for this case only |
+  | A directory was created at the path | The mount can turn a missing file into a directory. Whether the diagnostic container then ran is recorded separately | Shows a possible way to such a mount, and no more |
+  | Anything else | Described as observed | None without the owner's evaluation |
 
-  It shows neither which password PostgreSQL accepts nor how the VPS's kernel and LXC behave. It does not
-  exclude that a directory appears in another way, such as an operator's mistake or another mount.
+  - *Mixed results.* Each row is applied to its own case. One case may weaken the idea while the other shows a
+    possible way. That is described as it is, and is by itself no evidence for the cause of PG-09.
+  - *Three things are kept apart:*
+    1. what Compose and the Engine do with a missing source: PV-09;
+    2. what PostgreSQL's entrypoint does with what it finds at the path: not tested by PV-09, whose image
+       has no PostgreSQL;
+    3. what was observed in PG-09 on 2026-12-26: a directory that the test had created, and a server that
+       started (§6). PV-09 does not change it.
+  - *No result of PV-09* settles the cause of PG-09's FAIL, shows whether PostgreSQL would start or which
+    password it accepts, or shows how the VPS's kernel and LXC behave. None excludes that a directory
+    appears in another way, such as an operator's mistake or another mount.
 - *The owner's decisions of 2026-12-26 for PV-09 only:* it may run before Stage A, although it belongs to E2;
   and `nimuairy-e3`, accepted as single-use for E3 mode 3, may be used once more. E2's other items and its
   conditions stay as they are.
