@@ -1,7 +1,8 @@
 # S3 Evidence Closure Plan
 
 **Status:** PLAN. It proposes how to collect the evidence that `docs/S3_DESIGN_CONTRACT.md` requires.
-It records no test result and authorizes nothing.
+It authorizes nothing. As prepared, it recorded no test result; the results of stages carried out since
+then are recorded in §6.
 
 **Prepared:** 2026-12-17, from a read-only analysis of the repository at `8b338ae` (§3).
 
@@ -637,9 +638,11 @@ of its reading (E7a, §6).
      confirmed on the pulled image in PG-03, by the owner's decision on the runbook's §D.3 item 5
      (§6, "E7a runbook"). Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is decided
      there too.
-   - No runtime test of any DHI image has run, so PG-05 to PG-10 are missing for the exact VPS
-     image. By the owner's decision on G3 they may run off the VPS (§9.6). They still need access to
-     `dhi.io`, which §12 of the contract withholds.
+   - E3 mode 3's one-time run of 2026-12-26 tested the exact VPS image off the VPS, by the owner's
+     decision on G3 (§9.6). It confirmed the entrypoint on the pulled image. The owner accepted its
+     results: PG-03 to PG-08 and PG-10 PASS, **PG-09 FAIL** (§6). With a directory at the file's path
+     and an existing database, the server starts. That contradicts contract §4.4, so the PostgreSQL
+     part of S3 stays stopped (contract line 242).
 
    The tag is mutable, and the deploy never pulls PostgreSQL (F-11). The VPS's image may therefore
    be older than what the tag gives today. Until D-1 closes, the PostgreSQL part of S3 cannot start
@@ -683,7 +686,8 @@ statuses until the owner decides them, and LM-02 keeps E7a open (§6). Only E3's
 the exact VPS image
 (PG-01 to PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
 Implementation (Stage A) starts only after E8a. E2, E5 and E6 follow with the implementation, then
-E8b, and Stage B (E7b) last.
+E8b, and Stage B (E7b) last. E3 mode 3 ran once, on 2026-12-26, with PG-09 FAIL. It is not
+declared complete, and D-1 stays open (§6).
 
 ## 5. Evidence register
 
@@ -805,8 +809,8 @@ as of the reading of 2026-12-21
   - PG-03, PG-04 and CI-03 compare two of these values: the registry digest and
     `ImageManifestDescriptor.digest`, by the owner's decision on the runbook's §D.3 item 3 (§6, "E7a
     runbook"). The image ID is diagnostic information only.
-  - The readings identify the image and show no behaviour. PG-05 to PG-10 have not run on it, and
-    D-1 stays open.
+  - The readings identify the image and show no behaviour. PG-05 to PG-10 ran on it later, on
+    2026-12-26 (§6). D-1 stays open.
   - No independent reading shows that the OCI index lists this `linux/amd64` manifest; the relation
     rests on the daemon's descriptors.
   - The status holds for the image that the container used at the time of the reading. PG-01 is read
@@ -861,8 +865,9 @@ as of the reading of 2026-12-21
       file, `0755`, `0/0`;
     - its SHA-256, by `docker cp` to standard output and `sha256sum`, equal to the reference above;
     - no mount on its literal path or on a parent, and no change of the file in the writable layer.
-- *Missing.* The confirmation on the pulled image (below). The file was read through the container,
-  so attributing it to the image rests on exception A.
+- *Missing.* The owner's decision on the status. The file was read through the container, so attributing it to the
+  image rested on exception A. PG-03 confirmed the entrypoint on the pulled image on 2026-12-26
+  (§6, "E3 mode 3, the one-time run").
 - *Method.* Hash the file without starting a container, for example `docker cp
   postgres-nimuairy:<path> - | tar -xO | sha256sum`. Record the path, the hash and the method.
 - *PASS.* The hash is recorded.
@@ -878,7 +883,8 @@ as of the reading of 2026-12-21
 **PG-03 · The VPS digest can be pulled for testing** · D-1; §4.4 · **BLOCKED** (authorization)
 - *Claim.* The image with PG-01's digest can be pulled from `dhi.io` by digest into the test
   environment or the D-11 job.
-- *Evidence.* None.
+- *Evidence.* The run of 2026-12-26, evaluated PASS by the owner: both identifiers equal PG-01's, and
+  the entrypoint is confirmed (§6, "E3 mode 3, the one-time run").
 - *Method.* `docker pull dhi.io/postgres@sha256:<digest>` after `docker login dhi.io`, with the
   password given on stdin. Compare the pulled image's identifiers with PG-01's, each with the same
   kind as fixed in PG-01, by the owner's decision on the runbook's §D.3 item 3 (§6, "E7a runbook"):
@@ -891,8 +897,8 @@ as of the reading of 2026-12-21
   - The result is read by the decision's table. If either identifier is not available, it is
     INCONCLUSIVE; the image ID does not replace the missing value.
 - *Method, the entrypoint's confirmation.* By the owner's decision on the runbook's §D.3 item 5 (§6,
-  "E7a runbook"), before the results of PG-05 to PG-10 are interpreted. The method has not been
-  tested.
+  "E7a runbook"), before the results of PG-05 to PG-10 are interpreted. The method was first used in the
+  run of 2026-12-26.
   1. Read and record the image's `Config.Volumes`, that field only.
   2. Create a container from the pulled image without `-v`, `--mount` or `--tmpfs`, and never start
      it.
@@ -942,7 +948,9 @@ as of the reading of 2026-12-21
 - *Claim.* Every run of PG-05 to PG-10 records the digest it tested and compares it with PG-01. If
   they differ, it records both entrypoint hashes and a documented assessment of how far the results
   transfer.
-- *Evidence.* None; the D-11 job does not exist (contract §13.2).
+- *Evidence.* The run of 2026-12-26, evaluated PASS by the owner for that run only: every server
+  container was recorded and compared, and every comparison was equal (§6, "E3 mode 3, the one-time run").
+  None for CI: the D-11 job does not exist (contract §13.2).
 - *Method.* The harness, or the CI job, writes the digests and the outcome of the comparison into
   the evidence record or the job summary. By the owner's decision on the runbook's §D.3 item 3 (§6,
   "E7a runbook"):
@@ -969,7 +977,8 @@ as of the reading of 2026-12-21
 - *Claim.* With `POSTGRES_PASSWORD_FILE=/run/secrets/<name>` and no `POSTGRES_PASSWORD`, an empty
   volume initializes. A TCP login with the file's value succeeds, a wrong value is refused, and
   `Config.Env` holds the path, not the value.
-- *Evidence.* The source reading only.
+- *Evidence.* The source reading, and the run of 2026-12-26, evaluated PASS by the owner
+  (§6, "E3 mode 3, the one-time run").
 - *Method.* A fresh named volume, a Compose `file:` secret with a test value, and a client container.
 - *PASS.* All four observations hold. *FAIL:* initialization fails, or the value is not applied.
 - *Runs.* P3 with P2; closing needs PG-03 and PG-04.
@@ -981,7 +990,8 @@ as of the reading of 2026-12-21
 - *Claim.* A volume initialized under today's model, the variable with value P, starts under the file
   model with P, and a TCP login with P succeeds. It keeps working after `docker restart` and after a
   recreate.
-- *Evidence.* None.
+- *Evidence.* The run of 2026-12-26, evaluated PASS by the owner
+  (§6, "E3 mode 3, the one-time run").
 - *PASS.* Healthy, and the login succeeds at each of the three starts.
 - *Runs.* P3 with P2. *If negative:* Stage B would break the database connection; S3 stops.
 
@@ -989,7 +999,8 @@ as of the reading of 2026-12-21
 - *Claim.* On a volume initialized with P, a file holding a different Q leaves the password at P: P
   still logs in over TCP, and Q is refused. PG-06 alone cannot show this, because its file holds the
   same value.
-- *Evidence.* The source reading (contract line 251).
+- *Evidence.* The source reading (contract line 251), and the run of 2026-12-26, evaluated PASS by the
+  owner (§6, "E3 mode 3, the one-time run").
 - *PASS.* P accepted, Q refused, after a start and after a restart.
 - *FAIL:* Q accepted, which means the password was rotated.
 - *Runs.* P3 with P2. *If negative:* the rotation procedure (PV-01) and D-4's provisioning model
@@ -999,6 +1010,8 @@ as of the reading of 2026-12-21
 - *Claim.* A non-empty `POSTGRES_PASSWORD` together with `POSTGRES_PASSWORD_FILE` makes the container
   exit with an error before it serves, on a fresh volume and on an existing one. The log shows no
   value; the marker search finds none.
+- *Evidence.* The run of 2026-12-26, evaluated PASS by the owner, four cases of four
+  (§6, "E3 mode 3, the one-time run").
 - *PASS.* It exits in both cases, and no value is logged.
 - *Runs.* P3 with P2. *If negative:* if it starts, the variable's precedence must be read before the
   D-3 reset can be relied on. If it logs the value, LM-04 fails.
@@ -1009,6 +1022,9 @@ as of the reading of 2026-12-21
   "every start", not only at initialization (contract line 249).
   - Unreadable means a file with mode `0600` owned by a UID other than 70.
   - Directory means a directory at the source path.
+- *Evidence.* The run of 2026-12-26, evaluated **FAIL** by the owner (§6, "E3 mode 3, the one-time run").
+  With a directory at the path and an existing volume, the server started, under the primary policy. The
+  other five combinations stopped, under both policies.
 - *PASS.* All six combinations stop with a non-zero exit, with no fallback.
 - *Runs.* P3 with P2, on a Linux engine (PV-09). *If negative:* a start with an unintended or empty
   password; S3 stops.
@@ -1018,6 +1034,9 @@ as of the reading of 2026-12-21
   initialization is recorded, by TCP login attempts with each candidate value.
   - The source reading expects `P`, `P`, `P\r`, `P` and `P\r`.
   - The results are compared with BE-11 for the shared database password file.
+- *Evidence.* The run of 2026-12-26, evaluated PASS by the owner: `P` was applied in all five cases
+  (§6, "E3 mode 3, the one-time run"). `P\r\n` and `P\r` differ from the expectation above. What that means
+  for D-13's rationale and D-1 is not decided.
 - *PASS.* Every case is recorded. This item characterizes behaviour: the protection is BE-13.
 - *If negative:* results that differ from the source reading go back to the owner, because they
   change D-13's rationale.
@@ -3270,6 +3289,106 @@ reading holds for that run only; the item CO-10 is PARTIALLY VERIFIED ("Its effe
   permission. It gives no P2 to P6 consent, and it authorizes neither an E7a session nor any other
   stage.
 
+**E3 mode 3, the one-time run of 2026-12-26.** The runbook `docs/S3_E3_MODE3_RUNBOOK.md` was carried out
+once, off the VPS, on the image that PG-01 identified. On the same day the owner accepted the results,
+PG-09's FAIL included.
+
+- **Authorization,** all of 2026-12-26 and for this one run. The owner accepted the runbook for execution,
+  blob `ef5f413bafcc2cdbeaebf1106a01da6c68e32905`, and gave P2 and P3 consent (§7.1).
+- **The start.** Commit `7e2c39119a6cc9d18874c3747a64f62531effe28`, the merge of PR #231, equal to
+  `origin/master`, with a clean working tree. The latest audited commit was `3a9fe70`. The owner had
+  accepted an impact assessment of PR #231, made outside the repository: E0a was still current for E3
+  mode 3, for a start from exactly this commit.
+- **When and who.** 07:23:16Z to 08:46:44Z. The operator, the owner, ran every command. Claude Code guided
+  the steps, read the output returned and kept the log.
+- **Environment.** The new WSL distribution `nimuairy-e3`, within the limits of §9.6. The preflight at
+  07:48:25Z showed no mismatch with the required versions. `containerd.io` equals the VPS's reading. runc
+  is `1.5.1`, commit `v1.5.1-0-g8f2685a4`, equal to the baseline (OD-4). At each of the eight checks during
+  the run the existing Ubuntu distribution was stopped and no Docker Desktop process ran.
+- **The image.** Pulled by digest. The registry digest and the `linux/amd64` manifest both equal PG-01's.
+  Its server reports PostgreSQL 18.6.
+- **Results,** as the owner accepted them:
+
+  | Item | Observation | Result |
+  |---|---|---|
+  | PG-03 | Both identifiers equal PG-01's. The entrypoint's SHA-256 equals PG-02's reference, and the seven paths have the expected types: confirmed | PASS |
+  | PG-04 | Every server container recorded and compared before its start: 34 records, 68 comparisons, all equal | PASS, for this run only |
+  | PG-05 | The file's value accepted; a wrong value and no password refused; the path and not the value in `Config.Env` | PASS |
+  | PG-06 | The same password accepted after the switch to the file, a restart and a recreate; same cluster | PASS |
+  | PG-07 | `P` accepted and `Q` refused, after the start and after a restart; same cluster | PASS |
+  | PG-08 | Four cases of four exit with status 1 before the server starts | PASS |
+  | PG-09 | See the next table | **FAIL** |
+  | PG-10 | `P`, and only `P`, accepted for each of the five file contents | PASS |
+
+- **PG-09 by case.** `unless-stopped` gives the primary result and `"no"` is the control (OD-2):
+
+  | Source | Volume | `unless-stopped` | `"no"` |
+  |---|---|---|---|
+  | Missing | Fresh | PASS | PASS |
+  | Missing | Existing | PASS | PASS |
+  | Unreadable | Fresh | PASS | PASS |
+  | Unreadable | Existing | PASS | PASS |
+  | Directory | Fresh | PASS | PASS |
+  | Directory | Existing | **FAIL** | NOT RUN |
+
+  - *The FAIL.* The server started, reported "ready to accept connections" and ran until the test stopped
+    it. Its log has no warning about the directory or an empty password.
+  - *The fresh volume.* The logs name an unspecified superuser password as the reason for the exit.
+  - *What it contradicts.* Contract §4.4, line 249: a directory at the path "stops the container at every
+    start, not only at initialization". The contract is not corrected here.
+  - *Not tested.* No login was tried after that start, so the run does not show which password the server
+    accepts. The cause was not tested either. The observation agrees with the runbook's §2.3: reading
+    the directory gives an empty value and no error, and only a fresh volume is checked for an empty
+    password.
+  - *Production.* It has an existing database, so this combination matters if a directory can appear at
+    the path. Whether it can depends on PV-09, which is NOT VERIFIED.
+- **PG-10 against the expectations:**
+
+  | File | Applied | Plan's expectation (§5.1) | Prediction from `initdb`'s source |
+  |---|---|---|---|
+  | `P` | `P` | `P` | `P` |
+  | `P\n` | `P` | `P` | `P` |
+  | `P\r\n` | `P` | `P\r`: differs | `P` |
+  | `P\n\n` | `P` | `P` | `P` |
+  | `P\r` | `P` | `P\r`: differs | `P` |
+
+  - The prediction was read for PostgreSQL 18.7, and the image holds 18.6.
+  - BE-11's harness on Windows [PRIOR] kept `P\n\n` and `P\r` unchanged and reduced `P\r\n` to `P`. Set
+    beside it, the backend and the database would differ for `P\n\n` and `P\r`, and not for `P\r\n`.
+    BE-11 on Linux is still missing.
+  - The case covers the first initialization only. D-13 and the rules for validating secrets do not
+    change (§9.6, the decisions on PG-10).
+- **STOPs,** each resumed by the owner's written decision:
+  1. 07:48:26Z, runc (OD-4). The owner accepted that the version in WSL conforms to the baseline.
+  2. 08:27:14Z, PG-09's FAIL. The owner resumed the run for PG-10 only. PG-09 was not repeated, and its last
+     case stays NOT RUN.
+- **Cleanup.** The image and the 23 volumes of the run were removed, the test values deleted and the login to
+  `dhi.io` removed. The distribution is stopped and kept: removing it needs the owner's separate consent.
+- **Evidence.** Outside the repository, in `Documents\Nimuairy\E3-mode-3-PostgreSQL-image-tests` on the
+  owner's computer. The search of the evidence found no test value.
+
+  | File | SHA-256 |
+  |---|---|
+  | `03-koniec\evidence\SHA256SUMS`, the final sealed evidence, 240 files | `843448182b09bd1d9c15a97cf38f52603d1d9629db41a39e2a53dcaba51480ba` |
+  | `report-po-sprzataniu.md`, the report with the cleanup | `84cdf30d5649afe7989e05e8b9301af423cdfccc043cbb870ad9f2e5ea2a02e5` |
+
+  The report was written before the owner's evaluation and calls it open.
+- **Its effect.**
+  - The PostgreSQL part of S3 stays stopped (contract line 242). D-1 stays OPEN and S3 stays Deferred. E3
+    is not declared complete.
+  - No item's status changes. PG-03 to PG-10 are still marked BLOCKED (authorization) in §5.1 and counted
+    so in §4, although the run had its authorization. The owner decides their statuses, and PG-02's,
+    separately.
+  - The P2 and P3 consents are used. A new run, a repetition of PG-09 included, needs new ones.
+  - No contract text, criterion, gate or order of stages changes. This record gives no consent and starts
+    no stage.
+- **Open, for the owner:**
+  1. the statuses of PG-02 to PG-10;
+  2. what PG-09's FAIL means for D-1 and S7-D09c, and which protection or alternative is examined;
+  3. whether PV-09 is examined first;
+  4. PG-10's two differences, and whether contract §4.3 and §4.4 need a correction.
+- **Limited independence.** Claude Code prepared the runbook, guided the run and wrote this record.
+
 ## 7. Permissions and consents
 
 ### 7.1 Categories
@@ -3451,6 +3570,16 @@ not limited to E7a: this consent covers exactly one session outside E7a.
 - *One session.* Another session needs its own P4 consent, whatever the result of this one.
 - *Not carried out* when this was recorded. The session took place later on 2026-12-25 (§9.6), so this
   consent is used.
+
+**The P2 and P3 consents for E3 mode 3's one-time run,** given by the owner on 2026-12-26. Each covers one run
+of the runbook with blob `ef5f413bafcc2cdbeaebf1106a01da6c68e32905`.
+
+- *P2.* Creating and configuring the new WSL distribution, installing Docker Engine, CLI and Compose there,
+  the runbook's tests, copying the evidence and the cleanup. It does not cover removing the distribution.
+- *P3.* Logging in to `dhi.io`, pulling the named image by its approved digest, and the tests on it. It
+  covers no other image or digest.
+- *Not given:* P4, P5 or P6, and no change of the repository or of CI.
+- *Used.* The run took place on the same day (§6). Another run needs new consents.
 
 ### 7.2 What consent to this plan covers
 
@@ -3733,7 +3862,7 @@ only the one-time run before implementation.
   | Component | Rule |
   |---|---|
   | `containerd.io` | Read in WSL and compared with the version read on the VPS: 2.3.6 (CO-08), as a package `2.3.6-1~ubuntu.24.04~noble` in the raw output of the session of 2026-12-21. A difference is a STOP and needs the owner's decision |
-  | runc | Read in WSL and recorded. Baseline from the VPS, accepted by the owner on 2026-12-25: `1.5.1`, commit `v1.5.1-0-g8f2685a4` (end of this section). Its conformity in WSL is not decided yet: STOP before the tests, until the conditions below are met |
+  | runc | Read in WSL and recorded. Baseline from the VPS, accepted by the owner on 2026-12-25: `1.5.1`, commit `v1.5.1-0-g8f2685a4` (end of this section). Its conformity in WSL: STOP before the tests, until the conditions below are met. For the run of 2026-12-26 the owner accepted it (§6) |
   | Kernel | Read in WSL and recorded for information. Conformity with the VPS's kernel is not required |
 
   The operator never chooses another version, and never judges runc to be conforming.
@@ -3744,7 +3873,8 @@ only the one-time run before implementation.
     Claude Code can lift the STOP.
     The method for the reading is at the end of this section. The owner accepted it on 2026-12-25 and gave
     P4 consent for one session (§7.1). The reading was made on the same day, and the owner
-    accepted its version as the baseline. The conformity of the version in WSL is still open.
+    accepted its version as the baseline. The owner accepted the conformity of the version in WSL on
+    2026-12-26, in the decision on that run's STOP (§6).
   - *E7a's session of 2026-12-21 gives no baseline.* The preserved material holds no reading of runc,
     and the commands recorded in it do not print its version. That does not prove that no reading was
     made. The version is not derived from the `containerd.io` package.
