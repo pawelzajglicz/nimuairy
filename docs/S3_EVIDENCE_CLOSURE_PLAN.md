@@ -1769,12 +1769,14 @@ criterion 6 · **BLOCKED** (dependency)
     LOG=$E/checks.txt
     # A which awk runs
     awk_identity() { # 0 only if the output, the file and the package name the same awk
-      local cmd real text pkg version kind=
+      local cmd real text rc pkg version kind=
       if [ "$(type -t awk)" != file ] || ! cmd=$(type -P awk) || [[ $cmd != /* ]] || ! real=$(readlink -e "$cmd"); then
         echo 'awk is not a program with an absolute path'; return 1
       fi
       echo "path: $cmd -> $real"
-      text=$(awk -W version </dev/null 2>&1); printf '%s\n' "$text"
+      text=$(awk -W version </dev/null 2>&1); rc=$?
+      printf '%s\n' "$text" "awk -W version: exit $rc"
+      if [ "$rc" != 0 ]; then echo 'not identified: awk reports an error'; return 1; fi
       if grep -qE '^GNU Awk [0-9]' <<<"$text"; then kind=gawk; fi
       if grep -qE '^mawk [0-9]' <<<"$text"; then kind=$kind${kind:+ and }mawk; fi
       case $kind in gawk | mawk) ;; *) echo "not identified: '$kind'"; return 1 ;; esac
@@ -1810,16 +1812,12 @@ criterion 6 · **BLOCKED** (dependency)
       '[automount]\nenabled=false\n[interop]\nenabled=true\n'
     rec 0 wsl_case 1 'line 4: a character other than printable ASCII'$'\n'"${ONE%1}0" \
       '[automount]\nenabled=false\n[interop]\nenabled=false\r\n'
-    # C does dpkg's configuration leave out files
+    # C does the configuration of dpkg or apt leave out files, or run hooks
     setting() { # <where> <option> <value>
       case $2 in
         path-exclude | path-include) echo "RULE: $1: $2 $3"; rules=1 ;;
         no-debsig | log | no-pager) echo "no effect on files: $1: $2" ;;
-        pre-invoke | post-invoke | status-logger)
-          echo "hook: $1: $2 $3"
-          if [[ $3 =~ (^|[^[:alnum:]_.-])(rm|mv|unlink|shred|truncate)([^[:alnum:]_.-]|$)|-delete ]]; then
-            echo "UNCLEAR: $1: this hook may remove files"; unclear=1
-          fi ;;
+        pre-invoke | post-invoke | status-logger) echo "UNCLEAR: $1: hook $2"; unclear=1 ;; # never its command
         *) echo "UNCLEAR: $1: option '$2' may matter"; unclear=1 ;;
       esac
     }
@@ -1875,20 +1873,25 @@ criterion 6 · **BLOCKED** (dependency)
       if ! names=$(sudo -n bash -c 'compgen -e') || [ -z "$names" ] || [[ $'\n'$names =~ $'\n'(DPKG|APT)_ ]]; then
         echo 'UNCLEAR: variables under sudo'; unclear=1
       fi
-      if ! out=$(sudo -n apt-config dump DPkg Dir::Bin::dpkg 2>&1); then
+      if ! out=$(sudo -n apt-config dump DPkg APT::Update APT::Install AptCli Binary::apt-get \
+        Dir::Bin::dpkg 2>&1); then
         echo 'UNCLEAR: apt-config failed'; unclear=1
       fi
       while IFS= read -r line; do
         if ! [[ $line =~ ^([^\ ]+)\ \"(.*)\"\;$ ]]; then
-          echo "UNCLEAR: apt: not a line that this check can read"; unclear=1; continue
+          echo "UNCLEAR: apt: not a line that this check can read"; unclear=1; break # a value may go on here
         fi
         key=${BASH_REMATCH[1],,}; value=${BASH_REMATCH[2]}
-        if [ -z "$value" ]; then continue; fi
+        if [ -z "$value" ]; then continue; fi # the head of a list; apt runs no empty hook
+        key=${key#binary::apt-get::}
         case $key in
           dpkg::options | dpkg::options::*)
+            if [[ $value != --* ]]; then # perhaps the value of the option before it, so it is not shown
+              echo 'UNCLEAR: apt, DPkg::Options: not a long option'; unclear=1; continue
+            fi
             line=${value#--}; name=${line%%[!A-Za-z0-9-]*}; setting 'apt, DPkg::Options' "$name" "${line#"$name"}" ;;
-          dpkg::pre-invoke* | dpkg::pre-install-pkgs*) setting "apt, $key" pre-invoke "$value" ;;
-          dpkg::post-invoke*) setting "apt, $key" post-invoke "$value" ;;
+          dpkg::pre-invoke* | dpkg::post-invoke* | dpkg::pre-install-pkgs* | aptcli::hooks* | \
+            apt::update::*invoke* | apt::install::*invoke*) echo "UNCLEAR: apt: hook $key"; unclear=1 ;;
           dir::bin::dpkg) program=$value ;;
           dpkg::chroot-directory)
             if [ "$value" != / ]; then echo "UNCLEAR: apt, $key"; unclear=1; fi ;;
@@ -1906,9 +1909,9 @@ criterion 6 · **BLOCKED** (dependency)
 
     | Check | Expected result | Exit | PASS | STOP | Evidence |
     |---|---|---|---|---|---|
-    | A, `awk_identity` | GNU awk or mawk, named alike by its output, its file and its package | 0 | All three agree | Another awk, none, two at once, or a disagreement | `checks.txt`; `awk.txt` with name, version and path |
+    | A, `awk_identity` | GNU awk or mawk, named alike by its output, its file and its package | 0 | `awk -W version` exits 0 and all three agree | Any other exit of awk; another awk, none, two at once, or a disagreement | `checks.txt`; `awk.txt` with name, version and path |
     | B, `wsl_case`, four times | A correct file: `wsl_conf` exits 0. Three wrong files: it exits 1. Each time with exactly the output given | 0 of `wsl_case` | All four as expected | A wrong file is accepted; any other code, such as 2 or 127, or output; another awk than in A; the temporary file cannot be made or removed | `checks.txt`: content, awk, output and code of each |
-    | C, `dpkg_config` | `result: no rule found` | 0 | No rule and nothing unclear | 3: `path-exclude` or `path-include` is set. 4: a file or apt's configuration cannot be read, or something in it is not clear | `checks.txt`: the files read or not there, the settings and hooks found |
+    | C, `dpkg_config` | `result: no rule found` | 0 | Everything read; no rule, no hook and nothing unclear | 3: `path-exclude` or `path-include` is set. 4: a hook of dpkg or apt is set; a file or apt's configuration cannot be read; or something in it is not clear | `checks.txt`: the files read or not there; the settings; the place and name of each hook, not its command |
 
     - Any STOP blocks the installation and the test. `checks-passed.txt` exists only if all three passed, and the
       installation begins by reading it. The operator changes no configuration, installs no other awk, and does
@@ -1918,11 +1921,20 @@ criterion 6 · **BLOCKED** (dependency)
     - *C, where dpkg looks* [SOURCE] (dpkg 1.22.6, `lib/dpkg/options.c` and `src/main/main.c`):
       `/etc/dpkg/dpkg.cfg.d/`, only names of letters, digits, `_` and `-`; `/etc/dpkg/dpkg.cfg`; `.dpkg.cfg` in the
       home directory. A file that does not exist holds no rule, for dpkg too. apt can add options with
-      `DPkg::Options`. Only that part of apt's configuration is read, because other parts can hold credentials.
+      `DPkg::Options`. Of apt's configuration only that part, the hooks and the settings for `apt-get` alone are
+      read, because other parts can hold credentials.
     - *C, what counts.* `path-exclude` and `path-include` are the options that filter files. `no-debsig`, `log` and
       `no-pager` are known to leave them alone. Every other option is unclear, for example `root`, `instdir`,
-      `no-act` or `force-...`. Hooks are commands and no filters. They are recorded, and are unclear if they name a
-      command that removes or moves files. The scripts that they call are not read.
+      `no-act` or `force-...`.
+    - *C, hooks.* Every hook is unclear and a STOP, whatever it runs, because its command can change files through
+      a script that this check does not read. These are dpkg's `pre-invoke`, `post-invoke` and `status-logger`,
+      and apt's `DPkg::Pre-Invoke`, `DPkg::Post-Invoke`, `DPkg::Pre-Install-Pkgs`, `APT::Update::...` and
+      `APT::Install::...` with `Invoke` in the name, and `AptCli::Hooks` [SOURCE] (apt 2.7.14). Only the place and
+      the name are recorded, never the command, which can hold credentials. No hook is run. An empty value in
+      apt's list is no hook, because apt skips it; dpkg would run an empty one, so there the option alone counts.
+    - *C, to be expected.* Ubuntu 24.04's `debconf`, a package of priority `required`, sets
+      `DPkg::Pre-Install-Pkgs` in `/etc/apt/apt.conf.d/70debconf` [SOURCE] (`debconf` 1.5.86ubuntu1). Where that file is in
+      place, C stops the run. What follows is the owner's decision.
     - *Why C matters.* `dpkg --verify` reports a file that a rule left out as missing (dpkg 1.22.6,
       `src/main/verify.c`, applies no rule), so reading 3 below would stop the run after the installation. A PASS of C
       does not replace that reading.
