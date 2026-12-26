@@ -610,16 +610,17 @@ Earlier VPS readings recorded in the repository [PRIOR]:
 
 ## 4. Executive summary
 
-**No requirement of the contract is verified.** Of the 81 evidence items in §5, two are VERIFIED:
-PV-03, which covers only a part of D-4 (E0b, §6), and PG-01, which gives only D-1's first item, as
-of its reading (E7a, §6).
+**No requirement of the contract is verified.** Of the 81 evidence items in §5, nine are VERIFIED:
+PV-03, which covers only a part of D-4 (E0b, §6); PG-01, which gives only D-1's first item, as of its
+reading (E7a, §6); and PG-02, PG-03, PG-05 to PG-08 and PG-10, for the image tested on 2026-12-26 (E3 mode
+3, §6). They do not close D-1, because PG-09 failed.
 
 | Status | Items |
 |---|---|
-| VERIFIED | 2 |
+| VERIFIED | 9 |
 | PARTIALLY VERIFIED | 12 |
-| NOT VERIFIED | 8 |
-| BLOCKED | 59: 13 by authorization (VPS or `dhi.io`), 1 by environment, 45 by dependency |
+| NOT VERIFIED | 9, among them PG-09, which was tested and failed |
+| BLOCKED | 51: 5 by authorization (VPS or `dhi.io`), 1 by environment, 45 by dependency |
 | NOT APPLICABLE | 0 |
 
 "BLOCKED by dependency" mostly means that the implementation the test needs does not exist yet.
@@ -634,9 +635,9 @@ of its reading (E7a, §6).
    item 1 (§6, "E7a runbook"), not confirmed by the registry. The entrypoint's SHA-256 equals the
    reference (PG-02, with the exception of the runbook's §D.3 item 5 = A). These readings show no
    behaviour and do not close D-1:
-   - PG-02 stays valid with that exception. For D-1's second item, the entrypoint is still to be
-     confirmed on the pulled image in PG-03, by the owner's decision on the runbook's §D.3 item 5
-     (§6, "E7a runbook"). Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is decided
+   - PG-02's reading stays valid with that exception. For D-1's second item, PG-03 confirmed the
+     entrypoint on the pulled image on 2026-12-26, as the owner's decision on the runbook's §D.3 item 5
+     requires (§6, "E7a runbook"). Item 3, the identifiers that PG-03, PG-04 and CI-03 compare, is decided
      there too.
    - E3 mode 3's one-time run of 2026-12-26 tested the exact VPS image off the VPS, by the owner's
      decision on G3 (§9.6). It confirmed the entrypoint on the pulled image. The owner accepted its
@@ -681,7 +682,7 @@ VERIFIED. Then E7a (read-only VPS
 identity) and E1/E4a (local), then E3. One E7a session ran on 2026-12-20, with a deviation from the
 conditions of its consent; it closed no item. A second session, on 2026-12-21, read the runbook's
 seven items again under its own P4 consent, and the operator evaluated each. On 2026-12-23 the owner
-decided two of them: PG-01 is VERIFIED and PG-02 PARTIALLY VERIFIED. The other five keep their
+decided two of them: PG-01 became VERIFIED and PG-02 PARTIALLY VERIFIED, since 2026-12-26 VERIFIED. The other five keep their
 statuses until the owner decides them, and LM-02 keeps E7a open (§6). Only E3's runtime tests of
 the exact VPS image
 (PG-01 to PG-10, with PG-04's comparison) close D-1; E7a, PG-03 or local tests alone do not (§5.1).
@@ -695,12 +696,13 @@ declared complete, and D-1 stays open (§6).
 
 **Statuses**, applied as follows:
 
-- **VERIFIED:** the required evidence exists and is sufficient. Only PV-03 (E0b, §6) and
-  PG-01 (E7a, §6) have it.
+- **VERIFIED:** the required evidence exists and is sufficient. PV-03 (E0b, §6), PG-01 (E7a,
+  §6), and PG-02, PG-03, PG-05 to PG-08 and PG-10 (E3 mode 3, §6) have it.
 - **PARTIALLY VERIFIED:** some evidence exists, but it cannot close the item. Typical reasons: a
   different environment, image, version or configuration, or a reading that is not current.
 - **NOT VERIFIED:** no sufficient evidence. It can be collected once the owner approves its stage
-  (§7), with inputs that exist today.
+  (§7), with inputs that exist today. PG-09 has this status for another reason: it was tested, and its
+  claim does not hold in one case (E3 mode 3, §6).
 - **BLOCKED:** cannot be collected now, even with a stage approval, for the reason given:
   - *authorization*: an access that §12 of the contract withholds and that needs its own
     authorization (VPS, `dhi.io`);
@@ -852,7 +854,7 @@ as of the reading of 2026-12-21
 - *Runs.* VPS (P4), own consent; case 2 may also need P3. *Depends on:* E0a.
 - *If negative:* D-1 cannot close, and the PostgreSQL part stays stopped (contract line 242).
 
-**PG-02 · Entrypoint comparison** · D-1 (2); §4.4 · **PARTIALLY VERIFIED**
+**PG-02 · Entrypoint comparison** · D-1 (2); §4.4 · **VERIFIED**
 - *Claim.* The SHA-256 of the VPS image's entrypoint script, at the path that `Config.Entrypoint`
   names, is recorded. It is compared with `00fdd153df9fe4319e7392a69f7b3453c3085d7b6a99eeb415a71a43454a5b79`
   (catalog commit `91f77ac`, `image/postgres/bin/docker-entrypoint.sh`).
@@ -865,7 +867,7 @@ as of the reading of 2026-12-21
       file, `0755`, `0/0`;
     - its SHA-256, by `docker cp` to standard output and `sha256sum`, equal to the reference above;
     - no mount on its literal path or on a parent, and no change of the file in the writable layer.
-- *Missing.* The owner's decision on the status. The file was read through the container, so attributing it to the
+- *Confirmed on the pulled image.* The file was read through the container, so attributing it to the
   image rested on exception A. PG-03 confirmed the entrypoint on the pulled image on 2026-12-26
   (§6, "E3 mode 3, the one-time run").
 - *Method.* Hash the file without starting a container, for example `docker cp
@@ -880,7 +882,7 @@ as of the reading of 2026-12-21
 - *Runs.* VPS (P4), own consent. *Depends on:* PG-01.
 - *If negative:* the expectations change; the tests stay required.
 
-**PG-03 · The VPS digest can be pulled for testing** · D-1; §4.4 · **BLOCKED** (authorization)
+**PG-03 · The VPS digest can be pulled for testing** · D-1; §4.4 · **VERIFIED**
 - *Claim.* The image with PG-01's digest can be pulled from `dhi.io` by digest into the test
   environment or the D-11 job.
 - *Evidence.* The run of 2026-12-26, evaluated PASS by the owner: both identifiers equal PG-01's, and
@@ -944,13 +946,13 @@ as of the reading of 2026-12-21
   image from it. Both need their own decision.
 
 **PG-04 · Digest recorded and compared in every exact-image run** · D-1; D-11; §4.4 lines 268-275;
-§8.5 · **BLOCKED** (authorization; dependency on CI-03)
+§8.5 · **PARTIALLY VERIFIED**
 - *Claim.* Every run of PG-05 to PG-10 records the digest it tested and compares it with PG-01. If
   they differ, it records both entrypoint hashes and a documented assessment of how far the results
   transfer.
 - *Evidence.* The run of 2026-12-26, evaluated PASS by the owner for that run only: every server
   container was recorded and compared, and every comparison was equal (§6, "E3 mode 3, the one-time run").
-  None for CI: the D-11 job does not exist (contract §13.2).
+- *Missing.* The part about CI runs: the D-11 job does not exist (contract §13.2; CI-03).
 - *Method.* The harness, or the CI job, writes the digests and the outcome of the comparison into
   the evidence record or the job summary. By the owner's decision on the runbook's §D.3 item 3 (§6,
   "E7a runbook"):
@@ -973,7 +975,7 @@ as of the reading of 2026-12-21
   available, does not count.
 - *Runs.* P3 with P2, or CI. *If negative:* no result can be attributed to an image.
 
-**PG-05 · First initialization from the file** · D-1 (3a); §4.4; §8.1 · **BLOCKED** (authorization)
+**PG-05 · First initialization from the file** · D-1 (3a); §4.4; §8.1 · **VERIFIED**
 - *Claim.* With `POSTGRES_PASSWORD_FILE=/run/secrets/<name>` and no `POSTGRES_PASSWORD`, an empty
   volume initializes. A TCP login with the file's value succeeds, a wrong value is refused, and
   `Config.Env` holds the path, not the value.
@@ -985,8 +987,7 @@ as of the reading of 2026-12-21
 - *If negative:* S7-D09c is not met. An alternative must be proposed and approved (contract line
   242).
 
-**PG-06 · Existing volume, same password; restart and recreate** · D-1 (3b); §4.4 · **BLOCKED**
-(authorization)
+**PG-06 · Existing volume, same password; restart and recreate** · D-1 (3b); §4.4 · **VERIFIED**
 - *Claim.* A volume initialized under today's model, the variable with value P, starts under the file
   model with P, and a TCP login with P succeeds. It keeps working after `docker restart` and after a
   recreate.
@@ -995,7 +996,7 @@ as of the reading of 2026-12-21
 - *PASS.* Healthy, and the login succeeds at each of the three starts.
 - *Runs.* P3 with P2. *If negative:* Stage B would break the database connection; S3 stops.
 
-**PG-07 · The existing password does not change** · D-1 (4); §4.4 · **BLOCKED** (authorization)
+**PG-07 · The existing password does not change** · D-1 (4); §4.4 · **VERIFIED**
 - *Claim.* On a volume initialized with P, a file holding a different Q leaves the password at P: P
   still logs in over TCP, and Q is refused. PG-06 alone cannot show this, because its file holds the
   same value.
@@ -1006,7 +1007,7 @@ as of the reading of 2026-12-21
 - *Runs.* P3 with P2. *If negative:* the rotation procedure (PV-01) and D-4's provisioning model
   need review before Stage B.
 
-**PG-08 · Conflict of the variable and the file** · D-1 (3c); §4.4 · **BLOCKED** (authorization)
+**PG-08 · Conflict of the variable and the file** · D-1 (3c); §4.4 · **VERIFIED**
 - *Claim.* A non-empty `POSTGRES_PASSWORD` together with `POSTGRES_PASSWORD_FILE` makes the container
   exit with an error before it serves, on a fresh volume and on an existing one. The log shows no
   value; the marker search finds none.
@@ -1016,8 +1017,7 @@ as of the reading of 2026-12-21
 - *Runs.* P3 with P2. *If negative:* if it starts, the variable's precedence must be read before the
   D-3 reset can be relied on. If it logs the value, LM-04 fails.
 
-**PG-09 · Missing file, unreadable file, directory at the path** · D-1 (3d); §4.4 · **BLOCKED**
-(authorization)
+**PG-09 · Missing file, unreadable file, directory at the path** · D-1 (3d); §4.4 · **NOT VERIFIED** (tested on 2026-12-26: **FAIL**)
 - *Claim.* Each of the three cases stops the container, on a fresh volume and on an existing one:
   "every start", not only at initialization (contract line 249).
   - Unreadable means a file with mode `0600` owned by a UID other than 70.
@@ -1029,14 +1029,14 @@ as of the reading of 2026-12-21
 - *Runs.* P3 with P2, on a Linux engine (PV-09). *If negative:* a start with an unintended or empty
   password; S3 stops.
 
-**PG-10 · Line endings** · D-1 (3e); §4.3 line 200; §4.4 · **BLOCKED** (authorization)
+**PG-10 · Line endings** · D-1 (3e); §4.3 line 200; §4.4 · **VERIFIED**
 - *Claim.* For file contents `P`, `P\n`, `P\r\n`, `P\n\n` and `P\r`, the password applied at
   initialization is recorded, by TCP login attempts with each candidate value.
   - The source reading expects `P`, `P`, `P\r`, `P` and `P\r`.
   - The results are compared with BE-11 for the shared database password file.
 - *Evidence.* The run of 2026-12-26, evaluated PASS by the owner: `P` was applied in all five cases
   (§6, "E3 mode 3, the one-time run"). `P\r\n` and `P\r` differ from the expectation above. What that means
-  for D-13's rationale and D-1 is not decided.
+  for D-13's rationale and D-1 is not decided; the status says only that the behaviour is recorded.
 - *PASS.* Every case is recorded. This item characterizes behaviour: the protection is BE-13.
 - *If negative:* results that differ from the source reading go back to the owner, because they
   change D-13's rationale.
@@ -3376,17 +3376,28 @@ PG-09's FAIL included.
 - **Its effect.**
   - The PostgreSQL part of S3 stays stopped (contract line 242). D-1 stays OPEN and S3 stays Deferred. E3
     is not declared complete.
-  - No item's status changes. PG-03 to PG-10 are still marked BLOCKED (authorization) in §5.1 and counted
-    so in §4, although the run had its authorization. The owner decides their statuses, and PG-02's,
-    separately.
+  - The items' statuses change by the owner's separate decision, below.
   - The P2 and P3 consents are used. A new run, a repetition of PG-09 included, needs new ones.
   - No contract text, criterion, gate or order of stages changes. This record gives no consent and starts
     no stage.
+- **The owner's decision on the statuses,** of 2026-12-26, after the acceptance of the results:
+
+  | Items | Status | Reason |
+  |---|---|---|
+  | PG-02 | VERIFIED, before: PARTIALLY VERIFIED | The confirmation on the pulled image, which was missing, is made |
+  | PG-03, PG-05 to PG-08, PG-10 | VERIFIED, before: BLOCKED | The claim is shown on the exact VPS image |
+  | PG-04 | PARTIALLY VERIFIED, before: BLOCKED | Shown for this run. The part about CI runs depends on CI-03 |
+  | PG-09 | NOT VERIFIED, before: BLOCKED | Tested. The claim does not hold for a directory with an existing volume |
+
+  - The statuses hold for the image tested and within the environment's limits (§9.6). PG-01 is read
+    again before Stage B (§9.3).
+  - PG-10's status says that the behaviour is recorded. It does not settle the two differences below.
+  - §4's counts change with them. The decision closes neither D-1 nor E3, corrects no contract text and
+    gives no consent.
 - **Open, for the owner:**
-  1. the statuses of PG-02 to PG-10;
-  2. what PG-09's FAIL means for D-1 and S7-D09c, and which protection or alternative is examined;
-  3. whether PV-09 is examined first;
-  4. PG-10's two differences, and whether contract §4.3 and §4.4 need a correction.
+  1. what PG-09's FAIL means for D-1 and S7-D09c, and which protection or alternative is examined;
+  2. whether PV-09 is examined first;
+  3. PG-10's two differences, and whether contract §4.3 and §4.4 need a correction.
 - **Limited independence.** Claude Code prepared the runbook, guided the run and wrote this record.
 
 ## 7. Permissions and consents
