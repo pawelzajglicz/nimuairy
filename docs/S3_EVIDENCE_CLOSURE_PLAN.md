@@ -1755,18 +1755,183 @@ criterion 6 · **BLOCKED** (dependency)
 - *The diagnostic image.* The operator chooses no other binary, package, image or way to build it.
   - *Source.* Only `/usr/bin/busybox` from Ubuntu 24.04's package `busybox-static`. The first run found that it is
     not installed in `nimuairy-e3`. The owner chose on 2026-12-26 to install it from Ubuntu's archive.
-  - *Installation,* after the state before the test and before the identification. It needs the owner's consent
-    of its own. It installs this one package, and upgrades and removes none. First, on its own, because it asks
-    for the password. The password is not recorded:
+  - *Three checks before the installation,* after the state before the test. They only read, apart from one
+    temporary file in `~/pv09-2` and the evidence. They belong to the run and need its P2 consent. First, on its
+    own, because it asks for the password. The password is not recorded:
 
     ```bash
     sudo -v
     ```
 
-    Then:
+    Then, in the same shell:
+
+    ```bash
+    LOG=$E/checks.txt
+    # A which awk runs
+    awk_identity() { # 0 only if the output, the file and the package name the same awk
+      local cmd real text pkg version kind=
+      if [ "$(type -t awk)" != file ] || ! cmd=$(type -P awk) || [[ $cmd != /* ]] || ! real=$(readlink -e "$cmd"); then
+        echo 'awk is not a program with an absolute path'; return 1
+      fi
+      echo "path: $cmd -> $real"
+      text=$(awk -W version </dev/null 2>&1); printf '%s\n' "$text"
+      if grep -qE '^GNU Awk [0-9]' <<<"$text"; then kind=gawk; fi
+      if grep -qE '^mawk [0-9]' <<<"$text"; then kind=$kind${kind:+ and }mawk; fi
+      case $kind in gawk | mawk) ;; *) echo "not identified: '$kind'"; return 1 ;; esac
+      pkg=$(dpkg-query -S "$real") && version=$(dpkg-query -W -f '${Version}' "$kind") || return 1
+      echo "package: $pkg, version $version"
+      if [ "${real##*/}" != "$kind" ] || [ "$pkg" != "$kind: $real" ] || [ -z "$version" ]; then
+        echo 'the output, the file and the package do not agree'; return 1
+      fi
+      printf '%s\n' "$kind $version $real" >"$E/awk.txt" && cat "$E/awk.txt"
+    }
+    rec 0 awk_identity
+    # B wsl_conf, as step 5 defined it, with this awk and files of known content
+    wsl_case() { # <expected code> <expected output> <content>: 0 only if both are exactly as expected
+      local f out rc ok=1
+      if [ "$(type -t wsl_conf)" != function ] || [ ! -s "$E/awk.txt" ] || [ "$(type -t awk)" != file ] ||
+        [ "$(readlink -e "$(type -P awk)")" != "$(cut -d' ' -f3 "$E/awk.txt")" ]; then
+        echo 'wsl_conf or the awk of check A is not there'; return 1
+      fi
+      f=$(mktemp ~/pv09-2/wsl-conf.XXXXXX) || return 1
+      printf "$3" >"$f" || ok=
+      out=$(wsl_conf "$f" 2>&1); rc=$?
+      if ! rm -- "$f" || [ -e "$f" ]; then echo "the temporary file is still there: $f"; ok=; fi
+      printf '%s\n' "awk: $(cat "$E/awk.txt")" "$out" "wsl_conf: exit $rc, expected $1"
+      [ -n "$ok" ] && [ "$rc" = "$1" ] && [ "$out" = "$2" ]
+    }
+    ONE='automount: sections 1, enabled 1'$'\n''interop: sections 1, enabled 1'
+    # the control: a correct file is accepted
+    rec 0 wsl_case 0 "$ONE" '[automount]\nenabled=false\n[interop]\nenabled=false\n'
+    # wrong files are refused: the setting twice in one section and not in the other; a true; CRLF
+    rec 0 wsl_case 1 'automount: sections 1, enabled 2'$'\n''interop: sections 1, enabled 0' \
+      '[automount]\nenabled=false\nenabled=false\n[interop]\n'
+    rec 0 wsl_case 1 'line 4: not exactly enabled=false in interop'$'\n'"$ONE" \
+      '[automount]\nenabled=false\n[interop]\nenabled=true\n'
+    rec 0 wsl_case 1 'line 4: a character other than printable ASCII'$'\n'"${ONE%1}0" \
+      '[automount]\nenabled=false\n[interop]\nenabled=false\r\n'
+    # C does dpkg's configuration leave out files
+    setting() { # <where> <option> <value>
+      case $2 in
+        path-exclude | path-include) echo "RULE: $1: $2 $3"; rules=1 ;;
+        no-debsig | log | no-pager) echo "no effect on files: $1: $2" ;;
+        pre-invoke | post-invoke | status-logger)
+          echo "hook: $1: $2 $3"
+          if [[ $3 =~ (^|[^[:alnum:]_.-])(rm|mv|unlink|shred|truncate)([^[:alnum:]_.-]|$)|-delete ]]; then
+            echo "UNCLEAR: $1: this hook may remove files"; unclear=1
+          fi ;;
+        *) echo "UNCLEAR: $1: option '$2' may matter"; unclear=1 ;;
+      esac
+    }
+    kind_of() { # <path>, read as root: prints its type; 3 it does not exist; 4 any other error
+      local out
+      if out=$(sudo -n env LC_ALL=C stat -L -c %F "$1" 2>&1); then echo "$out"; return 0; fi
+      echo "$out"
+      case $out in *': No such file or directory') return 3 ;; *) return 4 ;; esac
+    }
+    read_config() { # <file>: every line, in the way dpkg reads it
+      local kind text line n=0
+      kind=$(kind_of "$1")
+      case $?:$kind in
+        0:'regular file' | 0:'regular empty file') echo "read: $1" ;;
+        3:*) echo "not there: $1"; return ;;
+        *) echo "UNCLEAR: $1: $kind"; unclear=1; return ;;
+      esac
+      if ! text=$(sudo -n cat -- "$1" | tr '\0' '\1'; exit "${PIPESTATUS[0]}"); then
+        echo "UNCLEAR: $1 cannot be read"; unclear=1; return
+      fi
+      while IFS= read -r line; do
+        n=$((n + 1))
+        if [ "${#line}" -gt 1000 ]; then echo "UNCLEAR: $1:$n: too long"; unclear=1; continue; fi
+        line=${line%"${line##*[![:space:]]}"}
+        case $line in '' | '#'*) continue ;; esac
+        if [[ $line != *[![:print:][:blank:]]* && $line =~ ^([A-Za-z0-9-]+)(.*)$ ]]; then
+          setting "$1:$n" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+        else
+          echo "UNCLEAR: $1:$n: not a line that this check can read"; unclear=1
+        fi
+      done <<<"$text"
+    }
+    dpkg_config() { # 0 no rule found; 3 a rule; 4 incomplete or unclear
+      local rules= unclear= dir=/etc/dpkg/dpkg.cfg.d kind names name home out line key value program=
+      # the files that dpkg reads, and the home that it has under sudo
+      kind=$(kind_of "$dir")
+      case $?:$kind in
+        0:directory)
+          if names=$(sudo -n find "$dir/" -mindepth 1 -maxdepth 1 -printf '%f\n'); then
+            while IFS= read -r name; do
+              if [[ $name =~ ^[A-Za-z0-9_-]+$ ]]; then read_config "$dir/$name"
+              elif [ -n "$name" ]; then echo "dpkg ignores this name: $dir/$name"; fi
+            done <<<"$names"
+          else echo "UNCLEAR: $dir cannot be listed"; unclear=1; fi ;;
+        3:*) echo "not there: $dir" ;;
+        *) echo "UNCLEAR: $dir: $kind"; unclear=1 ;;
+      esac
+      read_config /etc/dpkg/dpkg.cfg
+      if home=$(sudo -n printenv HOME) && [[ $home = /* ]]; then read_config "$home/.dpkg.cfg"
+      else echo 'UNCLEAR: the home under sudo'; unclear=1; fi
+      read_config "$HOME/.dpkg.cfg" # for dpkg --verify
+      # what else can reach dpkg: variables, by name only, and apt's own configuration
+      if ! names=$(sudo -n bash -c 'compgen -e') || [ -z "$names" ] || [[ $'\n'$names =~ $'\n'(DPKG|APT)_ ]]; then
+        echo 'UNCLEAR: variables under sudo'; unclear=1
+      fi
+      if ! out=$(sudo -n apt-config dump DPkg Dir::Bin::dpkg 2>&1); then
+        echo 'UNCLEAR: apt-config failed'; unclear=1
+      fi
+      while IFS= read -r line; do
+        if ! [[ $line =~ ^([^\ ]+)\ \"(.*)\"\;$ ]]; then
+          echo "UNCLEAR: apt: not a line that this check can read"; unclear=1; continue
+        fi
+        key=${BASH_REMATCH[1],,}; value=${BASH_REMATCH[2]}
+        if [ -z "$value" ]; then continue; fi
+        case $key in
+          dpkg::options | dpkg::options::*)
+            line=${value#--}; name=${line%%[!A-Za-z0-9-]*}; setting 'apt, DPkg::Options' "$name" "${line#"$name"}" ;;
+          dpkg::pre-invoke* | dpkg::pre-install-pkgs*) setting "apt, $key" pre-invoke "$value" ;;
+          dpkg::post-invoke*) setting "apt, $key" post-invoke "$value" ;;
+          dir::bin::dpkg) program=$value ;;
+          dpkg::chroot-directory)
+            if [ "$value" != / ]; then echo "UNCLEAR: apt, $key"; unclear=1; fi ;;
+          *) echo "not passed to dpkg as an option: apt, $key" ;;
+        esac
+      done <<<"$out"
+      if [ "$program" != /usr/bin/dpkg ]; then echo "UNCLEAR: the dpkg that apt runs: '$program'"; unclear=1; fi
+      if [ -n "$unclear" ]; then echo 'result: incomplete or unclear'; return 4; fi
+      if [ -n "$rules" ]; then echo 'result: rules found'; return 3; fi
+      echo 'result: no rule found'
+    }
+    rec 0 dpkg_config
+    rec 0 put "$E/checks-passed.txt" <<<'A B C'
+    ```
+
+    | Check | Expected result | Exit | PASS | STOP | Evidence |
+    |---|---|---|---|---|---|
+    | A, `awk_identity` | GNU awk or mawk, named alike by its output, its file and its package | 0 | All three agree | Another awk, none, two at once, or a disagreement | `checks.txt`; `awk.txt` with name, version and path |
+    | B, `wsl_case`, four times | A correct file: `wsl_conf` exits 0. Three wrong files: it exits 1. Each time with exactly the output given | 0 of `wsl_case` | All four as expected | A wrong file is accepted; any other code, such as 2 or 127, or output; another awk than in A; the temporary file cannot be made or removed | `checks.txt`: content, awk, output and code of each |
+    | C, `dpkg_config` | `result: no rule found` | 0 | No rule and nothing unclear | 3: `path-exclude` or `path-include` is set. 4: a file or apt's configuration cannot be read, or something in it is not clear | `checks.txt`: the files read or not there, the settings and hooks found |
+
+    - Any STOP blocks the installation and the test. `checks-passed.txt` exists only if all three passed, and the
+      installation begins by reading it. The operator changes no configuration, installs no other awk, and does
+      not go around a STOP. It goes to the owner with `checks.txt`.
+    - *B* uses the function that step 5 defined in this shell, not a copy. `/etc/wsl.conf` is not read or
+      changed. The control shows that the refusals come from the content and not from an awk that always fails.
+    - *C, where dpkg looks* [SOURCE] (dpkg 1.22.6, `lib/dpkg/options.c` and `src/main/main.c`):
+      `/etc/dpkg/dpkg.cfg.d/`, only names of letters, digits, `_` and `-`; `/etc/dpkg/dpkg.cfg`; `.dpkg.cfg` in the
+      home directory. A file that does not exist holds no rule, for dpkg too. apt can add options with
+      `DPkg::Options`. Only that part of apt's configuration is read, because other parts can hold credentials.
+    - *C, what counts.* `path-exclude` and `path-include` are the options that filter files. `no-debsig`, `log` and
+      `no-pager` are known to leave them alone. Every other option is unclear, for example `root`, `instdir`,
+      `no-act` or `force-...`. Hooks are commands and no filters. They are recorded, and are unclear if they name a
+      command that removes or moves files. The scripts that they call are not read.
+    - *Why C matters.* `dpkg --verify` reports a file that a rule left out as missing (dpkg 1.22.6,
+      `src/main/verify.c`, applies no rule), so reading 3 below would stop the run after the installation. A PASS of C
+      does not replace that reading.
+  - *Installation,* after the three checks and before the identification. It needs the owner's consent
+    of its own. It installs this one package, and upgrades and removes none:
 
     ```bash
     LOG=$E/install.txt
+    rec 0 same 'A B C' cat "$E/checks-passed.txt"
     apt_idle() { # waits up to 5 minutes for the system's own apt jobs
       local i
       for ((i = 0; i < 60; i++)); do
@@ -1889,7 +2054,8 @@ criterion 6 · **BLOCKED** (dependency)
     their output, and the image ID. In every case in which a container exists, its `.Image` must equal that ID.
     A second import may give another ID, because an image records when it was made. The two SHA-256 values
     identify the content.
-  - *STOP:* the installation fails or changes anything else; the package or the file is missing; one of the
+  - *STOP:* one of the three checks before the installation does not pass; the installation fails or changes
+    anything else; the package or the file is missing; one of the
     readings 1, 2, 3 and 5 fails, cannot be made or is
     ambiguous; a SHA-256 or the image ID cannot be read or does not match. Going on needs the owner's decision.
 - *The Compose files,* complete. The operator changes nothing in them. In commands and names the case's
@@ -2143,7 +2309,8 @@ criterion 6 · **BLOCKED** (dependency)
     mount. Any other cause makes the case INCONCLUSIVE.
   - "Does not exist" needs `stat`'s explicit message, which `look` reports as 3. Any other error is no such
     observation.
-- *Evidence.* The versions of Engine, Compose, runc, their packages and the kernel; the image store; the record of
+- *Evidence.* The versions of Engine, Compose, runc, their packages and the kernel; the image store; the three
+  checks before the installation, with the awk used; the record of
   the installation, with the packages before and after; the records of the
   diagnostic image; the Compose files; every command with its UTC time, full output and exit status; the
   resources before and after; the Windows checks with the commit of the checkout; `SHA256SUMS`. It is kept
@@ -2374,7 +2541,8 @@ criterion 6 · **BLOCKED** (dependency)
   (§9.6, OD-4) applies to PV-09 too. Conformity is given only by equal version and commit in the check above.
   After the first run the owner chose to install `busybox-static`, as set out above. The choice is no consent to
   carry out the installation.
-- *Still needed before it runs again:* a new E0a at the merge commit of the change that added the installation,
+- *Still needed before it runs again:* a new E0a at the merge commit of the change that added the three checks
+  before the installation,
   accepted by the owner; the owner's consent to the installation; and a new P2 consent for one run. The first
   P2 consent is used (§7.1).
 
